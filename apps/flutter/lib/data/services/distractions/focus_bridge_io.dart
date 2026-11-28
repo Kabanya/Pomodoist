@@ -2,7 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
+
 import 'package:crypto/crypto.dart';
+
+import 'browser_focus_connections.dart';
+import 'browser_focus_setup.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// The bridge accepts only extension origins, paired by a locally displayed code.
@@ -14,7 +19,28 @@ class FocusBridge {
     required this.command,
     this.preferences,
     this.listenPort,
-  });
+    Map<String, dynamic>? Function()? browserState,
+    void Function()? onBrowserChange,
+    Future<void> Function()? returnToFocus,
+  }) : _browsers = BrowserFocusConnections(
+         flavor: flavor,
+         preferences: preferences,
+         state: browserState,
+         changed: onBrowserChange,
+         returnToFocus: returnToFocus,
+       );
+
+  final BrowserFocusConnections _browsers;
+  List<({String name, bool applied})> get connectedBrowsers =>
+      _browsers.browsers;
+  Uri browserSetup() {
+    if (_server == null || _disposed) {
+      throw StateError('Desktop bridge is unavailable.');
+    }
+    return _browsers.invite(port);
+  }
+
+  void notifyBrowsers() => _browsers.notify();
   final String owner, flavor;
   final int? listenPort;
   final Future<Map<String, dynamic>> Function() state;
@@ -70,6 +96,7 @@ class FocusBridge {
           await preferences?.remove(_key);
         }
       }
+      _browsers.restore();
       final savedPort = preferences?.get(_portKey);
       final candidates = listenPort == 0
           ? [0]
@@ -137,9 +164,8 @@ class FocusBridge {
 
   Future<void> _handle(HttpRequest r) async {
     final origin = r.headers.value('origin') ?? '';
-    final validOrigin = RegExp(
-      r'^chrome-extension://[a-p]{32}$',
-    ).hasMatch(origin);
+    final validOrigin = RegExp(r'^chrome-extension://[a-p]{32}$')
+        .hasMatch(origin);
     Future<void> respond(int status, Object body) async {
       r.response.statusCode = status;
       r.response.headers.contentType = ContentType.json;
@@ -148,9 +174,39 @@ class FocusBridge {
       await r.response.close();
     }
 
-    if (r.headers.value('host') != '127.0.0.1:$port' ||
-        !validOrigin ||
-        r.uri.hasQuery) {
+    final localHost = r.headers.value('host') == '127.0.0.1:$port';
+    if (localHost && !r.uri.hasQuery && r.method == 'GET') {
+      if (r.uri.path == '/browser/connect') {
+        await _browsers.connect(r, port, origin);
+        return;
+      }
+      if (r.uri.path == '/browser/setup' || r.uri.path == '/browser/setup.js') {
+        final html = r.uri.path == '/browser/setup';
+        r.response.headers
+          ..set('Cache-Control', 'no-store')
+          ..set('Referrer-Policy', 'no-referrer')
+          ..set('X-Content-Type-Options', 'nosniff')
+          ..set(
+            'Content-Security-Policy',
+            "default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+          )
+          ..contentType = html
+              ? ContentType.html
+              : ContentType('text', 'javascript', charset: 'utf-8');
+        final language = r.headers.value('accept-language') ?? '';
+        r.response.write(
+          html
+              ? browserSetupPage(
+                  russian: language.toLowerCase().startsWith('ru'),
+                )
+              : browserSetupScript,
+        );
+        await r.response.close();
+        return;
+      }
+    }
+
+    if (!localHost || !validOrigin || r.uri.hasQuery) {
       await respond(403, {'error': 'forbidden'});
       return;
     }
@@ -302,6 +358,7 @@ class FocusBridge {
   Future<void> dispose() async {
     _disposed = true;
     await _starting;
+    _browsers.close();
     pairingCode = null;
     await _server?.close(force: true);
     _server = null;

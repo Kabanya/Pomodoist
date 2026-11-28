@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5214,4 +5215,49 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get customSetupRequired => '続行するには、音声入力設定でお使いのモデルに接続してください。';
+
+  @override
+  String get focusBlockDistractingSites => '気が散るサイトをブロック';
+
+  @override
+  String get focusWebsiteSettings => 'サイトの設定';
+
+  @override
+  String get focusWebsiteConnectBrowser => 'ブラウザを接続';
+
+  @override
+  String get focusWebsiteBrowserRequired => 'サイトをブロックするにはブラウザを接続してください。';
+
+  @override
+  String get focusWebsiteStrictLocked => 'サイトのブロックを解除するには、厳格な集中セッションを終了してください。';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      '集中中にブロックするサイトを選択します。リストはこのコンピュータに保存され、アカウントなしで使えます。';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      'ドメインを1行に1つ入力してください。サブドメインも対象になります。';
+
+  @override
+  String get focusWebsiteInvalidDomain => '各行に有効なサイトのアドレスを入力してください。';
+
+  @override
+  String get focusWebsiteSaveError => 'サイトの設定を保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get focusWebsiteSetupError => 'ブラウザの設定を開けませんでした。もう一度お試しください。';
+
+  @override
+  String get focusWebsiteSafariSettings => 'Safariの設定を開く';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return '$browserでブロック中';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browserに接続済み';
+  }
 }

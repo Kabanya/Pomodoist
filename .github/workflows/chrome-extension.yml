@@ -1,10 +1,26 @@
-name: Chrome extension
+name: Browser extensions
 on:
   pull_request:
-    paths: ['apps/chrome-extension/**', 'apps/flutter/web/auth/extension-challenge.*', '.github/workflows/chrome-extension.yml']
+    paths:
+      - apps/chrome-extension/**
+      - apps/flutter/assets/branding/app_icons/generated/**
+      - apps/flutter/assets/pomo/focus-still.webp
+      - apps/flutter/macos/PomodoistBrowserFocus/**
+      - apps/flutter/macos/Runner.xcodeproj/project.pbxproj
+      - apps/flutter/pubspec.yaml
+      - apps/flutter/web/auth/extension-challenge.*
+      - .github/workflows/chrome-extension.yml
   push:
     branches: [main]
-    paths: ['apps/chrome-extension/**', 'apps/flutter/web/auth/extension-challenge.*', '.github/workflows/chrome-extension.yml']
+    paths:
+      - apps/chrome-extension/**
+      - apps/flutter/assets/branding/app_icons/generated/**
+      - apps/flutter/assets/pomo/focus-still.webp
+      - apps/flutter/macos/PomodoistBrowserFocus/**
+      - apps/flutter/macos/Runner.xcodeproj/project.pbxproj
+      - apps/flutter/pubspec.yaml
+      - apps/flutter/web/auth/extension-challenge.*
+      - .github/workflows/chrome-extension.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -36,4 +52,17 @@ jobs:
         with:
           name: chrome-extension-validation-build
           path: build/pomodoist-chrome-validation.zip
+          if-no-files-found: error
+  package-browser-focus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check browser archives and Safari bundle resources
+        run: python3 apps/chrome-extension/test/test_package_focus.py
+      - name: Package Pomodoist Focus for browser stores
+        run: python3 apps/chrome-extension/package_focus.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-focus-store-packages
+          path: build/browser-focus/*.zip
           if-no-files-found: error

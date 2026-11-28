@@ -2331,5 +2331,18 @@
   "customUseText": "テキストをタスクにする",
   "customAnalysisFailed": "お使いのモデルではテキストをタスクに変換できませんでした。",
   "customAccessExpired": "独自のモデルへのアクセスは現在利用できません。",
-  "customSetupRequired": "続行するには、音声入力設定でお使いのモデルに接続してください。"
+  "customSetupRequired": "続行するには、音声入力設定でお使いのモデルに接続してください。",
+  "focusBlockDistractingSites": "気が散るサイトをブロック",
+  "focusWebsiteSettings": "サイトの設定",
+  "focusWebsiteConnectBrowser": "ブラウザを接続",
+  "focusWebsiteBrowserRequired": "サイトをブロックするにはブラウザを接続してください。",
+  "focusWebsiteStrictLocked": "サイトのブロックを解除するには、厳格な集中セッションを終了してください。",
+  "focusWebsiteLocalDescription": "集中中にブロックするサイトを選択します。リストはこのコンピュータに保存され、アカウントなしで使えます。",
+  "focusWebsiteDomainInstructions": "ドメインを1行に1つ入力してください。サブドメインも対象になります。",
+  "focusWebsiteInvalidDomain": "各行に有効なサイトのアドレスを入力してください。",
+  "focusWebsiteSaveError": "サイトの設定を保存できませんでした。もう一度お試しください。",
+  "focusWebsiteSetupError": "ブラウザの設定を開けませんでした。もう一度お試しください。",
+  "focusWebsiteSafariSettings": "Safariの設定を開く",
+  "focusWebsiteApplied": "{browser}でブロック中",
+  "focusWebsiteConnected": "{browser}に接続済み"
 }

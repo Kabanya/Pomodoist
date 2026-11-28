@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5395,4 +5396,54 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get customSetupRequired =>
       'To continue, connect your model in voice input settings.';
+
+  @override
+  String get focusBlockDistractingSites => 'Block distracting sites';
+
+  @override
+  String get focusWebsiteSettings => 'Website settings';
+
+  @override
+  String get focusWebsiteConnectBrowser => 'Connect browser';
+
+  @override
+  String get focusWebsiteBrowserRequired =>
+      'Connect a browser to apply website blocking.';
+
+  @override
+  String get focusWebsiteStrictLocked =>
+      'Finish strict Focus to turn off website blocking.';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      'Choose sites to block during Focus. The list stays on this computer and works without an account.';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      'Enter one domain per line. Subdomains are included.';
+
+  @override
+  String get focusWebsiteInvalidDomain =>
+      'Enter a valid website address on each line.';
+
+  @override
+  String get focusWebsiteSaveError =>
+      'Couldn’t save website settings. Try again.';
+
+  @override
+  String get focusWebsiteSetupError =>
+      'Couldn’t open browser setup. Try again.';
+
+  @override
+  String get focusWebsiteSafariSettings => 'Open Safari settings';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return 'Blocking in $browser';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser connected';
+  }
 }

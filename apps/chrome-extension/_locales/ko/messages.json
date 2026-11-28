@@ -1,4 +1,7 @@
 {
+  "browser_focus_description": {
+    "message": "Pomodoist 데스크톱 앱의 집중 세션 중에 방해되는 웹사이트를 차단합니다."
+  },
   "open_app": {
     "message": "앱 열기 ↗"
   },

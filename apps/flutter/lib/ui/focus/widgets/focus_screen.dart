@@ -16,6 +16,7 @@ import 'package:pomodoist/ui/core/widgets/action_feedback.dart';
 import 'package:pomodoist/ui/core/widgets/resizable_dialog.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_stage.dart';
+import 'package:pomodoist/ui/focus/widgets/focus_website_controls.dart';
 import 'package:pomodoist/domain/models/focus/focus_view_mode.dart';
 
 class FocusScreen extends ConsumerStatefulWidget {
@@ -32,6 +33,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(focusViewModelProvider);
+    final websiteControls = !widget.embedded && widget.fixedViewMode == null
+        ? const FocusWebsiteControls()
+        : null;
     final run = state.run;
     final interval = state.interval;
     final presets = state.presets;
@@ -146,6 +150,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                                 double.infinity,
                               ),
                         showViewModeMenu: widget.fixedViewMode == null,
+                        websiteControls: websiteControls,
                         onViewModeChanged: _setViewMode,
                         onPresetSelected: _selectPreset,
                         onStart: effectivePreset == null
@@ -182,6 +187,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                                 double.infinity,
                               ),
                         showViewModeMenu: widget.fixedViewMode == null,
+                        websiteControls: websiteControls,
                         actions: actions,
                         onViewModeChanged: _setViewMode,
                         onPresetChanged: (presetId) =>

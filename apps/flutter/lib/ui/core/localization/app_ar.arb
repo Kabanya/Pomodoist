@@ -1720,5 +1720,18 @@
   "customUseText": "استخدام النص كمهمة",
   "customAnalysisFailed": "تعذّر على نموذجك تحويل النص إلى مهام.",
   "customAccessExpired": "الوصول إلى نموذجك الخاص غير متاح.",
-  "customSetupRequired": "للمتابعة، اربط نموذجك في إعدادات الإدخال الصوتي."
+  "customSetupRequired": "للمتابعة، اربط نموذجك في إعدادات الإدخال الصوتي.",
+  "focusBlockDistractingSites": "حظر المواقع المشتتة",
+  "focusWebsiteSettings": "إعدادات المواقع",
+  "focusWebsiteConnectBrowser": "ربط المتصفح",
+  "focusWebsiteBrowserRequired": "اربط متصفحًا لتطبيق حظر المواقع.",
+  "focusWebsiteStrictLocked": "أنه جلسة التركيز الصارم لإيقاف حظر المواقع.",
+  "focusWebsiteLocalDescription": "اختر المواقع التي تريد حظرها أثناء التركيز. تبقى القائمة على هذا الكمبيوتر وتعمل دون حساب.",
+  "focusWebsiteDomainInstructions": "أدخل نطاقًا واحدًا لكل سطر. يشمل الحظر النطاقات الفرعية.",
+  "focusWebsiteInvalidDomain": "أدخل عنوان موقع صالحًا في كل سطر.",
+  "focusWebsiteSaveError": "تعذّر حفظ إعدادات المواقع. حاول مجددًا.",
+  "focusWebsiteSetupError": "تعذّر فتح إعداد المتصفح. حاول مجددًا.",
+  "focusWebsiteSafariSettings": "فتح إعدادات Safari",
+  "focusWebsiteApplied": "الحظر مفعّل في {browser}",
+  "focusWebsiteConnected": "{browser} متصل"
 }

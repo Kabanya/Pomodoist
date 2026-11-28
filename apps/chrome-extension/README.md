@@ -2,6 +2,64 @@
 
 Manifest V3 companion for Pomodoist. It uses the same Supabase Auth account, account overview and schema-v1 synchronization contract as the Flutter clients.
 
+## Pomodoist Focus for desktop
+
+Pomodoist Focus is the browser extension for distraction protection during a
+Focus session in the desktop app. Open browser setup from Focus in Pomodoist,
+install or enable the extension in the browser it opens, and grant website
+access. Keep the setup page open or reopen it from the desktop app to finish
+pairing. Each browser profile connects separately. Start sessions and change
+website rules in the desktop app.
+
+| Browser | Distribution | Minimum |
+| --- | --- | --- |
+| Chrome | Chrome Web Store | Chrome 120 |
+| Edge | Microsoft Edge Add-ons | Edge 120 |
+| Firefox | Firefox Add-ons | Firefox 140 |
+| Safari | Included in the macOS app | macOS 13 with Safari 16.4 |
+
+On Safari, open the installed Pomodoist app once and enable **Pomodoist Focus**
+in **Safari → Settings → Extensions**. Grant website access there or in the
+browser's permission prompt. Safari profiles and Private Browsing permissions
+can be enabled separately.
+
+### Build store packages
+
+From the repository root, run `python3 apps/chrome-extension/package_focus.py`.
+It writes `pomodoist-focus-chrome.zip`, `pomodoist-focus-edge.zip` and
+`pomodoist-focus-firefox.zip` in `build/browser-focus`. The Browser extensions
+workflow uploads the same archives as `browser-focus-store-packages`. The build
+number and version come from `apps/flutter/pubspec.yaml`. Firefox uses the
+stable add-on ID `browser-focus@pomodoist.com`.
+
+- Submit each ZIP at the corresponding store, where signing and updates are
+  handled. Use [the Pomodoist Focus privacy policy](https://app.pomodoist.com/browser-focus-privacy.html)
+  after deploying the web app with that page. For review, provide a compatible
+  Pomodoist desktop build and the pairing steps above.
+- For local installation, extract the ZIP and choose **Load unpacked** in
+  `chrome://extensions` or `edge://extensions`. In Firefox, choose **Load
+  Temporary Add-on** in `about:debugging#/runtime/this-firefox` and select the
+  extracted `manifest.json`. Use the matching package for each browser.
+- The macOS Xcode project embeds `PomodoistBrowserFocusExtension.appex`. For
+  Mac App Store distribution, allow automatic provisioning for
+  `com.finchforge.pomodoist.browserfocus` when archiving the `Production` scheme.
+  Development and staging add the same `.browserfocus` suffix to their own app
+  IDs. The direct-download release script signs the extension and its containing
+  app with Developer ID, then notarizes the DMG. Local ad hoc builds require
+  Safari's unsigned extension setting to test activation.
+
+Configure published listings with the following Dart defines in the desktop
+build configuration. GitHub release workflows take them from repository or
+release-environment variables with the same names. For local release builds,
+set them in the appropriate profile in `.env.setup` and run `make setup-flutter`.
+Leave a value empty until the corresponding store listing is public.
+
+- `POMODOIST_BROWSER_FOCUS_CHROME_URL`
+- `POMODOIST_BROWSER_FOCUS_EDGE_URL`
+- `POMODOIST_BROWSER_FOCUS_FIREFOX_URL`
+
+The sections below document the Pomodoist account companion for Chrome.
+
 ## Included
 
 - Email/password and Google/Apple PKCE sign-in with token refresh.

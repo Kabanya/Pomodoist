@@ -32,6 +32,12 @@ flutter_root="$repo_root/apps/flutter"
 # shellcheck source=tool/macos/flavor.sh
 . "$script_dir/flavor.sh"
 
+read_plist_key() {
+  python3 -c 'import plistlib, sys
+with open(sys.argv[1], "rb") as plist:
+    print(plistlib.load(plist)[sys.argv[2]])' "$1" "$2"
+}
+
 flavor="production"
 output_dir=""
 
@@ -201,12 +207,14 @@ fi
 # than from flavor.sh - which holds the cross-platform identity table and would
 # not notice the Xcode project diverging from it.
 show_settings=$(xcodebuild -project "$flutter_root/macos/Runner.xcodeproj" \
-  -scheme "$scheme" -configuration "$bundle_directory" -showBuildSettings 2>/dev/null \
-  | awk -F' = ' '/^ +PRODUCT_BUNDLE_IDENTIFIER =/ {print $1"="$2}' | sort -u)
-expected_bundle_id=$(sed -n 's/^ *PRODUCT_BUNDLE_IDENTIFIER=//p' <<< "$show_settings")
+  -scheme "$scheme" -configuration "$bundle_directory" -showBuildSettings 2>/dev/null)
+expected_bundle_id=$(awk -F' = ' '
+  BEGIN { runner = 1 }
+  /^Build settings for action .* and target / { runner = ($0 ~ / and target Runner:$/) }
+  runner && /^ +PRODUCT_BUNDLE_IDENTIFIER =/ { print $2 }
+' <<< "$show_settings")
 
-actual_bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' \
-  "$app_path/Contents/Info.plist" 2>/dev/null || true)
+actual_bundle_id=$(read_plist_key "$app_path/Contents/Info.plist" CFBundleIdentifier 2>/dev/null || true)
 if [[ -n "$expected_bundle_id" && "$actual_bundle_id" != "$expected_bundle_id" ]]; then
   printf 'Bundle identifier is %s, but the Xcode project builds %s for %s.\n' \
     "$actual_bundle_id" "$expected_bundle_id" "$flavor" >&2
@@ -224,6 +232,12 @@ staged_app="$staging_dir/$display_name.app"
 # The App Store widget needs its shared container and is omitted from the DMG.
 rm -rf "$staged_app/Contents/PlugIns/PomodoistFocusWidgetExtension.appex"
 rm -f "$staged_app/Contents/embedded.provisionprofile"
+safari_extension="$staged_app/Contents/PlugIns/PomodoistBrowserFocusExtension.appex"
+if [[ ! -f "$safari_extension/Contents/Resources/manifest.json" ]]; then
+  printf 'The built app is missing the Pomodoist Focus Safari extension resources.\n' >&2
+  exit 1
+fi
+rm -f "$safari_extension/Contents/embedded.provisionprofile"
 
 printf '==> Signing with %s\n' "$signing_identity"
 # Sign nested code inside out, preserving the main app's Direct entitlements.
@@ -240,6 +254,11 @@ done < <(find "$staged_app" -type f -print0)
 while IFS= read -r -d '' framework; do
   codesign --force --timestamp --options runtime --sign "$signing_identity" "$framework"
 done < <(find "$staged_app" -depth -type d -name '*.framework' -print0)
+# Flutter's command-line entitlements override is global. Give the Safari
+# extension its own sandbox entitlement when signing the final nested bundle.
+codesign --force --timestamp --options runtime \
+  --entitlements "$flutter_root/macos/PomodoistBrowserFocus/PomodoistBrowserFocus.entitlements" \
+  --sign "$signing_identity" "$safari_extension"
 codesign --force --timestamp --options runtime \
   --entitlements "$flutter_root/macos/Runner/Direct.entitlements" \
   --sign "$signing_identity" "$staged_app"
@@ -259,14 +278,14 @@ printf '==> Notarizing\n'
 xcrun notarytool submit "$dmg_path" \
   --keychain-profile "$notary_profile" \
   --no-wait --no-progress --output-format plist > "$output_dir/notarization-submission.plist"
-submission_id=$(/usr/libexec/PlistBuddy -c 'Print :id' "$output_dir/notarization-submission.plist")
+submission_id=$(read_plist_key "$output_dir/notarization-submission.plist" id)
 printf 'Notarization submission: %s\n' "$submission_id"
 # Keep the submission ID if Apple's client fails while waiting; never re-upload
 # an existing submission just to recover its result.
 xcrun notarytool wait "$submission_id" \
   --keychain-profile "$notary_profile" \
   --no-progress --output-format plist > "$output_dir/notarization.plist"
-notary_status=$(/usr/libexec/PlistBuddy -c 'Print :status' "$output_dir/notarization.plist")
+notary_status=$(read_plist_key "$output_dir/notarization.plist" status)
 if [[ "$notary_status" != Accepted ]]; then
   printf 'Notarization status: %s\n' "$notary_status" >&2
   xcrun notarytool log "$submission_id" --keychain-profile "$notary_profile" \

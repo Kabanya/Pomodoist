@@ -1720,5 +1720,18 @@
   "customUseText": "Создать задачу из текста",
   "customAnalysisFailed": "Ваша модель не смогла разобрать текст на задачи.",
   "customAccessExpired": "Сейчас нельзя использовать свою модель.",
-  "customSetupRequired": "Чтобы продолжить, подключите свою модель в настройках голосового ввода."
+  "customSetupRequired": "Чтобы продолжить, подключите свою модель в настройках голосового ввода.",
+  "focusBlockDistractingSites": "Блокировать отвлекающие сайты",
+  "focusWebsiteSettings": "Настройки сайтов",
+  "focusWebsiteConnectBrowser": "Подключить браузер",
+  "focusWebsiteBrowserRequired": "Подключите браузер, чтобы блокировать сайты.",
+  "focusWebsiteStrictLocked": "Завершите строгий сеанс Focus, чтобы отключить блокировку сайтов.",
+  "focusWebsiteLocalDescription": "Выберите сайты, которые нужно блокировать во время Focus. Список хранится на этом компьютере и работает без аккаунта.",
+  "focusWebsiteDomainInstructions": "Вводите по одному домену в строке. Поддомены тоже блокируются.",
+  "focusWebsiteInvalidDomain": "Введите действительный адрес сайта в каждой строке.",
+  "focusWebsiteSaveError": "Не удалось сохранить настройки сайтов. Повторите попытку.",
+  "focusWebsiteSetupError": "Не удалось открыть настройку браузера. Повторите попытку.",
+  "focusWebsiteSafariSettings": "Открыть настройки Safari",
+  "focusWebsiteApplied": "Блокировка в {browser}",
+  "focusWebsiteConnected": "{browser} подключён"
 }

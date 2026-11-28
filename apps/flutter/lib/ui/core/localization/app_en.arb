@@ -2737,5 +2737,32 @@
   "customUseText": "Use text as a task",
   "customAnalysisFailed": "Your model could not turn this text into tasks.",
   "customAccessExpired": "Access to your custom model is unavailable.",
-  "customSetupRequired": "To continue, connect your model in voice input settings."
+  "customSetupRequired": "To continue, connect your model in voice input settings.",
+  "focusBlockDistractingSites": "Block distracting sites",
+  "focusWebsiteSettings": "Website settings",
+  "focusWebsiteConnectBrowser": "Connect browser",
+  "focusWebsiteBrowserRequired": "Connect a browser to apply website blocking.",
+  "focusWebsiteStrictLocked": "Finish strict Focus to turn off website blocking.",
+  "focusWebsiteLocalDescription": "Choose sites to block during Focus. The list stays on this computer and works without an account.",
+  "focusWebsiteDomainInstructions": "Enter one domain per line. Subdomains are included.",
+  "focusWebsiteInvalidDomain": "Enter a valid website address on each line.",
+  "focusWebsiteSaveError": "Couldn’t save website settings. Try again.",
+  "focusWebsiteSetupError": "Couldn’t open browser setup. Try again.",
+  "focusWebsiteSafariSettings": "Open Safari settings",
+  "focusWebsiteApplied": "Blocking in {browser}",
+  "focusWebsiteConnected": "{browser} connected",
+  "@focusWebsiteApplied": {
+    "placeholders": {
+      "browser": {
+        "type": "String"
+      }
+    }
+  },
+  "@focusWebsiteConnected": {
+    "placeholders": {
+      "browser": {
+        "type": "String"
+      }
+    }
+  }
 }

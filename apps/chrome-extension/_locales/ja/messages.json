@@ -1,4 +1,7 @@
 {
+  "browser_focus_description": {
+    "message": "Pomodoistデスクトップアプリの集中セッション中に、気が散るWebサイトをブロックします。"
+  },
   "open_app": {
     "message": "アプリを開く ↗"
   },

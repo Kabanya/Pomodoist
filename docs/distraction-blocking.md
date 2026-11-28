@@ -67,6 +67,32 @@ Interrupted work does not receive completion effects. Shared completion sounds,
 notifications and celebrations reuse existing services and durable deduplication;
 task totals remain server-owned.
 
+## Browser blocking from the desktop Focus screen
+
+The desktop Focus screen has a device-local website switch. On first use it
+opens a connection page in the default browser. Enable the Pomodoist Focus
+add-on in that browser profile and allow website access. Other profiles can be
+connected from the switch's settings. No Pomodoist account or manual pairing
+code is required. The store availability and build instructions live in the
+[browser package README](../apps/chrome-extension/README.md).
+
+The initial list contains youtube.com, youtu.be, tiktok.com, instagram.com,
+x.com and twitter.com, including their subdomains. A saved empty list stays
+empty. Explicit profile exceptions have priority. A blocked navigation shows
+the packaged Pomo page. Existing tabs keep their documents and pause media,
+including background tabs. The browser exits video fullscreen to show the
+shield. On release, the shield disappears and playback stays paused.
+
+The standalone add-on uses a read-only WebSocket on the desktop loopback
+bridge. The invitation in the setup page's URL fragment is single-use and
+expires after ten minutes. Each browser profile has its own credential. Both
+ends prove possession during reconnection, including after a local port move.
+The app pushes changes and expiry times. The browser acknowledges each
+revision after applying it to its granted sites and loaded tabs. Store each
+browser's applied status separately. Without a connection, the last confirmed
+lease expires locally. The only browser action outside protection reads and
+acknowledgements is returning to the desktop Focus window.
+
 ## Local Chrome channel
 
 The bridge binds `127.0.0.1` only. Each environment has 64 candidates:

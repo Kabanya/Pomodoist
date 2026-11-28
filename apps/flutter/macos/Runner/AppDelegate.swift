@@ -46,9 +46,14 @@ class AppDelegate: FlutterAppDelegate {
     }
 
     if distractionController == nil {
-      distractionController = DistractionProtectionController(channel: FlutterMethodChannel(
-        name: "pomodoist/distractions", binaryMessenger: flutterViewController.engine.binaryMessenger
-      ))
+      distractionController = DistractionProtectionController(
+        channel: FlutterMethodChannel(
+          name: "pomodoist/distractions", binaryMessenger: flutterViewController.engine.binaryMessenger
+        ),
+        mainWindow: { [weak self, weak flutterViewController] in
+          self?.mainFlutterWindow ?? flutterViewController?.view.window
+        }
+      )
     }
 
     if appIconChannel == nil {

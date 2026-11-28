@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3425,8 +3426,7 @@ class AppLocalizationsDe extends AppLocalizations {
       'duplicateKey': 'Doppelter Schlüssel „$value“.',
       'parentCycle': 'parent_key-Verweise bilden einen Zyklus.',
       'missingParent': 'parent_key „$value“ existiert nicht.',
-      'childProject':
-          'Eine Unteraufgabe muss zum selben Projekt wie ihre übergeordnete Aufgabe gehören.',
+      'childProject': 'Eine Unteraufgabe muss zum selben Projekt wie ihre übergeordnete Aufgabe gehören.',
       'other': 'Die Datei konnte nicht importiert werden.',
     });
     return '$_temp0';
@@ -5422,4 +5422,54 @@ class AppLocalizationsDe extends AppLocalizations {
   @override
   String get customSetupRequired =>
       'Verbinde dein Modell in den Einstellungen für die Spracheingabe, um fortzufahren.';
+
+  @override
+  String get focusBlockDistractingSites => 'Ablenkende Websites blockieren';
+
+  @override
+  String get focusWebsiteSettings => 'Website-Einstellungen';
+
+  @override
+  String get focusWebsiteConnectBrowser => 'Browser verbinden';
+
+  @override
+  String get focusWebsiteBrowserRequired =>
+      'Verbinde einen Browser, um Websites zu blockieren.';
+
+  @override
+  String get focusWebsiteStrictLocked =>
+      'Beende den strengen Fokus, um die Website-Sperre zu deaktivieren.';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      'Wähle Websites aus, die während des Fokus blockiert werden. Die Liste bleibt auf diesem Computer und funktioniert ohne Konto.';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      'Gib eine Domain pro Zeile ein. Subdomains sind eingeschlossen.';
+
+  @override
+  String get focusWebsiteInvalidDomain =>
+      'Gib in jeder Zeile eine gültige Website-Adresse ein.';
+
+  @override
+  String get focusWebsiteSaveError =>
+      'Die Website-Einstellungen konnten nicht gespeichert werden. Versuche es erneut.';
+
+  @override
+  String get focusWebsiteSetupError =>
+      'Die Browser-Einrichtung konnte nicht geöffnet werden. Versuche es erneut.';
+
+  @override
+  String get focusWebsiteSafariSettings => 'Safari-Einstellungen öffnen';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return 'Blockierung in $browser';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser verbunden';
+  }
 }

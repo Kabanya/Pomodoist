@@ -9,6 +9,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 IDENTITY = 'Developer ID Application: FinchForge, LLC (4VK836929S)'
+SAFARI_APPEX = 'PomodoistBrowserFocusExtension.appex'
 
 
 class MacosBuildTests(unittest.TestCase):
@@ -25,12 +26,21 @@ class MacosBuildTests(unittest.TestCase):
         entry.touch()
         (self.root / '.env.testflight').touch()
         self.app = self.root / 'apps/flutter/build/macos/Build/Products/Release-production/Pomodoist.app'
+        self.safari = self.app / 'Contents/PlugIns' / SAFARI_APPEX
         for name in ('MacOS/Pomodoist', 'Frameworks/App.framework/App',
                      'Frameworks/sqlite3.framework/sqlite3',
-                     'Frameworks/libexample.dylib', 'PlugIns/PomodoistFocusWidgetExtension.appex/Contents/MacOS/Widget'):
+                     'Frameworks/libexample.dylib', 'PlugIns/PomodoistFocusWidgetExtension.appex/Contents/MacOS/Widget',
+                     f'PlugIns/{SAFARI_APPEX}/Contents/MacOS/PomodoistBrowserFocusExtension',
+                     f'PlugIns/{SAFARI_APPEX}/Contents/Resources/manifest.json',
+                     f'PlugIns/{SAFARI_APPEX}/Contents/embedded.provisionprofile'):
             path = self.app / 'Contents' / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.touch()
+        for entitlement in ('Runner/Direct.entitlements', 'PomodoistBrowserFocus/PomodoistBrowserFocus.entitlements'):
+            source = ROOT / 'apps/flutter/macos' / entitlement
+            target = self.root / 'apps/flutter/macos' / entitlement
+            target.parent.mkdir(parents=True)
+            shutil.copyfile(source, target)
         (self.app / 'Contents/Info.plist').write_bytes(plistlib.dumps({
             'CFBundleIdentifier': 'com.finchforge.pomodoist',
             'CFBundleExecutable': 'Pomodoist',
@@ -49,12 +59,19 @@ class MacosBuildTests(unittest.TestCase):
             'TEST_NOTARY_STATUS': 'Accepted',
         }
         self.command('flutter', 'touch "$TEST_APP/built"')
-        self.command('xcodebuild', "echo '    PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist'")
+        self.command('xcodebuild', '''
+cat <<'EOF'
+Build settings for action build and target Runner:
+    PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist
+Build settings for action build and target PomodoistBrowserFocusExtension:
+    PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist.browserfocus
+EOF
+''')
         self.command('security', 'printf \'1) ABC "%s"\\n\' "$POMODOIST_MACOS_SIGNING_IDENTITY"')
         self.command('lipo', "echo 'x86_64 arm64'")
         self.command('file', '''
 case "${@: -1}" in
-  */Pomodoist|*/App|*/sqlite3|*.dylib) echo 'Mach-O universal binary' ;;
+  */Pomodoist|*/PomodoistBrowserFocusExtension|*/App|*/sqlite3|*.dylib) echo 'Mach-O universal binary' ;;
   *) echo 'data' ;;
 esac
 ''')
@@ -67,6 +84,15 @@ elif [[ "$1" == --verify ]]; then
 else
   [[ "$*" == *--timestamp* ]] || exit 1
   [[ "$target" == *.dmg || "$*" == *'--options runtime'* ]] || exit 1
+  case "$target" in
+    *.appex)
+      [[ "$*" == *'--entitlements '*'/PomodoistBrowserFocus/PomodoistBrowserFocus.entitlements'* ]]
+      test ! -e "$target/Contents/embedded.provisionprofile"
+      ;;
+    *.app)
+      test -e "$target/Contents/PlugIns/PomodoistBrowserFocusExtension.appex/signed"
+      ;;
+  esac
   if [[ -d "$target" ]]; then touch "$target/signed"; else touch "$target.signed"; fi
 fi
 ''')
@@ -80,6 +106,8 @@ test -f "$app/signed"
 test -f "$app/Contents/Frameworks/App.framework/signed"
 test -f "$app/Contents/Frameworks/sqlite3.framework/signed"
 test -f "$app/Contents/Frameworks/libexample.dylib.signed"
+test -f "$app/Contents/PlugIns/PomodoistBrowserFocusExtension.appex/Contents/Resources/manifest.json"
+test -f "$app/Contents/PlugIns/PomodoistBrowserFocusExtension.appex/signed"
 test ! -d "$app/Contents/PlugIns/PomodoistFocusWidgetExtension.appex"
 test -L "$source/Applications"
 echo 'signed application image' > "$output"
@@ -113,7 +141,6 @@ fi
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse((self.app / 'built').exists())
 
-    @unittest.skipUnless(Path('/usr/libexec/PlistBuddy').is_file(), 'macOS packaging check')
     def test_signed_contents_are_packaged_and_checksum_includes_ticket(self):
         result = self.build()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
@@ -127,7 +154,6 @@ fi
                                 cwd=output, capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    @unittest.skipUnless(Path('/usr/libexec/PlistBuddy').is_file(), 'macOS packaging check')
     def test_rejected_notarization_does_not_produce_release_checksum(self):
         self.env['TEST_NOTARY_STATUS'] = 'Invalid'
         result = self.build()
@@ -135,7 +161,6 @@ fi
         self.assertIn('Notarization status: Invalid', result.stderr)
         self.assertFalse((self.output / 'Pomodoist-macOS.dmg.sha256').exists())
 
-    @unittest.skipUnless(Path('/usr/libexec/PlistBuddy').is_file(), 'macOS packaging check')
     def test_missing_intel_slice_stops_packaging(self):
         self.command('lipo', "echo 'arm64'")
         result = self.build()
@@ -143,7 +168,6 @@ fi
         self.assertIn('Missing universal architectures', result.stderr)
         self.assertFalse((self.output / 'Pomodoist-macOS.dmg').exists())
 
-    @unittest.skipUnless(Path('/usr/libexec/PlistBuddy').is_file(), 'macOS packaging check')
     def test_failed_wait_preserves_submission_for_recovery(self):
         self.env['TEST_NOTARY_WAIT_FAILURE'] = '1'
         result = self.build()
@@ -153,6 +177,13 @@ fi
         receipt = plistlib.loads(receipt_path.read_bytes())
         self.assertEqual(receipt['id'], 'test-submission')
         self.assertFalse((self.output / 'Pomodoist-macOS.dmg.sha256').exists())
+
+    def test_missing_safari_resources_stops_packaging(self):
+        (self.safari / 'Contents/Resources/manifest.json').unlink()
+        result = self.build()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('missing the Pomodoist Focus Safari extension resources', result.stderr)
+        self.assertFalse((self.output / 'Pomodoist-macOS.dmg').exists())
 
 
 if __name__ == '__main__':

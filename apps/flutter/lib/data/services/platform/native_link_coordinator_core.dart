@@ -93,6 +93,13 @@ final class NativeLinkCoordinator {
     }
     final route = nativeRouteForLink(uri);
     if (route == null) return;
+    _openRoute(route);
+  }
+
+  void returnToFocus() => _openRoute('/focus');
+
+  void _openRoute(String route) {
+    if (_disposed) return;
     if (_routeSink == null) {
       _pendingRoute = route;
     } else {

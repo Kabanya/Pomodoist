@@ -6,8 +6,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoist/config/distraction_protection_coordinator.dart';
 import 'package:pomodoist/config/distraction_repository.dart';
+import 'package:pomodoist/data/repositories/distractions/focus_website_settings.dart';
 import 'package:pomodoist/data/repositories/distractions/live_focus_repository.dart';
 import 'package:pomodoist/data/repositories/focus/focus_repository_impl.dart';
+import 'package:pomodoist/data/services/distractions/focus_bridge.dart';
 import 'package:pomodoist/data/services/local/database/app_database.dart';
 import 'package:pomodoist/data/services/local/outbox_service.dart';
 import 'package:pomodoist/data/services/notifications/notification_scheduler.dart';
@@ -27,8 +29,80 @@ class Notifications extends NotificationScheduler {
   }) async {}
 }
 
+class _SetupBridge extends Fake implements FocusBridge {
+  @override
+  final int port = 51989;
+
+  @override
+  final String? error = null;
+
+  @override
+  List<({String name, bool applied})> get connectedBrowsers => const [];
+
+  @override
+  Uri browserSetup() => Uri.parse('http://127.0.0.1:$port/browser/setup#demo');
+
+  @override
+  Future<void> dispose() async {}
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'first enable opens guided setup and later enables stay in Focus',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final websiteSettings = FocusWebsiteSettings(
+        prefs,
+        flavor: 'development',
+      );
+      final focus = LiveFocusRepository(
+        local: FakeFocusRepository(),
+        remote: null,
+        owner: 'local',
+        deviceId: 'desktop',
+        preferences: prefs,
+        websiteSettings: websiteSettings,
+      );
+      addTearDown(focus.dispose);
+      const nativeChannel = MethodChannel('test/browser-setup-native');
+      const urlLauncherChannel = MethodChannel(
+        'plugins.flutter.io/url_launcher',
+      );
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(nativeChannel, (_) async => null);
+      final launches = <String>[];
+      messenger.setMockMethodCallHandler(urlLauncherChannel, (call) async {
+        if (call.method != 'launch') return null;
+        launches.add((call.arguments as Map)['url'] as String);
+        return true;
+      });
+      final coordinator = ProtectionCoordinator(
+        focus: focus,
+        native: DistractionNativeGateway(channel: nativeChannel),
+        flavor: 'development',
+        preferences: prefs,
+        taskTitle: (_) async => null,
+      )..bridge = _SetupBridge();
+      addTearDown(() async {
+        await coordinator.dispose();
+        messenger.setMockMethodCallHandler(nativeChannel, null);
+        messenger.setMockMethodCallHandler(urlLauncherChannel, null);
+      });
+
+      await coordinator.setWebsiteProtectionEnabled(true);
+      expect(websiteSettings.enabled, isTrue);
+      await coordinator.setWebsiteProtectionEnabled(false);
+      await coordinator.setWebsiteProtectionEnabled(true);
+      expect(launches, ['http://127.0.0.1:51989/browser/setup#demo']);
+
+      await coordinator.openBrowserSetup();
+      expect(launches, hasLength(2));
+    },
+  );
+
   test(
     'native completion publishes status and error changes to Blocking',
     () async {

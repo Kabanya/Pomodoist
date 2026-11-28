@@ -137,6 +137,10 @@ jobs:
         run: make linux-pub-get
       - name: Validate and create production configuration
         if: matrix.flavor == 'production'
+        env:
+          POMODOIST_BROWSER_FOCUS_CHROME_URL: ${{ vars.POMODOIST_BROWSER_FOCUS_CHROME_URL }}
+          POMODOIST_BROWSER_FOCUS_EDGE_URL: ${{ vars.POMODOIST_BROWSER_FOCUS_EDGE_URL }}
+          POMODOIST_BROWSER_FOCUS_FIREFOX_URL: ${{ vars.POMODOIST_BROWSER_FOCUS_FIREFOX_URL }}
         run: |
           test -n "$TURNSTILE_SITE_KEY" || {
             echo 'TURNSTILE_SITE_KEY is required.' >&2
@@ -153,6 +157,9 @@ jobs:
           jq --null-input \
             --arg turnstile "$TURNSTILE_SITE_KEY" \
             --arg sentry "$SENTRY_DSN" \
+            --arg focus_chrome "$POMODOIST_BROWSER_FOCUS_CHROME_URL" \
+            --arg focus_edge "$POMODOIST_BROWSER_FOCUS_EDGE_URL" \
+            --arg focus_firefox "$POMODOIST_BROWSER_FOCUS_FIREFOX_URL" \
             --arg google_id "$GOOGLE_DESKTOP_CLIENT_ID" \
             --arg google_secret "$GOOGLE_DESKTOP_CLIENT_SECRET" \
             '{
@@ -161,6 +168,9 @@ jobs:
               POMODOIST_REGISTRATION_URL: "https://app.pomodoist.com/auth/challenge",
               TURNSTILE_SITE_KEY: $turnstile,
               SENTRY_DSN: $sentry,
+              POMODOIST_BROWSER_FOCUS_CHROME_URL: $focus_chrome,
+              POMODOIST_BROWSER_FOCUS_EDGE_URL: $focus_edge,
+              POMODOIST_BROWSER_FOCUS_FIREFOX_URL: $focus_firefox,
               GOOGLE_DESKTOP_CLIENT_ID: $google_id,
               GOOGLE_DESKTOP_CLIENT_SECRET: $google_secret
             }' > "$RUNNER_TEMP/linux-production.json"

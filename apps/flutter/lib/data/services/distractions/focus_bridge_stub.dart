@@ -9,7 +9,14 @@ class FocusBridge {
     command,
     SharedPreferences? preferences,
     int? listenPort,
+    Map<String, dynamic>? Function()? browserState,
+    void Function()? onBrowserChange,
+    Future<void> Function()? returnToFocus,
   });
+  Uri browserSetup() =>
+      throw UnsupportedError('Desktop pairing is unavailable.');
+  List<({String name, bool applied})> get connectedBrowsers => const [];
+  void notifyBrowsers() {}
   int get port => 0;
   String? get pairingCode => null;
   String? error;

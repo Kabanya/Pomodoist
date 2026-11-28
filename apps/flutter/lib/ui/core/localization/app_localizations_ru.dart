@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5410,4 +5411,54 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get customSetupRequired =>
       'Чтобы продолжить, подключите свою модель в настройках голосового ввода.';
+
+  @override
+  String get focusBlockDistractingSites => 'Блокировать отвлекающие сайты';
+
+  @override
+  String get focusWebsiteSettings => 'Настройки сайтов';
+
+  @override
+  String get focusWebsiteConnectBrowser => 'Подключить браузер';
+
+  @override
+  String get focusWebsiteBrowserRequired =>
+      'Подключите браузер, чтобы блокировать сайты.';
+
+  @override
+  String get focusWebsiteStrictLocked =>
+      'Завершите строгий сеанс Focus, чтобы отключить блокировку сайтов.';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      'Выберите сайты, которые нужно блокировать во время Focus. Список хранится на этом компьютере и работает без аккаунта.';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      'Вводите по одному домену в строке. Поддомены тоже блокируются.';
+
+  @override
+  String get focusWebsiteInvalidDomain =>
+      'Введите действительный адрес сайта в каждой строке.';
+
+  @override
+  String get focusWebsiteSaveError =>
+      'Не удалось сохранить настройки сайтов. Повторите попытку.';
+
+  @override
+  String get focusWebsiteSetupError =>
+      'Не удалось открыть настройку браузера. Повторите попытку.';
+
+  @override
+  String get focusWebsiteSafariSettings => 'Открыть настройки Safari';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return 'Блокировка в $browser';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser подключён';
+  }
 }

@@ -47,6 +47,7 @@ test('packaged Chrome locales have complete native messages and the English fall
   const { build } = await import('../build.mjs');
   const { mkdtemp, readFile, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
+  const { pathToFileURL } = await import('node:url');
   const path = await import('node:path');
   const output = await mkdtemp(path.join(tmpdir(), 'pomodoist-locales-'));
   try {
@@ -70,7 +71,14 @@ test('packaged Chrome locales have complete native messages and the English fall
         assert.deepEqual(value.message.match(/\{\w+\}/g), english[key].message.match(/\{\w+\}/g));
       }
     }
-    assert.match(await readFile(path.join(output, 'src/i18n.js'), 'utf8'), /chrome\?\.i18n\?\.getMessage/);
+    const { text } = await import(pathToFileURL(path.join(output, 'src/i18n.js')));
+    const japanese = JSON.parse(await readFile(path.join(output, '_locales/ja/messages.json'), 'utf8'));
+    for (const namespace of ['chrome', 'browser']) {
+      globalThis[namespace] = { i18n: { getMessage: key => japanese[key]?.message } };
+      try { assert.equal(text('Return to task'), japanese.protection_184.message); }
+      finally { delete globalThis[namespace]; }
+    }
+    assert.equal(text('Return to task'), english.protection_184.message);
   } finally { await rm(output, { recursive: true, force: true }); }
 });
 test('desktop flavor is explicit and cannot be an arbitrary endpoint label',()=>{

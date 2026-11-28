@@ -9278,6 +9278,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To continue, connect your model in voice input settings.'**
   String get customSetupRequired;
+
+  /// No description provided for @focusBlockDistractingSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Block distracting sites'**
+  String get focusBlockDistractingSites;
+
+  /// No description provided for @focusWebsiteSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Website settings'**
+  String get focusWebsiteSettings;
+
+  /// No description provided for @focusWebsiteConnectBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect browser'**
+  String get focusWebsiteConnectBrowser;
+
+  /// No description provided for @focusWebsiteBrowserRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a browser to apply website blocking.'**
+  String get focusWebsiteBrowserRequired;
+
+  /// No description provided for @focusWebsiteStrictLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish strict Focus to turn off website blocking.'**
+  String get focusWebsiteStrictLocked;
+
+  /// No description provided for @focusWebsiteLocalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose sites to block during Focus. The list stays on this computer and works without an account.'**
+  String get focusWebsiteLocalDescription;
+
+  /// No description provided for @focusWebsiteDomainInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one domain per line. Subdomains are included.'**
+  String get focusWebsiteDomainInstructions;
+
+  /// No description provided for @focusWebsiteInvalidDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid website address on each line.'**
+  String get focusWebsiteInvalidDomain;
+
+  /// No description provided for @focusWebsiteSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save website settings. Try again.'**
+  String get focusWebsiteSaveError;
+
+  /// No description provided for @focusWebsiteSetupError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open browser setup. Try again.'**
+  String get focusWebsiteSetupError;
+
+  /// No description provided for @focusWebsiteSafariSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Safari settings'**
+  String get focusWebsiteSafariSettings;
+
+  /// No description provided for @focusWebsiteApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking in {browser}'**
+  String focusWebsiteApplied(String browser);
+
+  /// No description provided for @focusWebsiteConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'{browser} connected'**
+  String focusWebsiteConnected(String browser);
 }
 
 class _AppLocalizationsDelegate

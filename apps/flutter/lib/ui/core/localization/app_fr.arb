@@ -1720,5 +1720,18 @@
   "customUseText": "Utiliser le texte comme tâche",
   "customAnalysisFailed": "Votre modèle n’a pas pu transformer ce texte en tâches.",
   "customAccessExpired": "L’accès à votre modèle personnel est indisponible.",
-  "customSetupRequired": "Pour continuer, connectez votre modèle dans les paramètres de saisie vocale."
+  "customSetupRequired": "Pour continuer, connectez votre modèle dans les paramètres de saisie vocale.",
+  "focusBlockDistractingSites": "Bloquer les sites distrayants",
+  "focusWebsiteSettings": "Réglages des sites web",
+  "focusWebsiteConnectBrowser": "Connecter un navigateur",
+  "focusWebsiteBrowserRequired": "Connectez un navigateur pour bloquer les sites web.",
+  "focusWebsiteStrictLocked": "Terminez la session Focus stricte pour désactiver le blocage des sites.",
+  "focusWebsiteLocalDescription": "Choisissez les sites à bloquer pendant Focus. La liste reste sur cet ordinateur et fonctionne sans compte.",
+  "focusWebsiteDomainInstructions": "Saisissez un domaine par ligne. Les sous-domaines sont inclus.",
+  "focusWebsiteInvalidDomain": "Saisissez une adresse de site valide sur chaque ligne.",
+  "focusWebsiteSaveError": "Impossible d’enregistrer les réglages des sites web. Réessayez.",
+  "focusWebsiteSetupError": "Impossible d’ouvrir la configuration du navigateur. Réessayez.",
+  "focusWebsiteSafariSettings": "Ouvrir les réglages de Safari",
+  "focusWebsiteApplied": "Blocage dans {browser}",
+  "focusWebsiteConnected": "{browser} connecté"
 }

@@ -1720,5 +1720,18 @@
   "customUseText": "Text als Aufgabe verwenden",
   "customAnalysisFailed": "Dein Modell konnte den Text nicht in Aufgaben umwandeln.",
   "customAccessExpired": "Der Zugriff auf dein eigenes Modell ist nicht verfügbar.",
-  "customSetupRequired": "Verbinde dein Modell in den Einstellungen für die Spracheingabe, um fortzufahren."
+  "customSetupRequired": "Verbinde dein Modell in den Einstellungen für die Spracheingabe, um fortzufahren.",
+  "focusBlockDistractingSites": "Ablenkende Websites blockieren",
+  "focusWebsiteSettings": "Website-Einstellungen",
+  "focusWebsiteConnectBrowser": "Browser verbinden",
+  "focusWebsiteBrowserRequired": "Verbinde einen Browser, um Websites zu blockieren.",
+  "focusWebsiteStrictLocked": "Beende den strengen Fokus, um die Website-Sperre zu deaktivieren.",
+  "focusWebsiteLocalDescription": "Wähle Websites aus, die während des Fokus blockiert werden. Die Liste bleibt auf diesem Computer und funktioniert ohne Konto.",
+  "focusWebsiteDomainInstructions": "Gib eine Domain pro Zeile ein. Subdomains sind eingeschlossen.",
+  "focusWebsiteInvalidDomain": "Gib in jeder Zeile eine gültige Website-Adresse ein.",
+  "focusWebsiteSaveError": "Die Website-Einstellungen konnten nicht gespeichert werden. Versuche es erneut.",
+  "focusWebsiteSetupError": "Die Browser-Einrichtung konnte nicht geöffnet werden. Versuche es erneut.",
+  "focusWebsiteSafariSettings": "Safari-Einstellungen öffnen",
+  "focusWebsiteApplied": "Blockierung in {browser}",
+  "focusWebsiteConnected": "{browser} verbunden"
 }

@@ -120,6 +120,10 @@ class DistractionNativeGateway {
   Future<void> startDiscovery() => _invoke('startDiscovery');
   Future<void> stopDiscovery() => _invoke('stopDiscovery');
   Future<void> clearProtection() => _invoke('clearProtection');
+  Future<void> showFocusWindow() =>
+      _channel.invokeMethod<void>('showFocusWindow');
+  Future<void> openSafariExtensionSettings() =>
+      _channel.invokeMethod<void>('openSafariExtensionSettings');
   Future<void> allowQuit() async {
     await clearProtection();
     await _channel.invokeMethod<void>('allowQuit');

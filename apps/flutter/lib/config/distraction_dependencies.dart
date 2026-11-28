@@ -15,6 +15,7 @@ import 'package:pomodoist/config/shared_focus_effects.dart';
 import 'package:pomodoist/data/services/local/focus_adoption_service.dart';
 import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/data/repositories/distractions/live_focus_repository.dart';
+import 'package:pomodoist/data/repositories/distractions/focus_website_settings.dart';
 import 'package:pomodoist/data/repositories/distractions/distraction_repository.dart';
 import 'package:pomodoist/config/distraction_repository.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
@@ -29,6 +30,15 @@ bool get desktopDistractionsAvailable =>
       TargetPlatform.windows,
       TargetPlatform.linux,
     ].contains(defaultTargetPlatform);
+
+final _focusWebsiteSettingsProvider = Provider<FocusWebsiteSettings?>((ref) {
+  if (!desktopDistractionsAvailable) return null;
+  final preferences = ref.watch(sharedPreferencesProvider).value;
+  return preferences == null
+      ? null
+      : FocusWebsiteSettings(preferences, flavor: appFlavor.name);
+});
+
 final liveFocusRepositoryProvider = Provider<LiveFocusRepository>((ref) {
   ref.watch(
     accountAuthStateProvider.select(
@@ -47,6 +57,7 @@ final liveFocusRepositoryProvider = Provider<LiveFocusRepository>((ref) {
     owner: owner,
     deviceId: device,
     preferences: prefs,
+    websiteSettings: ref.watch(_focusWebsiteSettingsProvider),
     requireTaskFocus: (taskId) async =>
         (await ref.read(taskBlockingRepositoryProvider).policy())
             .availability(taskId)
@@ -125,15 +136,20 @@ final protectionCoordinatorProvider = FutureProvider<ProtectionCoordinator?>((
   codec.dispose();
   if (!ref.mounted) return null;
   final db = ref.read(appDatabaseProvider);
+  final native = DistractionNativeGateway();
   final service = ProtectionCoordinator(
     focus: focus,
-    native: DistractionNativeGateway(),
+    native: native,
     flavor: appFlavor.name,
     preferences: prefs,
     mascotImage: png?.buffer.asUint8List(),
     taskTitle: (id) async => (await (db.select(
       db.tasks,
     )..where((t) => t.id.equals(id))).getSingleOrNull())?.content,
+    returnToFocus: () async {
+      ref.read(nativeLinkCoordinatorProvider)?.returnToFocus();
+      await native.showFocusWindow();
+    },
   );
   final starting = service.start();
   ref.onDispose(() {

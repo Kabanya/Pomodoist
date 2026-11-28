@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5304,4 +5305,50 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get customSetupRequired =>
       'للمتابعة، اربط نموذجك في إعدادات الإدخال الصوتي.';
+
+  @override
+  String get focusBlockDistractingSites => 'حظر المواقع المشتتة';
+
+  @override
+  String get focusWebsiteSettings => 'إعدادات المواقع';
+
+  @override
+  String get focusWebsiteConnectBrowser => 'ربط المتصفح';
+
+  @override
+  String get focusWebsiteBrowserRequired => 'اربط متصفحًا لتطبيق حظر المواقع.';
+
+  @override
+  String get focusWebsiteStrictLocked =>
+      'أنه جلسة التركيز الصارم لإيقاف حظر المواقع.';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      'اختر المواقع التي تريد حظرها أثناء التركيز. تبقى القائمة على هذا الكمبيوتر وتعمل دون حساب.';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      'أدخل نطاقًا واحدًا لكل سطر. يشمل الحظر النطاقات الفرعية.';
+
+  @override
+  String get focusWebsiteInvalidDomain => 'أدخل عنوان موقع صالحًا في كل سطر.';
+
+  @override
+  String get focusWebsiteSaveError => 'تعذّر حفظ إعدادات المواقع. حاول مجددًا.';
+
+  @override
+  String get focusWebsiteSetupError => 'تعذّر فتح إعداد المتصفح. حاول مجددًا.';
+
+  @override
+  String get focusWebsiteSafariSettings => 'فتح إعدادات Safari';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return 'الحظر مفعّل في $browser';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser متصل';
+  }
 }

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pomodoist/data/repositories/distractions/live_focus_repository.dart';
 import 'package:pomodoist/data/services/distractions/focus_bridge.dart';
 import 'package:pomodoist/data/services/platform/distraction_native_gateway.dart';
+import 'package:pomodoist/data/services/platform/external_url_service.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
 
@@ -17,6 +18,7 @@ class ProtectionCoordinator {
     this.mascotImage,
     this.bridgePort,
     required this.taskTitle,
+    this.returnToFocus,
   });
   final LiveFocusRepository focus;
   final DistractionNativeGateway native;
@@ -25,6 +27,7 @@ class ProtectionCoordinator {
   final int? bridgePort;
   final Uint8List? mascotImage;
   final Future<String?> Function(String id) taskTitle;
+  final Future<void> Function()? returnToFocus;
   FocusBridge? bridge;
   DistractionNativeCapabilities? capabilities;
   bool nativeApplied = false, applying = false, disposed = false;
@@ -39,6 +42,30 @@ class ProtectionCoordinator {
   Completer<void>? _applyingDone;
   StreamSubscription<DistractionNativeApp>? _appSub, _attemptSub;
   Timer? _tick, _status;
+  List<({String name, bool applied})> get connectedBrowsers =>
+      bridge?.connectedBrowsers ?? const [];
+  bool get browserAvailable =>
+      !disposed && bridge?.error == null && (bridge?.port ?? 0) > 0;
+
+  Future<void> setWebsiteProtectionEnabled(bool enabled) async {
+    final firstEnable = await focus.configureWebsiteProtection(
+      enabled: enabled,
+    );
+    if (firstEnable && connectedBrowsers.isEmpty) await openBrowserSetup();
+  }
+
+  Future<void> openBrowserSetup() async {
+    final activeBridge = bridge;
+    if (activeBridge == null ||
+        !browserAvailable ||
+        !await const ExternalUrlService().open(activeBridge.browserSetup())) {
+      throw StateError('Browser setup could not be opened.');
+    }
+  }
+
+  Future<void> openSafariExtensionSettings() =>
+      native.openSafariExtensionSettings();
+
   Future<void> start() async {
     capabilities = await native.capabilities();
     final cached = preferences?.getString(
@@ -113,6 +140,9 @@ class ProtectionCoordinator {
       preferences: preferences,
       state: () async => await _envelope(),
       command: _command,
+      browserState: () => focus.browserProtection,
+      onBrowserChange: _notifyChanged,
+      returnToFocus: returnToFocus,
     );
     await bridge!.start();
     _quitSub = native.quitRequests.listen((_) async {
@@ -127,17 +157,25 @@ class ProtectionCoordinator {
         _quitRequestPending = false;
       }
     });
-    _focusSub = focus.changes.listen((_) => unawaited(apply()));
-    _tick = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => unawaited(apply()),
-    );
+    _focusSub = focus.changes.listen((_) {
+      bridge?.notifyBrowsers();
+      _notifyChanged();
+      unawaited(apply());
+    });
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      bridge?.notifyBrowsers();
+      unawaited(apply());
+    });
     _status = Timer.periodic(
       const Duration(seconds: 15),
       (_) => unawaited(report()),
     );
     await apply();
     await report();
+  }
+
+  void _notifyChanged() {
+    if (!disposed) _changes.add(null);
   }
 
   Future<Map<String, dynamic>> _envelope() async {

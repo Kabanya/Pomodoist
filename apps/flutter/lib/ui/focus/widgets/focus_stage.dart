@@ -66,6 +66,7 @@ class FocusIdleStage extends StatelessWidget {
     this.minHeight = 0,
     this.showHeader = true,
     this.showViewModeMenu = true,
+    this.websiteControls,
     required this.onPresetSelected,
     required this.onViewModeChanged,
     required this.onStart,
@@ -84,6 +85,7 @@ class FocusIdleStage extends StatelessWidget {
   final double minHeight;
   final bool showHeader;
   final bool showViewModeMenu;
+  final Widget? websiteControls;
   final ValueChanged<String> onPresetSelected;
   final ValueChanged<FocusViewMode> onViewModeChanged;
   final Future<void> Function()? onStart;
@@ -199,10 +201,17 @@ class FocusIdleStage extends StatelessWidget {
               ),
             ],
           ),
-          if (full)
-            _FocusControlDock(primary: primary)
-          else
-            Center(child: primary),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (full)
+                _FocusControlDock(primary: primary)
+              else
+                Center(child: primary),
+              ?websiteControls,
+            ],
+          ),
         ],
       ),
     );
@@ -407,6 +416,7 @@ class FocusActiveStage extends StatelessWidget {
     this.onSessionDisplayChanged,
     this.minHeight = 0,
     this.showHeader = true,
+    this.websiteControls,
     required this.actions,
     required this.onViewModeChanged,
     required this.onPresetChanged,
@@ -429,6 +439,7 @@ class FocusActiveStage extends StatelessWidget {
   final ValueChanged<FocusSessionDisplay>? onSessionDisplayChanged;
   final double minHeight;
   final bool showHeader;
+  final Widget? websiteControls;
   final FocusStageActions actions;
   final ValueChanged<FocusViewMode> onViewModeChanged;
   final ValueChanged<String> onPresetChanged;
@@ -561,13 +572,20 @@ class FocusActiveStage extends StatelessWidget {
               ),
             ],
           ),
-          _FocusActiveActions(
-            interval: interval,
-            remaining: remaining,
-            selectedPreset: preset,
-            minimal: !full,
-            actions: actions,
-            primary: primary,
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _FocusActiveActions(
+                interval: interval,
+                remaining: remaining,
+                selectedPreset: preset,
+                minimal: !full,
+                actions: actions,
+                primary: primary,
+              ),
+              ?websiteControls,
+            ],
           ),
         ],
       ),

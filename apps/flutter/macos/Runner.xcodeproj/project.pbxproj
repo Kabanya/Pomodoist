@@ -54,6 +54,8 @@
 		C60000000000000000000001 /* MacosGlassController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60000000000000000000002 /* MacosGlassController.swift */; };
 		EC94E618B3B8A02CFA518BBB /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 25778229D0DA21714F8F106D /* InfoPlist.strings */; };
 		D80000000000000000000001 /* Pomo in Resources */ = {isa = PBXBuildFile; fileRef = D80000000000000000000002 /* Pomo */; };
+		D90000000000000000000001 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = D90000000000000000000003 /* SafariWebExtensionHandler.swift */; };
+		D90000000000000000000002 /* PomodoistBrowserFocusExtension.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = D90000000000000000000007 /* PomodoistBrowserFocusExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -78,6 +80,13 @@
 			remoteGlobalIDString = 7D0000230000000000000023;
 			remoteInfo = PomodoistFocusWidgetExtension;
 		};
+		D90000000000000000000008 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 33CC10E52044A3C60003C045 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D9000000000000000000000D;
+			remoteInfo = PomodoistBrowserFocusExtension;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -98,6 +107,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				7D0000060000000000000006 /* PomodoistFocusWidgetExtension.appex in Embed App Extensions */,
+				D90000000000000000000002 /* PomodoistBrowserFocusExtension.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -105,6 +115,11 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		D90000000000000000000003 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		D90000000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		D90000000000000000000005 /* PomodoistBrowserFocus.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PomodoistBrowserFocus.entitlements; sourceTree = "<group>"; };
+		D90000000000000000000006 /* BrowserFocus.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = BrowserFocus.xcconfig; sourceTree = "<group>"; };
+		D90000000000000000000007 /* PomodoistBrowserFocusExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PomodoistBrowserFocusExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		D70000000000000000000002 /* DistractionProtectionController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DistractionProtectionController.swift; sourceTree = "<group>"; };
 		0C16B8AFEB66997DF560BF69 /* Pods-RunnerTests.release-development.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release-development.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release-development.xcconfig"; sourceTree = "<group>"; };
 		1D44B4ECF994E00AE89C14B7 /* zh */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = zh; path = ../apple/Localization/zh.lproj/Localizable.strings; sourceTree = SOURCE_ROOT; };
@@ -251,6 +266,7 @@
 				33FAB671232836740065AC1E /* Runner */,
 				7D0000170000000000000017 /* Shared */,
 				7D0000180000000000000018 /* PomodoistFocusWidget */,
+				D90000000000000000000009 /* PomodoistBrowserFocus */,
 				33CEB47122A05771004F2AC0 /* Flutter */,
 				331C80D6294CF71000263BE5 /* RunnerTests */,
 				33CC10EE2044A3C60003C045 /* Products */,
@@ -264,6 +280,7 @@
 			children = (
 				33CC10ED2044A3C60003C045 /* Pomodoist.app */,
 				7D0000160000000000000006 /* PomodoistFocusWidgetExtension.appex */,
+				D90000000000000000000007 /* PomodoistBrowserFocusExtension.appex */,
 				331C80D5294CF71000263BE5 /* RunnerTests.xctest */,
 			);
 			name = Products;
@@ -382,6 +399,17 @@
 			path = Pods;
 			sourceTree = "<group>";
 		};
+		D90000000000000000000009 /* PomodoistBrowserFocus */ = {
+			isa = PBXGroup;
+			children = (
+				D90000000000000000000003 /* SafariWebExtensionHandler.swift */,
+				D90000000000000000000004 /* Info.plist */,
+				D90000000000000000000005 /* PomodoistBrowserFocus.entitlements */,
+				D90000000000000000000006 /* BrowserFocus.xcconfig */,
+			);
+			path = PomodoistBrowserFocus;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -422,6 +450,7 @@
 			dependencies = (
 				33CC11202044C79F0003C045 /* PBXTargetDependency */,
 				7D0000240000000000000024 /* PBXTargetDependency */,
+				D9000000000000000000000C /* PBXTargetDependency */,
 			);
 			name = Runner;
 			packageProductDependencies = (
@@ -446,6 +475,22 @@
 			name = PomodoistFocusWidgetExtension;
 			productName = PomodoistFocusWidgetExtension;
 			productReference = 7D0000160000000000000006 /* PomodoistFocusWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		D9000000000000000000000D /* PomodoistBrowserFocusExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D9000000000000000000000E /* Build configuration list for PBXNativeTarget "PomodoistBrowserFocusExtension" */;
+			buildPhases = (
+				D9000000000000000000000A /* Sources */,
+				D9000000000000000000000B /* Package Safari Web Extension */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = PomodoistBrowserFocusExtension;
+			productName = PomodoistBrowserFocusExtension;
+			productReference = D90000000000000000000007 /* PomodoistBrowserFocusExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
@@ -498,6 +543,12 @@
 							};
 						};
 					};
+					D9000000000000000000000D = {
+						ProvisioningStyle = Automatic;
+						SystemCapabilities = {
+							com.apple.Sandbox = { enabled = 1; };
+						};
+					};
 				};
 			};
 			buildConfigurationList = 33CC10E82044A3C60003C045 /* Build configuration list for PBXProject "Runner" */;
@@ -527,6 +578,7 @@
 			targets = (
 				33CC10EC2044A3C60003C045 /* Runner */,
 				7D0000230000000000000023 /* PomodoistFocusWidgetExtension */,
+				D9000000000000000000000D /* PomodoistBrowserFocusExtension */,
 				331C80D4294CF70F00263BE5 /* RunnerTests */,
 				33CC111A2044C6BA0003C045 /* Flutter Assemble */,
 			);
@@ -667,6 +719,20 @@
 			shellScript = "diff \"${PODS_PODFILE_DIR_PATH}/Podfile.lock\" \"${PODS_ROOT}/Manifest.lock\" > /dev/null\nif [ $? != 0 ] ; then\n    # print error to STDERR\n    echo \"error: The sandbox is not in sync with the Podfile.lock. Run 'pod install' or update your CocoaPods installation.\" >&2\n    exit 1\nfi\n# This output is used by Xcode 'outputs' to avoid re-running this script phase.\necho \"SUCCESS\" > \"${SCRIPT_OUTPUT_FILE_0}\"\n";
 			showEnvVarsInLog = 0;
 		};
+		D9000000000000000000000B /* Package Safari Web Extension */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			name = "Package Safari Web Extension";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/manifest.json",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\n/usr/bin/python3 \"$SRCROOT/../../chrome-extension/package_focus.py\" --browser safari --flavor \"$POMODOIST_BROWSER_FOCUS_FLAVOR\" --app-version \"$MARKETING_VERSION+$CURRENT_PROJECT_VERSION\" --safari-resources \"$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH\"\n";
+		};
 /* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -712,6 +778,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		D9000000000000000000000A /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				D90000000000000000000001 /* SafariWebExtensionHandler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -729,6 +803,11 @@
 			isa = PBXTargetDependency;
 			target = 7D0000230000000000000023 /* PomodoistFocusWidgetExtension */;
 			targetProxy = 7D0000250000000000000025 /* PBXContainerItemProxy */;
+		};
+		D9000000000000000000000C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D9000000000000000000000D /* PomodoistBrowserFocusExtension */;
+			targetProxy = D90000000000000000000008 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -2943,6 +3022,144 @@
 			};
 			name = "Release-Direct-Production";
 		};
+		D90000000000000000000020 /* Debug-Development */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {
+				POMODOIST_BROWSER_FOCUS_DISPLAY_NAME = "Pomodoist Focus (Development)";
+				POMODOIST_BROWSER_FOCUS_FLAVOR = development;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist.dev.browserfocus;
+			};
+			name = "Debug-Development";
+		};
+		D90000000000000000000021 /* Debug-Staging */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {
+				POMODOIST_BROWSER_FOCUS_DISPLAY_NAME = "Pomodoist Focus (Staging)";
+				POMODOIST_BROWSER_FOCUS_FLAVOR = staging;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist.stg.browserfocus;
+			};
+			name = "Debug-Staging";
+		};
+		D90000000000000000000022 /* Debug-Production */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {};
+			name = "Debug-Production";
+		};
+		D90000000000000000000023 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {};
+			name = Debug;
+		};
+		D90000000000000000000024 /* Debug-RunnerStoreKitLocal */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {};
+			name = "Debug-RunnerStoreKitLocal";
+		};
+		D90000000000000000000025 /* Release-Development */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {
+				POMODOIST_BROWSER_FOCUS_DISPLAY_NAME = "Pomodoist Focus (Development)";
+				POMODOIST_BROWSER_FOCUS_FLAVOR = development;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist.dev.browserfocus;
+			};
+			name = "Release-Development";
+		};
+		D90000000000000000000026 /* Release-Direct-Development */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				POMODOIST_BROWSER_FOCUS_DISPLAY_NAME = "Pomodoist Focus (Development)";
+				POMODOIST_BROWSER_FOCUS_FLAVOR = development;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist.dev.browserfocus;
+			};
+			name = "Release-Direct-Development";
+		};
+		D90000000000000000000027 /* Release-Staging */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {
+				POMODOIST_BROWSER_FOCUS_DISPLAY_NAME = "Pomodoist Focus (Staging)";
+				POMODOIST_BROWSER_FOCUS_FLAVOR = staging;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist.stg.browserfocus;
+			};
+			name = "Release-Staging";
+		};
+		D90000000000000000000028 /* Release-Direct-Staging */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+				POMODOIST_BROWSER_FOCUS_DISPLAY_NAME = "Pomodoist Focus (Staging)";
+				POMODOIST_BROWSER_FOCUS_FLAVOR = staging;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist.stg.browserfocus;
+			};
+			name = "Release-Direct-Staging";
+		};
+		D90000000000000000000029 /* Release-Production */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {};
+			name = "Release-Production";
+		};
+		D9000000000000000000002A /* Release-Direct-Production */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				DEVELOPMENT_TEAM = "";
+			};
+			name = "Release-Direct-Production";
+		};
+		D9000000000000000000002B /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {};
+			name = Release;
+		};
+		D9000000000000000000002C /* Profile-Development */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {
+				POMODOIST_BROWSER_FOCUS_DISPLAY_NAME = "Pomodoist Focus (Development)";
+				POMODOIST_BROWSER_FOCUS_FLAVOR = development;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist.dev.browserfocus;
+			};
+			name = "Profile-Development";
+		};
+		D9000000000000000000002D /* Profile-Staging */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {
+				POMODOIST_BROWSER_FOCUS_DISPLAY_NAME = "Pomodoist Focus (Staging)";
+				POMODOIST_BROWSER_FOCUS_FLAVOR = staging;
+				PRODUCT_BUNDLE_IDENTIFIER = com.finchforge.pomodoist.stg.browserfocus;
+			};
+			name = "Profile-Staging";
+		};
+		D9000000000000000000002E /* Profile-Production */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {};
+			name = "Profile-Production";
+		};
+		D9000000000000000000002F /* Profile */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = D90000000000000000000006 /* BrowserFocus.xcconfig */;
+			buildSettings = {};
+			name = Profile;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -3056,6 +3273,29 @@
 				7E20000F2EFBD1000000000F /* Profile-Staging */,
 				7E30000F2EFBD1000000000F /* Profile-Production */,
 				7D0000300000000000000030 /* Profile */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D9000000000000000000000E /* Build configuration list for PBXNativeTarget "PomodoistBrowserFocusExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				D90000000000000000000020 /* Debug-Development */,
+				D90000000000000000000021 /* Debug-Staging */,
+				D90000000000000000000022 /* Debug-Production */,
+				D90000000000000000000023 /* Debug */,
+				D90000000000000000000024 /* Debug-RunnerStoreKitLocal */,
+				D90000000000000000000025 /* Release-Development */,
+				D90000000000000000000026 /* Release-Direct-Development */,
+				D90000000000000000000027 /* Release-Staging */,
+				D90000000000000000000028 /* Release-Direct-Staging */,
+				D90000000000000000000029 /* Release-Production */,
+				D9000000000000000000002A /* Release-Direct-Production */,
+				D9000000000000000000002B /* Release */,
+				D9000000000000000000002C /* Profile-Development */,
+				D9000000000000000000002D /* Profile-Staging */,
+				D9000000000000000000002E /* Profile-Production */,
+				D9000000000000000000002F /* Profile */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

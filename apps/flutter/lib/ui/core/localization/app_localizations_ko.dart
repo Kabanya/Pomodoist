@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5229,4 +5230,49 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get customSetupRequired => '계속하려면 음성 입력 설정에서 내 모델을 연결하세요.';
+
+  @override
+  String get focusBlockDistractingSites => '집중을 방해하는 사이트 차단';
+
+  @override
+  String get focusWebsiteSettings => '웹사이트 설정';
+
+  @override
+  String get focusWebsiteConnectBrowser => '브라우저 연결';
+
+  @override
+  String get focusWebsiteBrowserRequired => '사이트를 차단하려면 브라우저를 연결하세요.';
+
+  @override
+  String get focusWebsiteStrictLocked => '사이트 차단을 끄려면 엄격한 집중 세션을 종료하세요.';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      '집중하는 동안 차단할 사이트를 선택하세요. 목록은 이 컴퓨터에 저장되며 계정 없이 작동합니다.';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      '한 줄에 도메인을 하나씩 입력하세요. 하위 도메인도 포함됩니다.';
+
+  @override
+  String get focusWebsiteInvalidDomain => '각 줄에 올바른 사이트 주소를 입력하세요.';
+
+  @override
+  String get focusWebsiteSaveError => '웹사이트 설정을 저장할 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String get focusWebsiteSetupError => '브라우저 설정을 열 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String get focusWebsiteSafariSettings => 'Safari 설정 열기';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return '$browser에서 차단 중';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser 연결됨';
+  }
 }

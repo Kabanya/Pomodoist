@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5427,4 +5428,54 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get customSetupRequired =>
       'Pour continuer, connectez votre modèle dans les paramètres de saisie vocale.';
+
+  @override
+  String get focusBlockDistractingSites => 'Bloquer les sites distrayants';
+
+  @override
+  String get focusWebsiteSettings => 'Réglages des sites web';
+
+  @override
+  String get focusWebsiteConnectBrowser => 'Connecter un navigateur';
+
+  @override
+  String get focusWebsiteBrowserRequired =>
+      'Connectez un navigateur pour bloquer les sites web.';
+
+  @override
+  String get focusWebsiteStrictLocked =>
+      'Terminez la session Focus stricte pour désactiver le blocage des sites.';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      'Choisissez les sites à bloquer pendant Focus. La liste reste sur cet ordinateur et fonctionne sans compte.';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      'Saisissez un domaine par ligne. Les sous-domaines sont inclus.';
+
+  @override
+  String get focusWebsiteInvalidDomain =>
+      'Saisissez une adresse de site valide sur chaque ligne.';
+
+  @override
+  String get focusWebsiteSaveError =>
+      'Impossible d’enregistrer les réglages des sites web. Réessayez.';
+
+  @override
+  String get focusWebsiteSetupError =>
+      'Impossible d’ouvrir la configuration du navigateur. Réessayez.';
+
+  @override
+  String get focusWebsiteSafariSettings => 'Ouvrir les réglages de Safari';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return 'Blocage dans $browser';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser connecté';
+  }
 }

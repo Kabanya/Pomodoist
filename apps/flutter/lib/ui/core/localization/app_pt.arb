@@ -2331,5 +2331,18 @@
   "customUseText": "Usar o texto como tarefa",
   "customAnalysisFailed": "O seu modelo não conseguiu transformar este texto em tarefas.",
   "customAccessExpired": "O acesso ao seu modelo está indisponível.",
-  "customSetupRequired": "Para continuar, ligue o seu modelo nas definições de entrada de voz."
+  "customSetupRequired": "Para continuar, ligue o seu modelo nas definições de entrada de voz.",
+  "focusBlockDistractingSites": "Bloquear sites que distraem",
+  "focusWebsiteSettings": "Definições de sites",
+  "focusWebsiteConnectBrowser": "Ligar navegador",
+  "focusWebsiteBrowserRequired": "Ligue um navegador para bloquear sites.",
+  "focusWebsiteStrictLocked": "Termine a sessão de foco estrito para desativar o bloqueio de sites.",
+  "focusWebsiteLocalDescription": "Escolha os sites a bloquear durante o foco. A lista fica neste computador e funciona sem conta.",
+  "focusWebsiteDomainInstructions": "Introduza um domínio por linha. Os subdomínios estão incluídos.",
+  "focusWebsiteInvalidDomain": "Introduza um endereço válido em cada linha.",
+  "focusWebsiteSaveError": "Não foi possível guardar as definições dos sites. Tente novamente.",
+  "focusWebsiteSetupError": "Não foi possível abrir a configuração do navegador. Tente novamente.",
+  "focusWebsiteSafariSettings": "Abrir definições do Safari",
+  "focusWebsiteApplied": "Bloqueio no {browser}",
+  "focusWebsiteConnected": "{browser} ligado"
 }

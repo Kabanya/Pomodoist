@@ -1,5 +1,6 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
+
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -5115,4 +5116,48 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get customSetupRequired => '如要继续，请在语音输入设置中连接你的模型。';
+
+  @override
+  String get focusBlockDistractingSites => '屏蔽分心网站';
+
+  @override
+  String get focusWebsiteSettings => '网站设置';
+
+  @override
+  String get focusWebsiteConnectBrowser => '连接浏览器';
+
+  @override
+  String get focusWebsiteBrowserRequired => '连接浏览器以启用网站屏蔽。';
+
+  @override
+  String get focusWebsiteStrictLocked => '结束严格专注后即可关闭网站屏蔽。';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      '选择专注期间要屏蔽的网站。列表仅保存在此电脑上，无需账号即可使用。';
+
+  @override
+  String get focusWebsiteDomainInstructions => '每行输入一个域名。子域名也会被屏蔽。';
+
+  @override
+  String get focusWebsiteInvalidDomain => '请在每行输入有效的网址。';
+
+  @override
+  String get focusWebsiteSaveError => '无法保存网站设置。请重试。';
+
+  @override
+  String get focusWebsiteSetupError => '无法打开浏览器设置。请重试。';
+
+  @override
+  String get focusWebsiteSafariSettings => '打开 Safari 设置';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return '正在 $browser 中屏蔽网站';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser 已连接';
+  }
 }

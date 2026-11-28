@@ -1607,6 +1607,32 @@ Changing this presentation never starts, stops or resets a running interval.
 Keep preset selection in the header and retain existing strict-mode constraints,
 localized feedback, accessible timer summaries and Reduce Motion behavior.
 
+### Focus website blocking
+
+The main macOS, Windows and Linux Focus screen places **Block distracting
+sites** and **Website settings** below the timer actions in both Full and
+Minimal view. Keep the switch available before and during a run. Opening setup
+or saving domains does not start or reset the timer. The first enable opens the
+browser connection guide when a browser still needs to connect. Offer manual
+connection for retries or additional browser profiles and access to Safari
+extension settings on macOS.
+
+The toggle and list are device-local and work without an account. Seed
+`youtube.com`, `youtu.be`, `tiktok.com`, `instagram.com`, `x.com`, and
+`twitter.com`. Accept one domain per line, match subdomains, and preserve a
+saved empty list. Website settings keep invalid or unsaved edits available for
+correction. Keep browsing history and task details outside the browser state
+sent for this feature.
+
+The quick list applies during work and follows the selected profile's pause
+policy, which holds protection by default. It releases for breaks. Existing
+profile rules keep their own pause and break settings, and explicit domain rules
+take precedence over the quick list. During an active strict interval, keep an
+enabled switch locked and explain how to turn it off via the existing Focus
+exit controls. Website settings remain available. Distinguish connected browser
+profiles from profiles that confirmed applying the current rules. Clear the
+applied status when protection ends or the browser loses its connection.
+
 ### Focus sounds
 
 Tasks and Focus settings offer Soft kalimba, Neon pulse, and Orbit bloom, in that

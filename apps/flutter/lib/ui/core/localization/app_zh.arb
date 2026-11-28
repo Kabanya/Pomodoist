@@ -1720,5 +1720,18 @@
   "customUseText": "将文本用作任务",
   "customAnalysisFailed": "你的模型未能将此文本转换为任务。",
   "customAccessExpired": "目前无法使用自定义模型。",
-  "customSetupRequired": "如要继续，请在语音输入设置中连接你的模型。"
+  "customSetupRequired": "如要继续，请在语音输入设置中连接你的模型。",
+  "focusBlockDistractingSites": "屏蔽分心网站",
+  "focusWebsiteSettings": "网站设置",
+  "focusWebsiteConnectBrowser": "连接浏览器",
+  "focusWebsiteBrowserRequired": "连接浏览器以启用网站屏蔽。",
+  "focusWebsiteStrictLocked": "结束严格专注后即可关闭网站屏蔽。",
+  "focusWebsiteLocalDescription": "选择专注期间要屏蔽的网站。列表仅保存在此电脑上，无需账号即可使用。",
+  "focusWebsiteDomainInstructions": "每行输入一个域名。子域名也会被屏蔽。",
+  "focusWebsiteInvalidDomain": "请在每行输入有效的网址。",
+  "focusWebsiteSaveError": "无法保存网站设置。请重试。",
+  "focusWebsiteSetupError": "无法打开浏览器设置。请重试。",
+  "focusWebsiteSafariSettings": "打开 Safari 设置",
+  "focusWebsiteApplied": "正在 {browser} 中屏蔽网站",
+  "focusWebsiteConnected": "{browser} 已连接"
 }
