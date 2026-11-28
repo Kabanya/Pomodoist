@@ -1,6 +1,5 @@
 // ignore: unused_import
 import 'package:intl/intl.dart' as intl;
-
 import 'app_localizations.dart';
 
 // ignore_for_file: type=lint
@@ -3426,7 +3425,8 @@ class AppLocalizationsDe extends AppLocalizations {
       'duplicateKey': 'Doppelter Schlüssel „$value“.',
       'parentCycle': 'parent_key-Verweise bilden einen Zyklus.',
       'missingParent': 'parent_key „$value“ existiert nicht.',
-      'childProject': 'Eine Unteraufgabe muss zum selben Projekt wie ihre übergeordnete Aufgabe gehören.',
+      'childProject':
+          'Eine Unteraufgabe muss zum selben Projekt wie ihre übergeordnete Aufgabe gehören.',
       'other': 'Die Datei konnte nicht importiert werden.',
     });
     return '$_temp0';

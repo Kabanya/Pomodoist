@@ -33,8 +33,7 @@ number and version come from `apps/flutter/pubspec.yaml`. Firefox uses the
 stable add-on ID `browser-focus@pomodoist.com`.
 
 - Submit each ZIP at the corresponding store, where signing and updates are
-  handled. Use [the Pomodoist Focus privacy policy](https://app.pomodoist.com/browser-focus-privacy.html)
-  after deploying the web app with that page. For review, provide a compatible
+  handled. Use [the Pomodoist Focus privacy policy](https://github.com/Kabanya/Pomodoist/blob/develop/apps/chrome-extension/FOCUS-PRIVACY.md). For review, provide a compatible
   Pomodoist desktop build and the pairing steps above.
 - For local installation, extract the ZIP and choose **Load unpacked** in
   `chrome://extensions` or `edge://extensions`. In Firefox, choose **Load
