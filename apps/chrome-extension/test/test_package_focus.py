@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -57,7 +58,8 @@ class PackageFocusTests(unittest.TestCase):
     def test_store_archives_contain_only_focus_resources(self):
         locale_files = sorted((SOURCE / "_locales").glob("*/messages.json"))
         expected_files = {
-            "manifest.json", "icon.png", "focus-still.webp", "LICENSE", "SOURCE.txt",
+            *(f"icons/{size}.png" for size in (16, 32, 48, 128)),
+            "manifest.json", "focus-still.webp", "LICENSE", "SOURCE.txt",
             "blocked.css", "blocked.html", "src/blocked.js", "src/browser-config.js",
             "src/browser-focus.js", "src/browser-pair.js", "src/guard.js", "src/i18n.js", "src/protection.js",
             *(path.relative_to(SOURCE).as_posix() for path in locale_files),
@@ -77,8 +79,9 @@ class PackageFocusTests(unittest.TestCase):
                 self.assertIn("a" * 40, archive.read("SOURCE.txt").decode())
                 self.assertEqual(archive.read("focus-still.webp"),
                                  (ROOT / "apps/flutter/assets/pomo/focus-still.webp").read_bytes())
-                self.assertEqual(archive.read("icon.png"), (ROOT / "apps/flutter/assets/branding/app_icons"
-                                                           "/generated/production/icon-light-pomo.png").read_bytes())
+                for size, filename in manifest["icons"].items():
+                    png = archive.read(filename)
+                    self.assertEqual(struct.unpack(">II", png[16:24]), (int(size), int(size)))
                 for locale in locale_files:
                     messages = json.loads(archive.read(locale.relative_to(SOURCE).as_posix()))
                     self.assertTrue(messages["browser_focus_description"]["message"])

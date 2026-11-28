@@ -36,14 +36,15 @@ def app_version(version=None):
 
 def manifest_for(browser, version, flavor):
     name = "Pomodoist Focus" + FLAVORS[flavor]
+    icons = {size: f"icons/{size}.png" for size in (16, 32, 48, 128)}
     manifest = {
         "manifest_version": 3,
         "name": name,
         "version": version,
         "default_locale": "en",
         "description": "__MSG_browser_focus_description__",
-        "icons": {size: "icon.png" for size in (16, 32, 48, 128)},
-        "action": {"default_title": name, "default_icon": "icon.png"},
+        "icons": icons,
+        "action": {"default_title": name, "default_icon": icons},
         "permissions": ["storage", "tabs", "scripting", "alarms", "declarativeNetRequestWithHostAccess"],
         "host_permissions": WEBSITES,
         "content_scripts": [
@@ -76,9 +77,13 @@ def write_package(destination, browser, version, flavor):
     files = {name: EXTENSION / name for name in BLOCK_PAGE + SCRIPTS if name != "focus-still.webp"}
     for locale in (EXTENSION / "_locales").glob("*/messages.json"):
         files[locale.relative_to(EXTENSION).as_posix()] = locale
+    suffix = "" if flavor == "production" else f"-{flavor.title()}"
+    icon_set = FLUTTER / f"macos/Runner/Assets.xcassets/AppIcon{suffix}.appiconset"
+    for size in (16, 32, 128):
+        files[f"icons/{size}.png"] = icon_set / f"app_icon_{size}.png"
     files.update({
         "LICENSE": REPO / "LICENSE",
-        "icon.png": FLUTTER / f"assets/branding/app_icons/generated/{flavor}/icon-light-pomo.png",
+        "icons/48.png": FLUTTER / f"android/app/src/{flavor}/res/mipmap-mdpi/ic_launcher.png",
         "focus-still.webp": FLUTTER / "assets/pomo/focus-still.webp",
     })
     for name, source in files.items():
