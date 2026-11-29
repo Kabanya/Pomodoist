@@ -3,9 +3,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import path from 'node:path';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const appVersion = (await readFile(new URL('../flutter/pubspec.yaml', import.meta.url), 'utf8'))
-  .match(/^version:\s+(\d+\.\d+\.\d+)\+(\d+)\s*$/m);
+  .match(/^version:\s+((\d+\.\d+\.\d+)(?:-rc\.\d+)?)\+(\d+)\s*$/m);
 if (!appVersion) throw new Error('Flutter pubspec must define a release version and build number.');
-const [, releaseVersion, buildNumber] = appVersion;
+const [, releaseVersion, numericVersion, buildNumber] = appVersion;
 function origin(value, name) {
   let url;
   try { url = new URL(value); } catch { throw new Error(`${name} must be configured with a valid origin.`); }
@@ -35,7 +35,7 @@ export function configuration(env) {
 export function manifestFor(config) {
   const socket = new URL(config.apiUrl); socket.protocol = socket.protocol === 'https:' ? 'wss:' : 'ws:';
   const name = { development: 'Pomodoist-Dev', staging: 'Pomodoist-Stg', production: 'Pomodoist' }[config.flavor];
-  return { manifest_version: 3, name, version: `${releaseVersion}.${buildNumber}`,
+  return { manifest_version: 3, name, version: `${numericVersion}.${buildNumber}`,
     version_name: `${releaseVersion} (${buildNumber})`, minimum_chrome_version: '120',
     default_locale: 'en', description: '__MSG_extension_description__',
     action: { default_popup: 'popup.html', default_title: name, default_icon: 'icon.png' },

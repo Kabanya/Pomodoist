@@ -5,9 +5,9 @@ import { configuration, manifestFor } from '../build.mjs';
 const env = { SUPABASE_URL: 'https://api.example.test', WEB_APP_URL: 'https://tasks.example.test', SUPABASE_ANON_KEY: 'sb_publishable_testkey' };
 test('Chrome release and build versions follow the Flutter app', async () => {
   const pubspec = await readFile(new URL('../../flutter/pubspec.yaml', import.meta.url), 'utf8');
-  const [, release, build] = pubspec.match(/^version:\s+(\d+\.\d+\.\d+)\+(\d+)\s*$/m);
+  const [, release, numeric, build] = pubspec.match(/^version:\s+((\d+\.\d+\.\d+)(?:-rc\.\d+)?)\+(\d+)\s*$/m);
   const manifest = manifestFor(configuration(env));
-  assert.equal(manifest.version, `${release}.${build}`);
+  assert.equal(manifest.version, `${numeric}.${build}`);
   assert.equal(manifest.version_name, `${release} (${build})`);
   assert.equal('version' in JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')), false);
 });
