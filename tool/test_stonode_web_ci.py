@@ -24,6 +24,7 @@ class StonodeDeliveryTest(unittest.TestCase):
         digest = 'sha256:' + 'c' * 64
         service = {'service': {'env_id': 'staging', 'revision': 7}, 'docker_actual': {
             'current': True, 'target_id': 'docker', 'revision': 7, 'readiness': 'healthy',
+            'outcome': 'succeeded',
             'components': [{'state': 'running', 'image': f'{stonode_ci.IMAGE}@{digest}'}],
         }}
         with patch.dict(os.environ, {'GITHUB_RUN_ID': '3', 'GITHUB_RUN_ATTEMPT': '2'}), \
@@ -37,6 +38,28 @@ class StonodeDeliveryTest(unittest.TestCase):
                               web_url='https://app-test.pomodoist.com')
         request.assert_called_once_with('GET', '/services/web')
         self.assertEqual(save.call_args.args[0]['released'], sha)
+
+    def test_failed_rollout_is_rolled_back_even_if_the_previous_image_remains_public(self):
+        sha, previous, digest = 'a' * 40, 'b' * 40, 'sha256:' + 'c' * 64
+        initial = {'service': {'env_id': 'staging', 'revision': 7}}
+        failed = {'id': 'failed-id', 'state': 'failed'}
+        rollback = {'id': 'rollback-id', 'state': 'succeeded'}
+        with patch.dict(os.environ, {'GITHUB_REPOSITORY': 'Kabanya/Pomodoist', 'GITHUB_RUN_ID': '3',
+                                      'GITHUB_RUN_ATTEMPT': '1'}), \
+                patch.object(stonode_ci.Stonode, 'request',
+                             side_effect=[initial, {'id': 'artifact-id'}, failed, rollback]) as request, \
+                patch.object(stonode_ci, 'ghcr_pull_token', return_value='scoped-token'), \
+                patch.object(stonode_ci, 'is_latest', return_value=True), \
+                patch.object(stonode_ci, 'observe_url', return_value={'release': previous}), \
+                patch.object(stonode_ci, 'wait_rollout', side_effect=[failed, rollback]), \
+                patch.object(stonode_ci, 'save_report') as save:
+            api = stonode_ci.Stonode('https://migration-panel.stonode.dev', 'test-token')
+            with self.assertRaisesRegex(RuntimeError, 'rollout reached failed'):
+                stonode_ci.deploy(api, project='project', application='app', environment='staging',
+                                  service='web', cluster='docker', sha=sha, branch='develop', digest=digest,
+                                  web_url='https://app-test.pomodoist.com')
+        self.assertEqual(request.call_args.args, ('POST', '/projects/project/rollouts/failed-id/rollback'))
+        self.assertEqual(save.call_args.args[0]['rollback'], 'rollback-id')
 
     def test_retry_rejects_an_application_that_is_being_stopped_or_removed(self):
         for flag in ('docker_stopped', 'docker_deleting'):

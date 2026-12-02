@@ -109,6 +109,8 @@ def deploy(api, *, project, application, environment, service, cluster, sha, bra
             and actual.get('revision') == current['revision'] and actual.get('readiness') == 'healthy'
             and len(components) == 1 and components[0].get('state') == 'running'
             and components[0].get('image') == image):
+        if actual.get('outcome') != 'succeeded':
+            raise RuntimeError('The requested image is serving, but its Stonode deployment needs recovery')
         if not is_latest(branch, sha):
             raise RuntimeError('The branch advanced before rollout verification')
         save_report({**report, 'already_active': True, 'released': sha,
@@ -132,18 +134,14 @@ def deploy(api, *, project, application, environment, service, cluster, sha, bra
     report['rollout'] = rollout['id']
     save_report(report)
     terminal = wait_rollout(api, path)
+    if terminal['state'] not in {'failed', 'succeeded'}:
+        raise RuntimeError(f'Stonode rollout reached {terminal["state"]}')
     try:
         if terminal['state'] != 'succeeded':
             raise RuntimeError(f'Stonode rollout reached {terminal["state"]}')
         verify_release(web_url, sha)
     except RuntimeError:
-        # A failed Docker release can already have retained the healthy revision.
-        try:
-            kept_previous = observe_url(web_url).get('release') == previous
-        except (OSError, ValueError, RuntimeError):
-            kept_previous = False
-        if kept_previous:
-            raise
+        # A failed rollout keeps its lock even if Docker still serves the old image.
         rollback = api.request('POST', path + '/rollback', identity=identity + ':rollback')
         report['rollback'] = rollback['id']
         save_report(report)
