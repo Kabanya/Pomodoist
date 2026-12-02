@@ -204,7 +204,7 @@ jobs:
         run: python3 tool/deploy/web/stonode_ci.py --sha "$RELEASE_SHA" --branch "$RELEASE_BRANCH" --digest "$DIGEST"
       - name: Preserve deployment evidence
         if: always()
-        uses: actions/upload-artifact@cf430c030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: stonode-web-deployment-${{ needs.select.outputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: web-deployment.json
