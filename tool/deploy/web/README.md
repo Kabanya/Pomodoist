@@ -139,14 +139,13 @@ Configure the corresponding GitHub Actions environment with `STONODE_URL`,
 project-scoped, read/deploy Stonode credential as `STONODE_DEPLOY_TOKEN`. Configure
 a separate private GHCR pull credential on the Stonode service before deploying.
 
-Set `POMODOIST_RELEASE_FROM_IMAGE=1` on the Stonode service and omit
-`POMODOIST_RELEASE` when deploying an image that supports this option.
-The container reads the revision stamped into the verified image. Explicit
-release values still have to match that stamp. Keep the environment-specific
-endpoint and other runtime settings. The first rollout needs a healthy
-baseline on the Stonode service, including a previous release that can be
-restored. The workflow verifies health and the exact SHA via
-`/healthz` and `/version.json`.
+Set `POMODOIST_RELEASE_FROM_IMAGE=1` on the Stonode service. Keep the explicit
+`POMODOIST_RELEASE` for the older image used as the initial baseline and for
+rollbacks to that image. Images that support this option read the revision
+stamped into the verified image. With the default setting, the explicit
+release value must match the stamp. Keep the environment-specific endpoint and
+other runtime settings. Start from a healthy baseline that can be restored.
+The workflow verifies health and the exact SHA via `/healthz` and `/version.json`.
 
 ## GitHub Actions and Coolify configuration
 
