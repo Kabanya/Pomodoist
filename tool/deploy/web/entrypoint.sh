@@ -26,6 +26,10 @@ url_origin() {
 }
 
 [ -n "${POMODOIST_ENVIRONMENT:-}" ] || fail 'POMODOIST_ENVIRONMENT is required'
+image_release=$(sed -n '1p' /usr/share/nginx/image-release)
+if [ "${POMODOIST_RELEASE_FROM_IMAGE:-}" = 1 ]; then
+  POMODOIST_RELEASE=${POMODOIST_RELEASE:-$image_release}
+fi
 [ -n "${POMODOIST_RELEASE:-}" ] || fail 'POMODOIST_RELEASE is required'
 [ -n "${POMODOIST_WEB_URL:-}" ] || fail 'POMODOIST_WEB_URL is required'
 [ -n "${SUPABASE_URL:-}" ] || fail 'SUPABASE_URL is required'
@@ -33,7 +37,6 @@ url_origin() {
 
 printf '%s' "$POMODOIST_RELEASE" | grep -Eq '^[0-9a-f]{40}$' ||
   fail 'POMODOIST_RELEASE must be a full lowercase Git SHA'
-image_release=$(sed -n '1p' /usr/share/nginx/image-release)
 [ "$POMODOIST_RELEASE" = "$image_release" ] ||
   fail 'POMODOIST_RELEASE does not match this image'
 
