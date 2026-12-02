@@ -10,7 +10,8 @@ import urllib.parse
 import urllib.request
 from uuid import UUID
 
-from image_ci import IMAGE, DIGEST_RE, full_sha, is_latest, observe_url, registry_digest, require_validation, save_report
+from image_ci import (IMAGE, DIGEST_RE, TransientAPIError, full_sha, is_latest, observe_url,
+                      registry_digest, require_validation, save_report)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -27,7 +28,10 @@ def read_json(url, *, headers=None, body=None, method='GET'):
         with http.open(request, timeout=15) as response:
             return json.load(response)
     except urllib.error.HTTPError as error:
-        raise RuntimeError(f'{method} returned HTTP {error.code} from {request.host}') from None
+        message = f'{method} returned HTTP {error.code} from {request.host}'
+        if method == 'GET' and error.code in {429, 502, 503, 504}:
+            raise TransientAPIError(message) from None
+        raise RuntimeError(message) from None
 
 
 def ghcr_pull_token():
@@ -60,12 +64,17 @@ class Stonode:
 def wait_rollout(api, path, wait=300):
     deadline = time.monotonic() + wait
     while True:
-        rollout = api.request('GET', path)
-        if rollout['state'] in {'succeeded', 'failed', 'canceled', 'cancelled', 'superseded'}:
-            return rollout
-        if time.monotonic() >= deadline:
-            raise RuntimeError(f'Stonode rollout {rollout["id"]} remains {rollout["state"]}')
-        time.sleep(4)
+        try:
+            rollout = api.request('GET', path)
+            if rollout['state'] in {'succeeded', 'failed', 'canceled', 'cancelled', 'superseded'}:
+                return rollout
+            last = f'{rollout["id"]} remains {rollout["state"]}'
+        except (OSError, TransientAPIError) as error:
+            last = type(error).__name__
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(f'Stonode rollout verification timed out: {last}')
+        time.sleep(min(4, remaining))
 
 
 def verify_release(url, sha, wait=45):
@@ -84,17 +93,31 @@ def verify_release(url, sha, wait=45):
 def deploy(api, *, project, application, environment, service, cluster, sha, branch, digest, web_url):
     identity = f'{environment}:{sha}:{digest}:{os.environ["GITHUB_RUN_ID"]}:{os.environ["GITHUB_RUN_ATTEMPT"]}'
     project_path = f'/projects/{project}'
+    image = f'{IMAGE}@{digest}'
+    observed = api.request('GET', f'/services/{service}')
+    current = observed['service']
+    if current['env_id'] != environment:
+        raise RuntimeError('Stonode service belongs to a different environment')
+    previous = full_sha(observe_url(web_url)['release'])
+    report = {'requested_sha': sha, 'digest': digest, 'previous_release': previous}
+    actual = observed.get('docker_actual', {})
+    components = actual.get('components', [])
+    if (previous == sha and actual.get('current') and actual.get('target_id') == cluster
+            and actual.get('revision') == current['revision'] and actual.get('readiness') == 'healthy'
+            and len(components) == 1 and components[0].get('state') == 'running'
+            and components[0].get('image') == image):
+        if not is_latest(branch, sha):
+            raise RuntimeError('The branch advanced before rollout verification')
+        save_report({**report, 'already_active': True, 'released': sha})
+        return
+
     artifact = api.request('POST', f'{project_path}/applications/{application}/artifacts', {
-        'image': f'{IMAGE}@{digest}', 'commit': sha, 'branch': branch,
+        'image': image, 'commit': sha, 'branch': branch,
         'repository_url': f"https://github.com/{os.environ['GITHUB_REPOSITORY']}",
         'run_url': f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions/runs/{os.environ['GITHUB_RUN_ID']}",
         'checks': [{'name': 'validate', 'status': 'passed'}, {'name': 'web-smoke', 'status': 'passed'}],
         'registry_token': ghcr_pull_token(),
     }, identity=identity + ':artifact')
-    current = api.request('GET', f'/services/{service}')['service']
-    if current['env_id'] != environment:
-        raise RuntimeError('Stonode service belongs to a different environment')
-    previous = full_sha(observe_url(web_url)['release'])
     if not is_latest(branch, sha):
         raise RuntimeError('The branch advanced before rollout')
     rollout = api.request('POST', f'{project_path}/rollouts', {
@@ -102,7 +125,7 @@ def deploy(api, *, project, application, environment, service, cluster, sha, bra
         'targets': [{'service_id': service, 'cluster_id': cluster, 'expected_revision': current['revision']}],
     }, identity=identity + ':rollout')
     path = f'{project_path}/rollouts/{rollout["id"]}'
-    report = {'requested_sha': sha, 'digest': digest, 'previous_release': previous, 'rollout': rollout['id']}
+    report['rollout'] = rollout['id']
     save_report(report)
     terminal = wait_rollout(api, path)
     try:
