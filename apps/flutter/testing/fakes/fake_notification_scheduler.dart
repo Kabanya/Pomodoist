@@ -45,7 +45,7 @@ class FakeReengagementNotificationScheduler extends NotificationScheduler {
   /// Number of [requestNotificationPermissions] calls.
   int permissionRequestCount = 0;
 
-  /// `firstAt` of the last [scheduleReengagementReminder] call.
+  /// First date of the last [scheduleReengagementReminder] call.
   DateTime? scheduledReengagementAt;
 
   /// `title` of the last [scheduleReengagementReminder] call.
@@ -70,11 +70,14 @@ class FakeReengagementNotificationScheduler extends NotificationScheduler {
 
   @override
   Future<void> scheduleReengagementReminder({
-    required DateTime firstAt,
+    required List<DateTime> scheduledDates,
     required NotificationCopy copy,
   }) async {
+    final firstAt = scheduledDates.firstOrNull;
     scheduledReengagementAt = firstAt;
-    scheduledReengagementTitle = copy.returnMessageFor(firstAt).title;
+    scheduledReengagementTitle = firstAt == null
+        ? null
+        : copy.returnMessageFor(firstAt).title;
   }
 
   @override

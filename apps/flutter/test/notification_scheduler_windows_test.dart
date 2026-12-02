@@ -1,64 +1,108 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoist/data/services/notifications/notification_scheduler.dart';
 import 'package:pomodoist/domain/models/app_flavor.dart';
+import 'package:pomodoist/domain/models/notifications/notification_copy.dart';
+import 'package:pomodoist/utils/clock.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 void main() {
+  final binding = TestWidgetsFlutterBinding.ensureInitialized();
   setUpAll(tz_data.initializeTimeZones);
 
   tearDown(() => setAppFlavor(buildTimeAppFlavor ?? AppFlavor.production));
 
-  test('Reengagement reminders cover 30 local calendar days', () {
-    final berlin = tz.getLocation('Europe/Berlin');
-    final firstAt = tz.TZDateTime(berlin, 2026, 3, 28, 20, 30);
+  group('Android reengagement scheduling', () {
+    const timeZoneChannel = MethodChannel('flutter_timezone');
+    const notificationsChannel = MethodChannel(
+      'dexterous.com/flutter/local_notifications',
+    );
+    final messenger = binding.defaultBinaryMessenger;
+    late String deviceZone;
+    late List<MethodCall> scheduled;
 
-    final reminders = NotificationScheduler.reengagementReminders(firstAt);
+    setUpAll(AndroidFlutterLocalNotificationsPlugin.registerWith);
 
-    expect(reminders, hasLength(30));
-    expect(reminders.map((reminder) => reminder.id).toSet(), hasLength(30));
-    expect(reminders.first.id, 43000);
-    expect(reminders.last.id, 43029);
-    expect(
-      reminders.first.scheduledDate,
-      tz.TZDateTime(berlin, 2026, 3, 28, 20, 30),
-    );
-    expect(
-      reminders[1].scheduledDate,
-      tz.TZDateTime(berlin, 2026, 3, 29, 20, 30),
-    );
-    expect(
-      reminders.last.scheduledDate,
-      tz.TZDateTime(berlin, 2026, 4, 26, 20, 30),
-    );
-    expect(
-      reminders.first.scheduledDate.timeZoneOffset,
-      const Duration(hours: 1),
-    );
-    expect(reminders[1].scheduledDate.timeZoneOffset, const Duration(hours: 2));
+    setUp(() {
+      final previousTarget = debugDefaultTargetPlatformOverride;
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      deviceZone = 'Europe/Berlin';
+      scheduled = [];
+      messenger.setMockMethodCallHandler(
+        timeZoneChannel,
+        (_) async => deviceZone,
+      );
+      messenger.setMockMethodCallHandler(notificationsChannel, (call) async {
+        if (call.method == 'zonedSchedule') scheduled.add(call);
+        return call.method == 'initialize' ? true : null;
+      });
+      addTearDown(() {
+        messenger.setMockMethodCallHandler(timeZoneChannel, null);
+        messenger.setMockMethodCallHandler(notificationsChannel, null);
+        notificationsChannel.setMethodCallHandler(null);
+        debugDefaultTargetPlatformOverride = previousTarget;
+      });
+    });
+
+    test('a second replacement uses the new device timezone', () async {
+      final scheduler = NotificationScheduler();
+      final date = DateTime(DateTime.now().year + 1, 3, 29, 20, 30);
+      for (final zone in ['Europe/Berlin', 'America/New_York']) {
+        deviceZone = zone;
+        await scheduler.scheduleReengagementReminder(
+          scheduledDates: [date],
+          copy: const NotificationCopy.english(),
+        );
+        expect(scheduled.last.arguments['timeZoneName'], zone);
+        expect(
+          scheduled.last.arguments['scheduledDateTime'],
+          endsWith('T20:30:00'),
+        );
+      }
+      expect(scheduled, hasLength(2));
+    });
+
+    test('an expired slot does not prevent scheduling later slots', () async {
+      final scheduler = NotificationScheduler();
+      await scheduler.scheduleReengagementReminder(
+        scheduledDates: [
+          DateTime(2000, 1, 1, 20, 30),
+          DateTime(DateTime.now().year + 1, 3, 29, 20, 30),
+        ],
+        copy: const NotificationCopy.english(),
+      );
+      expect(scheduled, hasLength(1));
+      expect(scheduled.single.arguments['id'], 43000);
+    });
   });
 
-  test('completed day is excluded when replacing with tomorrow', () async {
-    final local = tz.getLocation('Europe/Moscow');
-    final tomorrow = tz.TZDateTime(local, 2026, 9, 14, 20, 30);
-    final canceled = <int>[];
-    final scheduled = <tz.TZDateTime>[];
-    await NotificationScheduler.replaceReengagementReminders(
-      firstAt: tomorrow,
-      cancel: (id) async => canceled.add(id),
-      schedule: (reminder) async => scheduled.add(reminder.scheduledDate),
-    );
-    expect(
-      canceled,
-      contains(NotificationScheduler.reengagementNotificationId),
-    );
-    expect(
-      canceled,
-      contains(NotificationScheduler.reengagementNotificationBaseId),
-    );
-    expect(scheduled.first, tomorrow);
-    expect(scheduled.every((date) => !date.isBefore(tomorrow)), isTrue);
-  });
+  test(
+    'Reengagement dates keep the local time across daylight saving',
+    () async {
+      final berlin = tz.getLocation('Europe/Berlin');
+      final scheduled = <tz.TZDateTime>[];
+      await NotificationScheduler.replaceReengagementReminders(
+        scheduledDates: [
+          DateTime(2026, 3, 25, 20, 30),
+          DateTime(2026, 3, 29, 20, 30),
+        ],
+        location: berlin,
+        clock: FixedClock(DateTime.utc(2026, 3, 25)),
+        cancel: (_) async {},
+        schedule: (reminder) async => scheduled.add(reminder.scheduledDate),
+      );
+
+      expect(scheduled, [
+        tz.TZDateTime(berlin, 2026, 3, 25, 20, 30),
+        tz.TZDateTime(berlin, 2026, 3, 29, 20, 30),
+      ]);
+      expect(scheduled.first.timeZoneOffset, const Duration(hours: 1));
+      expect(scheduled.last.timeZoneOffset, const Duration(hours: 2));
+    },
+  );
 
   test('Windows notifications use the Pomodoist package identity', () {
     final windows = NotificationScheduler.initializationSettings.windows;
@@ -85,29 +129,27 @@ void main() {
   });
 
   test('Reminder replacement cancels the whole range first', () async {
-    final berlin = tz.getLocation('Europe/Berlin');
-    final firstAt = tz.TZDateTime(berlin, 2026, 10, 24, 20, 30);
-    final events = <String>[];
+    final legacyIds = [43, for (var id = 43000; id <= 43029; id++) id];
+    final pending = {42, ...legacyIds, 44000};
+    final canceled = <int>[];
 
     await NotificationScheduler.replaceReengagementReminders(
-      firstAt: firstAt,
-      cancel: (id) async => events.add('cancel:$id'),
-      schedule: (reminder) async => events.add('schedule:${reminder.id}'),
+      scheduledDates: [
+        DateTime(2026, 10, 24, 20, 30),
+        DateTime(2026, 10, 28, 20, 30),
+      ],
+      location: tz.UTC,
+      clock: FixedClock(DateTime.utc(2026, 10, 24)),
+      cancel: (id) async {
+        canceled.add(id);
+        pending.remove(id);
+      },
+      schedule: (reminder) async {
+        expect(canceled, legacyIds);
+        pending.add(reminder.id);
+      },
     );
 
-    expect(events, hasLength(61));
-    expect(events.first, 'cancel:43');
-    expect(events[1], 'cancel:43000');
-    expect(events[30], 'cancel:43029');
-    expect(events[31], 'schedule:43000');
-    expect(events.last, 'schedule:43029');
-    expect(
-      events.take(31).every((event) => event.startsWith('cancel:')),
-      isTrue,
-    );
-    expect(
-      events.skip(31).every((event) => event.startsWith('schedule:')),
-      isTrue,
-    );
+    expect(pending, {42, 43000, 43001, 44000});
   });
 }

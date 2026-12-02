@@ -45,7 +45,7 @@ class _NoopNotificationScheduler extends NotificationScheduler {
 
   @override
   Future<void> scheduleReengagementReminder({
-    required DateTime firstAt,
+    required List<DateTime> scheduledDates,
     required NotificationCopy copy,
   }) async {}
 

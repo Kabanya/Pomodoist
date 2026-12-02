@@ -381,7 +381,7 @@ void main() {
         final reengagement = FakeReengagementNotificationScheduler();
         await reengagement.requestNotificationPermissions();
         await reengagement.scheduleReengagementReminder(
-          firstAt: DateTime.utc(2026),
+          scheduledDates: [DateTime(2026)],
           copy: const NotificationCopy.english(),
         );
         expect(reengagement.permissionRequestCount, 1);

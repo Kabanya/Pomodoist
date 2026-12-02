@@ -97,6 +97,7 @@ final notificationRepositoryProvider = Provider<NotificationRepository>((ref) {
       resolveAppLocale(ref.read(appLanguageProvider)),
     ).notificationCopy,
     clock: ref.watch(clockProvider),
+    preferences: ref.watch(preferencesServiceProvider),
   );
   ref.listen(appLanguageProvider, (_, _) {
     unawaited(
@@ -506,23 +507,32 @@ final productivitySummaryProvider = StreamProvider<ProductivitySummary>((ref) {
   return ref.watch(productivityRepositoryProvider).watchTodaySummary();
 });
 
+final _reengagementPreferencesLoadedProvider = FutureProvider<void>((
+  ref,
+) async {
+  (await ref.watch(taskPreferencesRepositoryProvider).load()).getOrThrow();
+});
+
 final reengagementNotificationCoordinatorProvider = Provider<void>((ref) {
   final enabled = ref.watch(reengagementNotificationsEnabledProvider);
-  final summary = ref.watch(productivitySummaryProvider).value;
-  if (summary == null) {
+  final preferencesLoaded = ref.watch(_reengagementPreferencesLoadedProvider);
+  final summary = enabled ? ref.watch(productivitySummaryProvider).value : null;
+  if (!preferencesLoaded.hasValue || (enabled && summary == null)) {
     return;
   }
   // Rebuild on language change so the reminder is rescheduled with new copy.
-  ref.watch(appLanguageProvider);
+  if (enabled) ref.watch(appLanguageProvider);
 
   final notifications = ref.watch(notificationRepositoryProvider);
   final clock = ref.watch(clockProvider);
   unawaited(
-    notifications.syncReengagementReminder(
-      enabled: enabled,
-      now: clock.now(),
-      hasProgressToday: summary.completedTasks > 0,
-    ),
+    notifications
+        .syncReengagementReminder(
+          enabled: enabled,
+          now: clock.now(),
+          hasProgressToday: (summary?.completedTasks ?? 0) > 0,
+        )
+        .catchError((Object _) {}),
   );
 });
 
