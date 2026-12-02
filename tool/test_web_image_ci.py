@@ -137,12 +137,34 @@ class ImageCITest(unittest.TestCase):
         run = {'head_sha': SHA, 'head_branch': 'develop', 'event': 'push',
                'conclusion': 'success', 'head_repository': {'full_name': 'Kabanya/Pomodoist'}}
         responses = [{'workflow_runs': []},
+                     {'workflow_runs': []},
                      {'workflow_runs': [dict(run, conclusion=None)]},
                      {'workflow_runs': [run]}]
         with patch.object(ci, 'gh', side_effect=responses), \
              patch.object(ci.time, 'sleep') as sleep:
             ci.require_validation('develop', SHA, timeout=60)
         self.assertEqual(sleep.call_count, 2)
+
+    def test_validation_falls_back_when_the_sha_index_misses_a_run(self):
+        run = {'head_sha': SHA, 'head_branch': 'develop', 'event': 'push',
+               'conclusion': 'success', 'head_repository': {'full_name': 'Kabanya/Pomodoist'}}
+        different_sha = dict(run, head_sha=PREVIOUS)
+        responses = [{'workflow_runs': []}, {'workflow_runs': [different_sha, run]}]
+        with patch.object(ci, 'gh', side_effect=responses) as gh:
+            ci.require_validation('develop', SHA)
+        self.assertIn(f'head_sha={SHA}', gh.call_args_list[0].args[0])
+        self.assertTrue(gh.call_args_list[1].args[0].endswith('validate.yml/runs?per_page=100'))
+
+    def test_unfiltered_validation_rejects_success_for_other_sources(self):
+        run = {'head_sha': SHA, 'head_branch': 'develop', 'event': 'push',
+               'conclusion': 'success', 'head_repository': {'full_name': 'Kabanya/Pomodoist'}}
+        foreign = [dict(run, head_sha=PREVIOUS), dict(run, head_branch='main'),
+                   dict(run, event='pull_request'),
+                   dict(run, head_repository={'full_name': 'another/Pomodoist'})]
+        with patch.object(ci, 'gh', side_effect=[{'workflow_runs': []}, {'workflow_runs': foreign}]) as gh:
+            with self.assertRaises(ValueError):
+                ci.require_validation('develop', SHA)
+        self.assertEqual(gh.call_count, 2)
 
     def test_failed_push_validation_stops_deployment_without_waiting(self):
         run = {'head_sha': SHA, 'head_branch': 'develop', 'event': 'push',

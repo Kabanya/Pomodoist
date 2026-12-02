@@ -71,11 +71,17 @@ def is_latest(branch, sha):
 def require_validation(branch, sha, timeout=0):
     # workflow_run is only a wakeup signal: independently verify the exact SHA.
     deadline = time.monotonic() + timeout
+    workflow = f'repos/{REPOSITORY}/actions/workflows/validate.yml/runs'
     while True:
-        runs = gh(f'repos/{REPOSITORY}/actions/workflows/validate.yml/runs?head_sha={sha}&event=push&per_page=100')['workflow_runs']
-        runs = [run for run in runs if run['head_sha'] == sha and run['head_branch'] == branch
-                and run['event'] == 'push'
-                and run['head_repository']['full_name'].lower() == REPOSITORY.lower()]
+        # GitHub's SHA index can omit an existing run. Apply the same exact
+        # criteria to the recent workflow runs when the index misses it.
+        for query in (f'head_sha={sha}&event=push&per_page=100', 'per_page=100'):
+            runs = [run for run in gh(f'{workflow}?{query}')['workflow_runs']
+                    if run['head_sha'] == sha and run['head_branch'] == branch
+                    and run['event'] == 'push'
+                    and run['head_repository']['full_name'].lower() == REPOSITORY.lower()]
+            if runs:
+                break
         if any(run['conclusion'] == 'success' for run in runs):
             return
         if (not timeout or (runs and all(run['conclusion'] is not None for run in runs))
