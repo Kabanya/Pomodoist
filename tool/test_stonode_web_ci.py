@@ -9,6 +9,33 @@ import stonode_ci
 
 
 class StonodeDeliveryTest(unittest.TestCase):
+    def test_rollout_poll_recovers_from_a_transient_read_timeout(self):
+        terminal = {'id': 'rollout-id', 'state': 'succeeded'}
+        with patch.object(stonode_ci.Stonode, 'request', side_effect=[TimeoutError(), terminal]) as request, \
+                patch.object(stonode_ci.time, 'sleep'):
+            api = stonode_ci.Stonode('https://migration-panel.stonode.dev', 'test-token')
+            self.assertEqual(stonode_ci.wait_rollout(api, '/rollouts/rollout-id'), terminal)
+        self.assertEqual(request.call_count, 2)
+
+    def test_retry_accepts_the_exact_healthy_image_without_creating_a_rollout(self):
+        sha = 'a' * 40
+        digest = 'sha256:' + 'c' * 64
+        service = {'service': {'env_id': 'staging', 'revision': 7}, 'docker_actual': {
+            'current': True, 'target_id': 'docker', 'revision': 7, 'readiness': 'healthy',
+            'components': [{'state': 'running', 'image': f'{stonode_ci.IMAGE}@{digest}'}],
+        }}
+        with patch.dict(os.environ, {'GITHUB_RUN_ID': '3', 'GITHUB_RUN_ATTEMPT': '2'}), \
+                patch.object(stonode_ci.Stonode, 'request', return_value=service) as request, \
+                patch.object(stonode_ci, 'is_latest', return_value=True), \
+                patch.object(stonode_ci, 'observe_url', return_value={'release': sha}), \
+                patch.object(stonode_ci, 'save_report') as save:
+            api = stonode_ci.Stonode('https://migration-panel.stonode.dev', 'test-token')
+            stonode_ci.deploy(api, project='project', application='app', environment='staging',
+                              service='web', cluster='docker', sha=sha, branch='develop', digest=digest,
+                              web_url='https://app-test.pomodoist.com')
+        request.assert_called_once_with('GET', '/services/web')
+        self.assertEqual(save.call_args.args[0]['released'], sha)
+
     def test_rollout_uses_verified_artifact_and_live_service_revision(self):
         class API:
             writes = []
