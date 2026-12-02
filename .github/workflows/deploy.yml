@@ -130,6 +130,7 @@ jobs:
       (github.event_name != 'workflow_dispatch' || inputs.deploy) &&
       ((needs.select.outputs.environment == 'staging' && vars.WEB_STAGING_IMAGE_DEPLOY_ENABLED == 'true') ||
        (needs.select.outputs.environment == 'production' && vars.WEB_PRODUCTION_IMAGE_DEPLOY_ENABLED == 'true'))
+      && vars[format('WEB_{0}_DEPLOY_PLATFORM', needs.select.outputs.environment == 'staging' && 'STAGING' || 'PRODUCTION')] != 'stonode'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -163,3 +164,47 @@ jobs:
           name: web-deployment-${{ needs.select.outputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: web-deployment.json
           if-no-files-found: ignore
+
+  stonode:
+    needs: [select, image]
+    if: >-
+      (github.event_name != 'workflow_dispatch' || inputs.deploy) &&
+      ((needs.select.outputs.environment == 'staging' && vars.WEB_STAGING_IMAGE_DEPLOY_ENABLED == 'true') ||
+       (needs.select.outputs.environment == 'production' && vars.WEB_PRODUCTION_IMAGE_DEPLOY_ENABLED == 'true'))
+      && vars[format('WEB_{0}_DEPLOY_PLATFORM', needs.select.outputs.environment == 'staging' && 'STAGING' || 'PRODUCTION')] == 'stonode'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: ${{ needs.select.outputs.environment }}
+    permissions:
+      contents: read
+      actions: read
+      packages: read
+    concurrency:
+      group: web-rollout-${{ needs.select.outputs.environment }}
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_SHA: ${{ needs.select.outputs.sha }}
+      RELEASE_BRANCH: ${{ needs.select.outputs.branch }}
+      DIGEST: ${{ needs.image.outputs.digest }}
+      STONODE_URL: ${{ vars.STONODE_URL }}
+      STONODE_DEPLOY_TOKEN: ${{ secrets.STONODE_DEPLOY_TOKEN }}
+      STONODE_PROJECT_ID: ${{ vars.STONODE_PROJECT_ID }}
+      STONODE_APPLICATION_ID: ${{ vars.STONODE_APPLICATION_ID }}
+      STONODE_ENVIRONMENT_ID: ${{ vars.STONODE_ENVIRONMENT_ID }}
+      STONODE_SERVICE_ID: ${{ vars.STONODE_SERVICE_ID }}
+      STONODE_CLUSTER_ID: ${{ vars.STONODE_CLUSTER_ID }}
+      WEB_URL: ${{ vars.STONODE_WEB_URL }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.select.outputs.sha }}
+          persist-credentials: false
+      - name: Deploy exact image digest and verify the release
+        run: python3 tool/deploy/web/stonode_ci.py --sha "$RELEASE_SHA" --branch "$RELEASE_BRANCH" --digest "$DIGEST"
+      - name: Preserve deployment evidence
+        if: always()
+        uses: actions/upload-artifact@cf430c030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: stonode-web-deployment-${{ needs.select.outputs.environment }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: web-deployment.json

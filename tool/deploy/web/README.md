@@ -125,6 +125,29 @@ markup the build emitted. Every other flavor adopts its manifest first and falls
 back to the production identity when an asset is missing or unreadable, instead
 of leaving the page without an icon.
 
+## Stonode delivery
+
+The existing release workflow still builds and smoke-tests the private GHCR
+image. Set the repository variable `WEB_STAGING_DEPLOY_PLATFORM` or
+`WEB_PRODUCTION_DEPLOY_PLATFORM` to `stonode` only after that destination passes
+its pilot deploy. Each destination retains its existing image-deploy enable
+switch. With the selector unset, releases use the existing Coolify job.
+
+Configure the corresponding GitHub Actions environment with `STONODE_URL`,
+`STONODE_PROJECT_ID`, `STONODE_APPLICATION_ID`, `STONODE_ENVIRONMENT_ID`,
+`STONODE_SERVICE_ID`, `STONODE_CLUSTER_ID`, and `STONODE_WEB_URL`. Store a
+project-scoped, read/deploy Stonode credential as `STONODE_DEPLOY_TOKEN`. Configure
+a separate private GHCR pull credential on the Stonode service before deploying.
+
+Set `POMODOIST_RELEASE_FROM_IMAGE=1` on the Stonode service and omit
+`POMODOIST_RELEASE` when deploying an image that supports this option.
+The container reads the revision stamped into the verified image. Explicit
+release values still have to match that stamp. Keep the environment-specific
+endpoint and other runtime settings. The first rollout needs a healthy
+baseline on the Stonode service, including a previous release that can be
+restored. The workflow verifies health and the exact SHA via
+`/healthz` and `/version.json`.
+
 ## GitHub Actions and Coolify configuration
 
 `Deploy` starts directly on `develop` pushes and waits up to 30 minutes for a
