@@ -28,7 +28,7 @@ url_origin() {
 [ -n "${POMODOIST_ENVIRONMENT:-}" ] || fail 'POMODOIST_ENVIRONMENT is required'
 image_release=$(sed -n '1p' /usr/share/nginx/image-release)
 if [ "${POMODOIST_RELEASE_FROM_IMAGE:-}" = 1 ]; then
-  POMODOIST_RELEASE=${POMODOIST_RELEASE:-$image_release}
+  POMODOIST_RELEASE=$image_release
 fi
 [ -n "${POMODOIST_RELEASE:-}" ] || fail 'POMODOIST_RELEASE is required'
 [ -n "${POMODOIST_WEB_URL:-}" ] || fail 'POMODOIST_WEB_URL is required'

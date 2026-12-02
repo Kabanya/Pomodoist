@@ -303,11 +303,15 @@ def smoke_startup_assets(url):
 
 def smoke(image, sha):
     """The exact same prebuilt image must support both runtime environments."""
-    for environment in ('staging', 'production'):
+    stale_release = '0' * 40 if sha != '0' * 40 else '1' * 40
+    cases = [('staging', sha, False), ('production', sha, False), ('staging', stale_release, True)]
+    for environment, configured_release, use_image_release in cases:
         web = 'https://app-test.pomodoist.com' if environment == 'staging' else 'https://app.pomodoist.com'
         supabase = 'https://supabase-test.pomodoist.com' if environment == 'staging' else 'https://pomodoist.supabase.co'
         args = ['docker', 'run', '--detach', '--publish', '127.0.0.1::8080']
-        for key, value in {'POMODOIST_ENVIRONMENT': environment, 'POMODOIST_RELEASE': sha,
+        if use_image_release:
+            args += ['--env', 'POMODOIST_RELEASE_FROM_IMAGE=1']
+        for key, value in {'POMODOIST_ENVIRONMENT': environment, 'POMODOIST_RELEASE': configured_release,
                            'POMODOIST_WEB_URL': web, 'SUPABASE_URL': supabase,
                            'SUPABASE_ANON_KEY': 'ci-public-placeholder', 'TURNSTILE_SITE_KEY': 'ci-public-placeholder'}.items():
             args += ['--env', f'{key}={value}']
@@ -339,7 +343,7 @@ def smoke(image, sha):
         finally:
             subprocess.run(['docker', 'rm', '--force', container], check=True, stdout=subprocess.DEVNULL)
     rejected = subprocess.run(['docker', 'run', '--rm', '--env', 'POMODOIST_ENVIRONMENT=staging',
-        '--env', 'POMODOIST_RELEASE=' + ('0' * 40 if sha != '0' * 40 else '1' * 40),
+        '--env', 'POMODOIST_RELEASE=' + stale_release,
         '--env', 'POMODOIST_WEB_URL=https://app-test.pomodoist.com',
         '--env', 'SUPABASE_URL=https://supabase-test.pomodoist.com',
         '--env', 'SUPABASE_ANON_KEY=ci-public-placeholder', image], capture_output=True, text=True)
