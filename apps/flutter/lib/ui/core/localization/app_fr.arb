@@ -1,4 +1,7 @@
 {
+  "loginWelcomeBack": "Bon retour !",
+  "loginGreetPomo": "Dire bonjour à Pomo",
+  "loginContinueWith": "Continuer avec {provider}",
   "whisperDefault": "Par défaut (Tiny)",
   "whisperFast": "Rapide",
   "whisperBalanced": "Équilibre entre vitesse et précision",

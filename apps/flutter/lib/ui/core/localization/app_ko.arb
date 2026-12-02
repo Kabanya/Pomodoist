@@ -1,4 +1,7 @@
 {
+  "loginWelcomeBack": "다시 만나 반가워요!",
+  "loginGreetPomo": "Pomo에게 인사하기",
+  "loginContinueWith": "{provider}(으)로 계속",
   "whisperDefault": "기본값 (Tiny)",
   "whisperFast": "빠름",
   "whisperBalanced": "속도와 정확도의 균형",

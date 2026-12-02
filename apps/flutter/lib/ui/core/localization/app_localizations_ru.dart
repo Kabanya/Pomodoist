@@ -400,6 +400,17 @@ class AppLocalizationsRu extends AppLocalizations {
   String get accountEmail => 'Email';
 
   @override
+  String get loginWelcomeBack => 'С возвращением!';
+
+  @override
+  String get loginGreetPomo => 'Поздороваться с Помо';
+
+  @override
+  String loginContinueWith(String provider) {
+    return 'Войти через $provider';
+  }
+
+  @override
   String get loginTitle => 'Войти в Pomodoist';
 
   @override

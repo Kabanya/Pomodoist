@@ -399,6 +399,17 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountEmail => 'Email';
 
   @override
+  String get loginWelcomeBack => 'Bon retour !';
+
+  @override
+  String get loginGreetPomo => 'Dire bonjour à Pomo';
+
+  @override
+  String loginContinueWith(String provider) {
+    return 'Continuer avec $provider';
+  }
+
+  @override
   String get loginTitle => 'Se connecter à Pomodoist';
 
   @override

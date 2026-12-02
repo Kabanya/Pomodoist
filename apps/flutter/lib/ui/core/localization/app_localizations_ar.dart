@@ -380,6 +380,17 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accountEmail => 'البريد الإلكتروني';
 
   @override
+  String get loginWelcomeBack => 'أهلًا بعودتك!';
+
+  @override
+  String get loginGreetPomo => 'ألقِ التحية على بومو';
+
+  @override
+  String loginContinueWith(String provider) {
+    return 'المتابعة باستخدام $provider';
+  }
+
+  @override
   String get loginTitle => 'سجّل الدخول إلى Pomodoist';
 
   @override

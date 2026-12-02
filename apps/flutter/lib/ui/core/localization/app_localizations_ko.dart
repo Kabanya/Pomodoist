@@ -375,6 +375,17 @@ class AppLocalizationsKo extends AppLocalizations {
   String get accountEmail => '이메일';
 
   @override
+  String get loginWelcomeBack => '다시 만나 반가워요!';
+
+  @override
+  String get loginGreetPomo => 'Pomo에게 인사하기';
+
+  @override
+  String loginContinueWith(String provider) {
+    return '$provider(으)로 계속';
+  }
+
+  @override
   String get loginTitle => 'Pomodoist에 로그인';
 
   @override

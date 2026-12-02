@@ -1,4 +1,7 @@
 {
+  "loginWelcomeBack": "おかえりなさい！",
+  "loginGreetPomo": "Pomo にあいさつする",
+  "loginContinueWith": "{provider}で続ける",
   "whisperDefault": "デフォルト（Tiny）",
   "whisperFast": "高速",
   "whisperBalanced": "速度と精度のバランス",

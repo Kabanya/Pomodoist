@@ -1,4 +1,7 @@
 {
+  "loginWelcomeBack": "أهلًا بعودتك!",
+  "loginGreetPomo": "ألقِ التحية على بومو",
+  "loginContinueWith": "المتابعة باستخدام {provider}",
   "whisperDefault": "الافتراضي (Tiny)",
   "whisperFast": "سريع",
   "whisperBalanced": "توازن بين السرعة والدقة",

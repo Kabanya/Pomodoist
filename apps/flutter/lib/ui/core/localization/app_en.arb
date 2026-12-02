@@ -204,6 +204,16 @@
   "accountApple": "Apple",
   "accountGoogle": "Google",
   "accountEmail": "Email",
+  "loginWelcomeBack": "Welcome back!",
+  "loginGreetPomo": "Say hello to Pomo",
+  "loginContinueWith": "Continue with {provider}",
+  "@loginContinueWith": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "loginTitle": "Sign in to Pomodoist",
   "accountChecking": "Checking your account",
   "oauthConsentTitle": "Connect an agent",

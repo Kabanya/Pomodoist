@@ -1,4 +1,7 @@
 {
+  "loginWelcomeBack": "欢迎回来！",
+  "loginGreetPomo": "和 Pomo 打个招呼",
+  "loginContinueWith": "使用{provider}继续",
   "whisperDefault": "默认（Tiny）",
   "whisperFast": "快速",
   "whisperBalanced": "兼顾速度与准确度",

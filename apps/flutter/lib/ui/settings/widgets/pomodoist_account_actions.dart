@@ -203,33 +203,44 @@ List<Widget> pomodoistAccountSignInActions({
   required bool canSignIn,
   required String redirectTo,
   VoidCallback? onSignedIn,
+  bool welcomeStyle = false,
   String appleLabel = 'Apple',
   String googleLabel = 'Google',
   String emailLabel = 'Email',
 }) {
   if (!canSignIn) return const [];
+  void openEmail() => showPomodoistEmailAuthDialog(
+    context: context,
+    redirectTo: redirectTo,
+    onSignedIn: onSignedIn,
+  );
   return [
     PomodoistSocialSignInButton(
       provider: PomodoistSocialProvider.apple,
       redirectTo: redirectTo,
       onSignedIn: onSignedIn,
       label: appleLabel,
+      welcomeStyle: welcomeStyle,
     ),
     PomodoistSocialSignInButton(
       provider: PomodoistSocialProvider.google,
       redirectTo: redirectTo,
       onSignedIn: onSignedIn,
       label: googleLabel,
+      welcomeStyle: welcomeStyle,
     ),
-    ShadButton.outline(
-      onPressed: () => showPomodoistEmailAuthDialog(
-        context: context,
-        redirectTo: redirectTo,
-        onSignedIn: onSignedIn,
+    if (welcomeStyle)
+      _WelcomeProviderButton(
+        label: context.l10n.authEmailSignInTitle,
+        icon: const Icon(LucideIcons.mail),
+        onPressed: openEmail,
+      )
+    else
+      ShadButton.outline(
+        onPressed: openEmail,
+        leading: const Icon(LucideIcons.mail),
+        child: Text(emailLabel),
       ),
-      leading: const Icon(LucideIcons.mail),
-      child: Text(emailLabel),
-    ),
   ];
 }
 
@@ -277,9 +288,11 @@ class PomodoistSocialSignInButton extends ConsumerStatefulWidget {
     required this.redirectTo,
     required this.label,
     this.onSignedIn,
+    this.welcomeStyle = false,
     super.key,
   });
 
+  final bool welcomeStyle;
   final PomodoistSocialProvider provider;
   final String redirectTo;
   final String label;
@@ -351,16 +364,69 @@ class _PomodoistSocialSignInButtonState
       PomodoistSocialProvider.apple => Icons.apple,
       PomodoistSocialProvider.google => LucideIcons.circleUserRound,
     };
+    final leading = _submitting
+        ? const SizedBox.square(
+            dimension: 18,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : widget.welcomeStyle &&
+              widget.provider == PomodoistSocialProvider.google
+        ? Image.asset(
+            'assets/branding/google-sign-in.webp',
+            width: 22,
+            height: 22,
+            excludeFromSemantics: true,
+          )
+        : Icon(icon);
+    if (widget.welcomeStyle) {
+      return _WelcomeProviderButton(
+        label: context.l10n.loginContinueWith(widget.label),
+        icon: leading,
+        filled: widget.provider == PomodoistSocialProvider.apple,
+        onPressed: _submitting ? null : _submit,
+      );
+    }
     return ShadButton.outline(
       enabled: !_submitting,
       onPressed: _submitting ? null : _submit,
-      leading: _submitting
-          ? const SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : Icon(icon),
+      leading: leading,
       child: Text(widget.label),
+    );
+  }
+}
+
+class _WelcomeProviderButton extends StatelessWidget {
+  const _WelcomeProviderButton({
+    required this.label,
+    required this.icon,
+    required this.onPressed,
+    this.filled = false,
+  });
+  final String label;
+  final Widget icon;
+  final VoidCallback? onPressed;
+  final bool filled;
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(48),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        foregroundColor: filled ? colors.surface : colors.primaryText,
+        backgroundColor: filled ? colors.primaryText : colors.surface,
+        side: BorderSide(color: filled ? colors.primaryText : colors.border),
+        shape: const StadiumBorder(),
+      ),
+      onPressed: onPressed,
+      child: Row(
+        children: [
+          SizedBox(width: 24, child: icon),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label, textAlign: TextAlign.center)),
+          const SizedBox(width: 32),
+        ],
+      ),
     );
   }
 }

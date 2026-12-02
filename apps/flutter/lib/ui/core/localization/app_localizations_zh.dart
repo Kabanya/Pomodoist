@@ -367,6 +367,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountEmail => '邮箱';
 
   @override
+  String get loginWelcomeBack => '欢迎回来！';
+
+  @override
+  String get loginGreetPomo => '和 Pomo 打个招呼';
+
+  @override
+  String loginContinueWith(String provider) {
+    return '使用$provider继续';
+  }
+
+  @override
   String get loginTitle => '登录 Pomodoist';
 
   @override

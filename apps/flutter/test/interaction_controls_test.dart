@@ -299,7 +299,7 @@ void main() {
     await _pumpFrames(tester);
 
     expect(_routerUri(router), '/login');
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
   });
 
   testWidgets('login remains available while app startup is pending', (
@@ -317,7 +317,7 @@ void main() {
     await _pumpFrames(tester);
 
     expect(_routerUri(router), '/login');
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
     expect(find.byKey(const Key('app-startup-loading')), findsNothing);
   });
 

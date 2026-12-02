@@ -396,6 +396,17 @@ class AppLocalizationsPt extends AppLocalizations {
   String get accountEmail => 'E-mail';
 
   @override
+  String get loginWelcomeBack => 'Bem-vindo de volta!';
+
+  @override
+  String get loginGreetPomo => 'Cumprimentar o Pomo';
+
+  @override
+  String loginContinueWith(String provider) {
+    return 'Continuar com $provider';
+  }
+
+  @override
   String get loginTitle => 'Entrar no Pomodoist';
 
   @override
@@ -5597,6 +5608,17 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get settingsSectionPomo => 'Pomo';
+
+  @override
+  String get loginWelcomeBack => 'Boas-vindas de volta!';
+
+  @override
+  String get loginGreetPomo => 'Dar um oi para o Pomo';
+
+  @override
+  String loginContinueWith(String provider) {
+    return 'Continuar com $provider';
+  }
 
   @override
   String get navCalendar => 'Calendário';

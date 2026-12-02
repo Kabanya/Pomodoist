@@ -775,6 +775,24 @@ abstract class AppLocalizations {
   /// **'Email'**
   String get accountEmail;
 
+  /// No description provided for @loginWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back!'**
+  String get loginWelcomeBack;
+
+  /// No description provided for @loginGreetPomo.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello to Pomo'**
+  String get loginGreetPomo;
+
+  /// No description provided for @loginContinueWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {provider}'**
+  String loginContinueWith(String provider);
+
   /// No description provided for @loginTitle.
   ///
   /// In en, this message translates to:

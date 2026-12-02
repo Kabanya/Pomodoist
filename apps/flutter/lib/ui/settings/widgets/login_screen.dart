@@ -14,6 +14,7 @@ import 'package:pomodoist/domain/models/focus/focus_view_mode.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_screen.dart';
 import 'package:pomodoist/ui/settings/widgets/pomodoist_account_actions.dart';
 import 'package:pomodoist/ui/settings/widgets/auth_surfaces.dart';
+import 'package:pomodoist/ui/settings/widgets/login_welcome_card.dart';
 import 'package:pomodoist/ui/settings/view_models/auth_view_model.dart';
 
 class LoginScreen extends ConsumerWidget {
@@ -82,10 +83,12 @@ class LoginScreen extends ConsumerWidget {
           )
         : PomodoistAccountOverviewPanel(
             profile: auth.profile,
+            compact: true,
             onRefresh: () => ref.read(authViewModelProvider.notifier).refresh(),
             actions: pomodoistAccountSignInActions(
               context: context,
               canSignIn: auth.canSignIn,
+              welcomeStyle: true,
               redirectTo: redirectTo,
               onSignedIn: () => context.go(returnTo),
               appleLabel: l10n.accountApple,
@@ -94,12 +97,6 @@ class LoginScreen extends ConsumerWidget {
             ),
           );
 
-    final footer = AuthRouteLink(
-      prompt: l10n.loginCreateAccountPrompt,
-      action: l10n.loginCreateAccountAction,
-      route: authRoute('/register', returnTo),
-      buttonKey: const Key('login-register-link'),
-    );
     final authContent = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -119,35 +116,18 @@ class LoginScreen extends ConsumerWidget {
         authPanel,
       ],
     );
-    if (!showGuestTimer) {
-      return AuthScaffold(
-        title: l10n.loginTitle,
-        subtitle: l10n.onboardingAccountSubtitle,
-        footer: footer,
-        child: authContent,
-      );
-    }
-    return _GuestLoginSwitcher(
-      title: l10n.loginTitle,
-      subtitle: l10n.onboardingAccountSubtitle,
-      footer: footer,
+    final welcome = LoginWelcomeCard(
+      registerRoute: authRoute('/register', returnTo),
       child: authContent,
     );
+    if (!showGuestTimer) return Scaffold(body: welcome);
+    return _GuestLoginSwitcher(child: welcome);
   }
 }
 
 class _GuestLoginSwitcher extends StatefulWidget {
-  const _GuestLoginSwitcher({
-    required this.title,
-    required this.subtitle,
-    required this.child,
-    required this.footer,
-  });
-
-  final String title;
-  final String subtitle;
+  const _GuestLoginSwitcher({required this.child});
   final Widget child;
-  final Widget footer;
 
   @override
   State<_GuestLoginSwitcher> createState() => _GuestLoginSwitcherState();
@@ -188,14 +168,7 @@ class _GuestLoginSwitcherState extends State<_GuestLoginSwitcher>
         ? _GuestTimerScaffold(onClose: () => _setTimerOpen(false))
         : Column(
             children: [
-              Expanded(
-                child: AuthScaffold(
-                  title: widget.title,
-                  subtitle: widget.subtitle,
-                  footer: widget.footer,
-                  child: widget.child,
-                ),
-              ),
+              Expanded(child: widget.child),
               SafeArea(
                 child: Align(
                   alignment: Alignment.bottomCenter,

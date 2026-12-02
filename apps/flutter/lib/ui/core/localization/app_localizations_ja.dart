@@ -374,6 +374,17 @@ class AppLocalizationsJa extends AppLocalizations {
   String get accountEmail => 'メール';
 
   @override
+  String get loginWelcomeBack => 'おかえりなさい！';
+
+  @override
+  String get loginGreetPomo => 'Pomo にあいさつする';
+
+  @override
+  String loginContinueWith(String provider) {
+    return '$providerで続ける';
+  }
+
+  @override
   String get loginTitle => 'Pomodoistにログイン';
 
   @override

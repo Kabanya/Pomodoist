@@ -37,7 +37,7 @@ void main() {
     });
     await _pumpAuthScreen(tester, _PendingAccountClient(), const LoginScreen());
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
 
     expect(
@@ -64,7 +64,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('account-auth-mode')));
     await tester.tap(find.byKey(const Key('account-auth-mode')));
@@ -106,7 +106,7 @@ void main() {
     final account = _PendingAccountClient();
     await _pumpAuthScreen(tester, account, const LoginScreen());
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
 
     expect(
@@ -149,7 +149,7 @@ void main() {
       const LoginScreen(),
     );
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('account-email-field')),
@@ -221,7 +221,7 @@ void main() {
       const LoginScreen(),
     );
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('account-email-field')),
@@ -318,7 +318,7 @@ void main() {
         _FailingEmailAccountClient(scenario.$1),
         const LoginScreen(),
       );
-      await tester.tap(find.text('Email'));
+      await tester.tap(find.text('Sign in with email'));
       await tester.pumpAndSettle();
       await tester.enterText(
         find.byKey(const Key('account-email-field')),
@@ -341,7 +341,7 @@ void main() {
   ) async {
     final account = _PendingAccountClient();
     await _pumpAuthScreen(tester, account, const LoginScreen());
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('account-email-field')),
@@ -468,7 +468,7 @@ void main() {
     addTearDown(router.dispose);
     await _pumpAuthRouter(tester, account, router);
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('account-email-field')),
@@ -498,7 +498,7 @@ void main() {
     addTearDown(router.dispose);
     await _pumpAuthRouter(tester, account, router);
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('account-email-field')),
@@ -554,7 +554,7 @@ void main() {
       const LoginScreen(),
     );
 
-    await tester.tap(find.text('Apple'));
+    await tester.tap(find.text('Continue with Apple'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -573,7 +573,7 @@ void main() {
       const LoginScreen(),
     );
 
-    await tester.tap(find.text('Google'));
+    await tester.tap(find.text('Continue with Google'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
 
@@ -589,9 +589,9 @@ void main() {
     final account = _PendingSocialAccountClient();
     await _pumpAuthScreen(tester, account, const LoginScreen());
 
-    await tester.tap(find.text('Apple'));
+    await tester.tap(find.text('Continue with Apple'));
     await tester.pump();
-    await tester.tap(find.text('Apple'));
+    await tester.tap(find.text('Continue with Apple'));
     await tester.pump();
     expect(account.appleCalls, 1);
 
@@ -612,7 +612,7 @@ void main() {
       const LoginScreen(),
     );
 
-    await tester.tap(find.text('Apple'));
+    await tester.tap(find.text('Continue with Apple'));
     await tester.pumpAndSettle();
 
     expect(find.byType(SnackBar), findsNothing);
@@ -624,7 +624,7 @@ void main() {
     final account = _PendingAccountClient();
     await _pumpAuthScreen(tester, account, const LoginScreen());
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('account-email-field')),

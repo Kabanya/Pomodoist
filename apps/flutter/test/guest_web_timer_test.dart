@@ -30,16 +30,38 @@ void main() {
 
     await _pumpGuestLogin(tester, container);
 
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
-    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(find.text('Sign in with email'), findsOneWidget);
     expect(find.byKey(const Key('guest-timer-open')), findsOneWidget);
     expect(find.byKey(const Key('guest-timer-loading')), findsNothing);
     expect(find.byType(FocusScreen), findsNothing);
     expect(attempts, 0);
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pump();
     expect(find.byKey(const Key('account-auth-mode')), findsOneWidget);
+  });
+
+  testWidgets('Pomo reacts on every press without starting the guest timer', (
+    tester,
+  ) async {
+    var attempts = 0;
+    final container = _guestContainer(() async => attempts += 1);
+    addTearDown(container.dispose);
+    await _pumpGuestLogin(tester, container);
+
+    final button = find.byTooltip('Say hello to Pomo');
+    final picture = find.descendant(of: button, matching: find.byType(Image));
+    String pose() =>
+        (tester.widget<Image>(picture).image as AssetImage).assetName;
+    expect(pose(), endsWith('greeting-still.webp'));
+    for (final mood in ['happy', 'focus', 'greeting']) {
+      await tester.tap(button);
+      await tester.pump();
+      expect(pose(), endsWith('$mood-still.webp'));
+    }
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(attempts, 0);
   });
 
   testWidgets('guest timer invitation sits above the open control', (
@@ -146,12 +168,12 @@ void main() {
 
     expect(attempts, 1);
     expect(find.byKey(const Key('guest-timer-loading')), findsOneWidget);
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
 
     startup.complete();
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in to Pomodoist'), findsNothing);
+    expect(find.text('Welcome back!'), findsNothing);
     expect(find.byKey(const Key('guest-timer-close')), findsOneWidget);
     expect(find.byType(FocusScreen), findsOneWidget);
     expect(find.byKey(const Key('focus-circular-timer')), findsOneWidget);
@@ -164,7 +186,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 800));
     await tester.pump(const Duration(milliseconds: 800));
 
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
     expect(find.byType(FocusScreen), findsNothing);
   });
 
@@ -182,7 +204,7 @@ void main() {
     await tester.tap(find.byKey(const Key('guest-timer-open')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in to Pomodoist'), findsNothing);
+    expect(find.text('Welcome back!'), findsNothing);
     expect(find.byKey(const Key('guest-timer-error')), findsOneWidget);
     expect(find.byKey(const Key('guest-timer-retry')), findsOneWidget);
 
@@ -264,7 +286,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1200));
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+      expect(find.text('Welcome back!'), findsOneWidget);
       expect(find.byKey(const Key('guest-timer-open')), findsOneWidget);
       expect(
         tester.getBottomRight(registerLink).dy,
@@ -277,7 +299,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Sign in to Pomodoist'), findsNothing);
+      expect(find.text('Welcome back!'), findsNothing);
       expect(find.byKey(const Key('guest-timer-close')), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byKey(const Key('focus-circular-timer')),
