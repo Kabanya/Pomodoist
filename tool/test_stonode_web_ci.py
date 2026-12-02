@@ -1,3 +1,4 @@
+import http.client
 import os
 from pathlib import Path
 import sys
@@ -9,13 +10,14 @@ import stonode_ci
 
 
 class StonodeDeliveryTest(unittest.TestCase):
-    def test_rollout_poll_recovers_from_a_transient_read_timeout(self):
+    def test_rollout_poll_recovers_from_transient_read_failures(self):
         terminal = {'id': 'rollout-id', 'state': 'succeeded'}
-        with patch.object(stonode_ci.Stonode, 'request', side_effect=[TimeoutError(), terminal]) as request, \
+        failures = [TimeoutError(), http.client.IncompleteRead(b''), terminal]
+        with patch.object(stonode_ci.Stonode, 'request', side_effect=failures) as request, \
                 patch.object(stonode_ci.time, 'sleep'):
             api = stonode_ci.Stonode('https://migration-panel.stonode.dev', 'test-token')
             self.assertEqual(stonode_ci.wait_rollout(api, '/rollouts/rollout-id'), terminal)
-        self.assertEqual(request.call_count, 2)
+        self.assertEqual(request.call_count, 3)
 
     def test_retry_accepts_the_exact_healthy_image_without_creating_a_rollout(self):
         sha = 'a' * 40
@@ -35,6 +37,19 @@ class StonodeDeliveryTest(unittest.TestCase):
                               web_url='https://app-test.pomodoist.com')
         request.assert_called_once_with('GET', '/services/web')
         self.assertEqual(save.call_args.args[0]['released'], sha)
+
+    def test_retry_rejects_an_application_that_is_being_stopped_or_removed(self):
+        for flag in ('docker_stopped', 'docker_deleting'):
+            with self.subTest(flag=flag), \
+                    patch.dict(os.environ, {'GITHUB_RUN_ID': '3', 'GITHUB_RUN_ATTEMPT': '2'}), \
+                    patch.object(stonode_ci.Stonode, 'request',
+                                 return_value={'service': {'env_id': 'staging', flag: True}}) as request:
+                api = stonode_ci.Stonode('https://migration-panel.stonode.dev', 'test-token')
+                with self.assertRaisesRegex(RuntimeError, 'is stopped or being removed'):
+                    stonode_ci.deploy(api, project='project', application='app', environment='staging',
+                                      service='web', cluster='docker', sha='a' * 40, branch='develop',
+                                      digest='sha256:' + 'c' * 64, web_url='https://app-test.pomodoist.com')
+                request.assert_called_once_with('GET', '/services/web')
 
     def test_rollout_uses_verified_artifact_and_live_service_revision(self):
         class API:

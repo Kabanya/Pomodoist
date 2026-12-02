@@ -8,6 +8,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from http.client import IncompleteRead
 from uuid import UUID
 
 from image_ci import (IMAGE, DIGEST_RE, TransientAPIError, full_sha, is_latest, observe_url,
@@ -29,7 +30,7 @@ def read_json(url, *, headers=None, body=None, method='GET'):
             return json.load(response)
     except urllib.error.HTTPError as error:
         message = f'{method} returned HTTP {error.code} from {request.host}'
-        if method == 'GET' and error.code in {429, 502, 503, 504}:
+        if method == 'GET' and error.code in {408, 429, 500, 502, 503, 504}:
             raise TransientAPIError(message) from None
         raise RuntimeError(message) from None
 
@@ -69,7 +70,7 @@ def wait_rollout(api, path, wait=300):
             if rollout['state'] in {'succeeded', 'failed', 'canceled', 'cancelled', 'superseded'}:
                 return rollout
             last = f'{rollout["id"]} remains {rollout["state"]}'
-        except (OSError, TransientAPIError) as error:
+        except (OSError, IncompleteRead, TransientAPIError) as error:
             last = type(error).__name__
         remaining = deadline - time.monotonic()
         if remaining <= 0:
@@ -98,6 +99,8 @@ def deploy(api, *, project, application, environment, service, cluster, sha, bra
     current = observed['service']
     if current['env_id'] != environment:
         raise RuntimeError('Stonode service belongs to a different environment')
+    if current.get('docker_stopped') or current.get('docker_deleting'):
+        raise RuntimeError('Stonode service is stopped or being removed')
     previous = full_sha(observe_url(web_url)['release'])
     report = {'requested_sha': sha, 'digest': digest, 'previous_release': previous}
     actual = observed.get('docker_actual', {})
@@ -108,7 +111,8 @@ def deploy(api, *, project, application, environment, service, cluster, sha, bra
             and components[0].get('image') == image):
         if not is_latest(branch, sha):
             raise RuntimeError('The branch advanced before rollout verification')
-        save_report({**report, 'already_active': True, 'released': sha})
+        save_report({**report, 'already_active': True, 'released': sha,
+                     'observed_outcome': actual.get('outcome'), 'observed_reason': actual.get('reason')})
         return
 
     artifact = api.request('POST', f'{project_path}/applications/{application}/artifacts', {
