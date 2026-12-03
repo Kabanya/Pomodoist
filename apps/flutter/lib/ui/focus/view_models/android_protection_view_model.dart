@@ -1,10 +1,12 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:pomodoist/config/distraction_dependencies.dart';
-import 'package:pomodoist/config/focus_dependencies.dart';
-import 'package:pomodoist/domain/models/app_flavor.dart';
 import 'package:pomodoist/domain/models/distractions/android_protection_settings.dart';
+
+/// Whether this build has an Android accessibility backend.
+final androidProtectionAvailableProvider = Provider<bool>(
+  (ref) => androidDistractionsAvailable,
+);
 
 /// Device-local Android app/site selection shown on the Focus screen.
 final androidProtectionViewModelProvider =
@@ -16,9 +18,7 @@ class AndroidProtectionViewModel extends Notifier<AndroidProtectionSettings?> {
   @override
   AndroidProtectionSettings? build() {
     if (!androidDistractionsAvailable) return null;
-    final preferences = ref.watch(sharedPreferencesProvider).value;
-    if (preferences == null) return null;
-    return AndroidProtectionSettings.read(preferences, flavor: appFlavor.name);
+    return ref.watch(androidProtectionRepositoryProvider)?.state;
   }
 
   Future<void> _update({
@@ -27,15 +27,15 @@ class AndroidProtectionViewModel extends Notifier<AndroidProtectionSettings?> {
     Iterable<String>? packages,
     Iterable<String>? domains,
   }) async {
-    final settings = state;
-    if (settings == null) return;
-    await settings.update(
+    final repository = ref.read(androidProtectionRepositoryProvider);
+    if (repository == null) return;
+    await repository.update(
       appsEnabled: appsEnabled,
       sitesEnabled: sitesEnabled,
       packages: packages,
       domains: domains,
     );
-    state = settings.copy();
+    state = repository.state;
     final coordinator = await ref.read(protectionCoordinatorProvider.future);
     await coordinator?.apply();
   }
@@ -49,6 +49,19 @@ class AndroidProtectionViewModel extends Notifier<AndroidProtectionSettings?> {
 
   Future<void> setDomains(Iterable<String> domains) =>
       _update(domains: domains);
+
+  /// Opens the system accessibility page and re-reads the service state.
+  Future<void> openAccessibilitySettings() async {
+    final opened = await ref
+        .read(androidAccessibilityAccessProvider)
+        .openSettings();
+    if (!opened) throw StateError('Accessibility settings unavailable.');
+    ref.invalidate(accessibilityEnabledProvider);
+  }
+
+  /// Launchable applications, sorted by label by the native backend.
+  Future<List<AndroidInstalledApp>> installedApps() =>
+      ref.read(androidAccessibilityAccessProvider).installedApps();
 }
 
 /// Accessibility service state is only read on Android; other platforms
@@ -57,10 +70,5 @@ final accessibilityEnabledProvider = FutureProvider.autoDispose<bool>((
   ref,
 ) async {
   if (!androidDistractionsAvailable) return false;
-  final coordinator = await ref.watch(protectionCoordinatorProvider.future);
-  return await coordinator?.native.accessibilityEnabled() ?? false;
+  return ref.read(androidAccessibilityAccessProvider).accessibilityEnabled();
 });
-
-@visibleForTesting
-bool androidProtectionUsesNativeBackend(TargetPlatform platform) =>
-    platform == TargetPlatform.android;

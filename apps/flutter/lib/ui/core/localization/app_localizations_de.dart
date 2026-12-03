@@ -5485,33 +5485,34 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get focusBlockDistractingApps => 'Block distracting apps';
+  String get focusBlockDistractingApps => 'Ablenkende Apps blockieren';
 
   @override
-  String get focusChooseBlockedApps => 'Choose apps';
+  String get focusChooseBlockedApps => 'Apps auswählen';
 
   @override
   String get focusBlockedAppsDescription =>
-      'Selected apps are covered by Pomodoist while Focus protects work.';
+      'Ausgewählte Apps werden von Pomodoist abgedeckt, während Focus die Arbeit schützt.';
 
   @override
-  String get focusNoInstalledApps => 'No launchable apps were found.';
+  String get focusNoInstalledApps => 'Keine startbaren Apps gefunden.';
 
   @override
-  String get focusAndroidSaveError => 'Couldn’t save app blocking. Try again.';
+  String get focusAndroidSaveError =>
+      'App-Blockierung konnte nicht gespeichert werden. Versuch es erneut.';
 
   @override
   String get focusAccessibilityRequired =>
-      'Allow accessibility access so Pomodoist can cover blocked apps and sites.';
+      'Erlaube den Zugriff auf Bedienungshilfen, damit Pomodoist blockierte Apps und Websites abdecken kann.';
 
   @override
-  String get focusAccessibilityEnable => 'Allow access';
+  String get focusAccessibilityEnable => 'Zugriff erlauben';
 
   @override
   String get focusAccessibilityReady =>
-      'App and site blocking is active on this device.';
+      'App- und Website-Blockierung ist auf diesem Gerät aktiv.';
 
   @override
   String get focusAccessibilityError =>
-      'Couldn’t open accessibility settings. Try again.';
+      'Bedienungshilfen-Einstellungen konnten nicht geöffnet werden. Versuch es erneut.';
 }

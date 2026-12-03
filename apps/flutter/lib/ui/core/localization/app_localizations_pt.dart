@@ -5491,35 +5491,37 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get focusBlockDistractingApps => 'Block distracting apps';
+  String get focusBlockDistractingApps => 'Bloquear aplicações que distraem';
 
   @override
-  String get focusChooseBlockedApps => 'Choose apps';
+  String get focusChooseBlockedApps => 'Escolher aplicações';
 
   @override
   String get focusBlockedAppsDescription =>
-      'Selected apps are covered by Pomodoist while Focus protects work.';
+      'As aplicações selecionadas são cobertas pelo Pomodoist enquanto o Focus protege o trabalho.';
 
   @override
-  String get focusNoInstalledApps => 'No launchable apps were found.';
+  String get focusNoInstalledApps =>
+      'Não foram encontradas aplicações que possam ser iniciadas.';
 
   @override
-  String get focusAndroidSaveError => 'Couldn’t save app blocking. Try again.';
+  String get focusAndroidSaveError =>
+      'Não foi possível guardar o bloqueio de aplicações. Tenta novamente.';
 
   @override
   String get focusAccessibilityRequired =>
-      'Allow accessibility access so Pomodoist can cover blocked apps and sites.';
+      'Permite o acesso às acessibilidades para que o Pomodoist possa cobrir aplicações e sites bloqueados.';
 
   @override
-  String get focusAccessibilityEnable => 'Allow access';
+  String get focusAccessibilityEnable => 'Permitir acesso';
 
   @override
   String get focusAccessibilityReady =>
-      'App and site blocking is active on this device.';
+      'O bloqueio de aplicações e sites está ativo neste dispositivo.';
 
   @override
   String get focusAccessibilityError =>
-      'Couldn’t open accessibility settings. Try again.';
+      'Não foi possível abrir as definições de acessibilidade. Tenta novamente.';
 }
 
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
@@ -7324,4 +7326,37 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String focusWebsiteConnected(String browser) {
     return '$browser conectado';
   }
+
+  @override
+  String get focusBlockDistractingApps => 'Bloquear aplicativos que distraem';
+
+  @override
+  String get focusChooseBlockedApps => 'Escolher aplicativos';
+
+  @override
+  String get focusBlockedAppsDescription =>
+      'Os aplicativos selecionados são cobertos pelo Pomodoist enquanto o Focus protege o trabalho.';
+
+  @override
+  String get focusNoInstalledApps =>
+      'Nenhum aplicativo inicializável foi encontrado.';
+
+  @override
+  String get focusAndroidSaveError =>
+      'Não foi possível salvar o bloqueio de aplicativos. Tente novamente.';
+
+  @override
+  String get focusAccessibilityRequired =>
+      'Permita o acesso à acessibilidade para que o Pomodoist possa cobrir aplicativos e sites bloqueados.';
+
+  @override
+  String get focusAccessibilityEnable => 'Permitir acesso';
+
+  @override
+  String get focusAccessibilityReady =>
+      'O bloqueio de aplicativos e sites está ativo neste dispositivo.';
+
+  @override
+  String get focusAccessibilityError =>
+      'Não foi possível abrir as configurações de acessibilidade. Tente novamente.';
 }

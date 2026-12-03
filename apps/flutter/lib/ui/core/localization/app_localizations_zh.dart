@@ -5172,33 +5172,29 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get focusBlockDistractingApps => 'Block distracting apps';
+  String get focusBlockDistractingApps => '屏蔽分心应用';
 
   @override
-  String get focusChooseBlockedApps => 'Choose apps';
+  String get focusChooseBlockedApps => '选择应用';
 
   @override
-  String get focusBlockedAppsDescription =>
-      'Selected apps are covered by Pomodoist while Focus protects work.';
+  String get focusBlockedAppsDescription => 'Focus 保护工作期间，Pomodoist 会遮挡所选应用。';
 
   @override
-  String get focusNoInstalledApps => 'No launchable apps were found.';
+  String get focusNoInstalledApps => '未找到可启动的应用。';
 
   @override
-  String get focusAndroidSaveError => 'Couldn’t save app blocking. Try again.';
+  String get focusAndroidSaveError => '无法保存应用屏蔽设置，请重试。';
 
   @override
-  String get focusAccessibilityRequired =>
-      'Allow accessibility access so Pomodoist can cover blocked apps and sites.';
+  String get focusAccessibilityRequired => '允许无障碍权限，以便 Pomodoist 遮挡被屏蔽的应用和网站。';
 
   @override
-  String get focusAccessibilityEnable => 'Allow access';
+  String get focusAccessibilityEnable => '允许访问';
 
   @override
-  String get focusAccessibilityReady =>
-      'App and site blocking is active on this device.';
+  String get focusAccessibilityReady => '此设备上的应用和网站屏蔽已启用。';
 
   @override
-  String get focusAccessibilityError =>
-      'Couldn’t open accessibility settings. Try again.';
+  String get focusAccessibilityError => '无法打开无障碍设置，请重试。';
 }

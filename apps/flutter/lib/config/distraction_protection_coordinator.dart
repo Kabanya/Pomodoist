@@ -6,7 +6,7 @@ import 'package:pomodoist/data/repositories/distractions/live_focus_repository.d
 import 'package:pomodoist/data/services/distractions/focus_bridge.dart';
 import 'package:pomodoist/data/services/platform/distraction_native_gateway.dart';
 import 'package:pomodoist/data/services/platform/external_url_service.dart';
-import 'package:pomodoist/domain/models/distractions/android_protection_settings.dart';
+import 'package:pomodoist/data/repositories/distractions/android_protection_repository_impl.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
 import 'package:pomodoist/utils/timer_engine.dart';
@@ -464,7 +464,10 @@ class ProtectionCoordinator {
       }
       final snapshot = focus.protection;
       final androidSettings = android && preferences != null
-          ? AndroidProtectionSettings.read(preferences!, flavor: flavor)
+          ? StoredAndroidProtectionRepository(
+              preferences!,
+              flavor: flavor,
+            ).state
           : null;
       final androidInterval = focus.activeInterval;
       final androidActive =

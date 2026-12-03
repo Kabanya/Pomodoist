@@ -5,14 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_ui/shadcn_ui.dart'
     show LucideIcons, ShadButton, ShadDialog, ShadInput, ShadSwitch;
 
-import 'package:pomodoist/config/android_protection_dependencies.dart';
-import 'package:pomodoist/config/distraction_dependencies.dart';
-import 'package:pomodoist/data/services/platform/distraction_native_gateway.dart';
 import 'package:pomodoist/domain/models/distractions/android_protection_settings.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
 import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
+import 'package:pomodoist/ui/focus/view_models/android_protection_view_model.dart';
 
 /// Android-only Focus controls for native application and website blocking.
 class FocusAndroidControls extends ConsumerStatefulWidget {
@@ -29,7 +27,9 @@ class _FocusAndroidControlsState extends ConsumerState<FocusAndroidControls> {
 
   @override
   Widget build(BuildContext context) {
-    if (!androidDistractionsAvailable) return const SizedBox.shrink();
+    if (!ref.watch(androidProtectionAvailableProvider)) {
+      return const SizedBox.shrink();
+    }
     final settings = ref.watch(androidProtectionViewModelProvider);
     if (settings == null) return const SizedBox.shrink();
     final l10n = context.l10n;
@@ -55,13 +55,12 @@ class _FocusAndroidControlsState extends ConsumerState<FocusAndroidControls> {
                   label: Text(l10n.focusBlockDistractingApps),
                   onChanged: (value) => unawaited(_setApps(value)),
                 ),
-                ShadButton.ghost(
-                  height: 44,
+                _InlineAction(
+                  icon: LucideIcons.appWindow,
+                  label: l10n.focusChooseBlockedApps,
                   onPressed: _busy
                       ? null
                       : () => unawaited(_chooseApps(settings)),
-                  leading: const Icon(LucideIcons.appWindow, size: 16),
-                  child: Text(l10n.focusChooseBlockedApps),
                 ),
               ],
             ),
@@ -80,13 +79,12 @@ class _FocusAndroidControlsState extends ConsumerState<FocusAndroidControls> {
                   label: Text(l10n.focusBlockDistractingSites),
                   onChanged: (value) => unawaited(_setSites(value)),
                 ),
-                ShadButton.ghost(
-                  height: 44,
+                _InlineAction(
+                  icon: LucideIcons.settings,
+                  label: l10n.focusWebsiteSettings,
                   onPressed: _busy
                       ? null
                       : () => unawaited(_editSites(settings)),
-                  leading: const Icon(LucideIcons.settings, size: 16),
-                  child: Text(l10n.focusWebsiteSettings),
                 ),
               ],
             ),
@@ -121,17 +119,17 @@ class _FocusAndroidControlsState extends ConsumerState<FocusAndroidControls> {
     context.l10n.focusAndroidSaveError,
   );
 
-  Future<void> _enableAccess() => _perform(() async {
-    final coordinator = await ref.read(protectionCoordinatorProvider.future);
-    final opened =
-        await coordinator?.native.openAccessibilitySettings() ?? false;
-    if (!opened) throw StateError('Accessibility settings unavailable.');
-    ref.invalidate(accessibilityEnabledProvider);
-  }, context.l10n.focusAccessibilityError);
+  Future<void> _enableAccess() => _perform(
+    () => ref
+        .read(androidProtectionViewModelProvider.notifier)
+        .openAccessibilitySettings(),
+    context.l10n.focusAccessibilityError,
+  );
 
   Future<void> _chooseApps(AndroidProtectionSettings settings) async {
-    final coordinator = await ref.read(protectionCoordinatorProvider.future);
-    final apps = await coordinator?.native.installedApps() ?? const [];
+    final apps = await ref
+        .read(androidProtectionViewModelProvider.notifier)
+        .installedApps();
     if (!mounted) return;
     final selected = await showDialog<Set<String>>(
       context: context,
@@ -182,7 +180,7 @@ class _FocusAndroidControlsState extends ConsumerState<FocusAndroidControls> {
 class _AppsDialog extends StatefulWidget {
   const _AppsDialog({required this.apps, required this.selected});
 
-  final List<DistractionNativeApp> apps;
+  final List<AndroidInstalledApp> apps;
   final Set<String> selected;
 
   @override
@@ -192,7 +190,7 @@ class _AppsDialog extends StatefulWidget {
 class _AppsDialogState extends State<_AppsDialog> {
   late final _selected = {...widget.selected};
   late final _apps = [...widget.apps]
-    ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    ..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
 
   @override
   Widget build(BuildContext context) {
@@ -223,12 +221,12 @@ class _AppsDialogState extends State<_AppsDialog> {
                   itemCount: _apps.length,
                   itemBuilder: (context, index) {
                     final app = _apps[index];
-                    final package = app.id.substring('android:'.length);
+                    final package = app.package;
                     return CheckboxListTile(
-                      key: Key('focus-blocked-app-${app.id}'),
+                      key: Key('focus-blocked-app-$package'),
                       dense: true,
                       value: _selected.contains(package),
-                      title: Text(app.name),
+                      title: Text(app.label),
                       subtitle: Text(package),
                       onChanged: (value) => setState(() {
                         if (value == true) {
@@ -329,6 +327,30 @@ class _AndroidSitesDialogState extends State<_AndroidSitesDialog> {
   }
 }
 
+class _InlineAction extends StatelessWidget {
+  const _InlineAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) => TextButton.icon(
+    onPressed: onPressed,
+    icon: Icon(icon, size: 16),
+    label: Text(label, textAlign: TextAlign.center),
+    style: TextButton.styleFrom(
+      minimumSize: const Size(0, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      foregroundColor: Theme.of(context).colorScheme.primary,
+    ),
+  );
+}
+
 class _Status extends StatelessWidget {
   const _Status(this.text, {this.action, this.onPressed, this.error = false});
 
@@ -355,11 +377,14 @@ class _Status extends StatelessWidget {
           ),
         ),
         if (action case final label?)
-          ShadButton.outline(
+          OutlinedButton(
             key: const Key('focus-enable-accessibility'),
-            height: 36,
             onPressed: onPressed,
-            child: Text(label),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 36),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+            ),
+            child: Text(label, textAlign: TextAlign.center),
           ),
       ],
     ),

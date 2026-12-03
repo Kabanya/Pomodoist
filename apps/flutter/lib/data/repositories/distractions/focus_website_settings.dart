@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:pomodoist/domain/models/distractions/distraction_defaults.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
 
 /// Device-only settings shared across local and signed-in Focus.
@@ -24,14 +25,7 @@ final class FocusWebsiteSettings {
     }
   }
 
-  static const starterDomains = [
-    'youtube.com',
-    'youtu.be',
-    'tiktok.com',
-    'instagram.com',
-    'x.com',
-    'twitter.com',
-  ];
+  static const starterDomains = defaultBlockedDomains;
 
   final SharedPreferences _preferences;
   final String _key;
