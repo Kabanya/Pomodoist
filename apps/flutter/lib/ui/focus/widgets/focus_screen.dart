@@ -16,6 +16,8 @@ import 'package:pomodoist/ui/core/widgets/action_feedback.dart';
 import 'package:pomodoist/ui/core/widgets/resizable_dialog.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_stage.dart';
+import 'package:pomodoist/config/distraction_dependencies.dart';
+import 'package:pomodoist/ui/focus/widgets/focus_android_controls.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_website_controls.dart';
 import 'package:pomodoist/domain/models/focus/focus_view_mode.dart';
 
@@ -34,7 +36,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
   Widget build(BuildContext context) {
     final state = ref.watch(focusViewModelProvider);
     final websiteControls = !widget.embedded && widget.fixedViewMode == null
-        ? const FocusWebsiteControls()
+        ? androidDistractionsAvailable
+              ? const FocusAndroidControls()
+              : const FocusWebsiteControls()
         : null;
     final run = state.run;
     final interval = state.interval;

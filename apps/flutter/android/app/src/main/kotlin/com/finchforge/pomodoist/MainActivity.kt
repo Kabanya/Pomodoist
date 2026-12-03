@@ -13,6 +13,12 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : FlutterActivity() {
     private var androidSpeech: AndroidSpeechChannel? = null
 
+    override fun onResume() {
+        super.onResume()
+        // Opening Pomodoist always releases a native shield created by the service.
+        FocusShieldActivity.finishShield()
+    }
+
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         androidSpeech?.dispose()
         androidSpeech = null
@@ -22,6 +28,7 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         androidSpeech = AndroidSpeechChannel(this, flutterEngine.dartExecutor.binaryMessenger)
+        FocusProtectionChannel.attach(this, flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pomodoist/app_icon")
             .setMethodCallHandler { call, result ->
                 val pomo = ComponentName(packageName, "com.finchforge.pomodoist.PomoLauncher")

@@ -5471,4 +5471,37 @@ class AppLocalizationsRu extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browser подключён';
   }
+
+  @override
+  String get focusBlockDistractingApps => 'Блокировать отвлекающие приложения';
+
+  @override
+  String get focusChooseBlockedApps => 'Выбрать приложения';
+
+  @override
+  String get focusBlockedAppsDescription =>
+      'Выбранные приложения закрываются Pomodoist, пока Focus защищает работу.';
+
+  @override
+  String get focusNoInstalledApps =>
+      'Не найдено приложений, которые можно запустить.';
+
+  @override
+  String get focusAndroidSaveError =>
+      'Не удалось сохранить блокировку приложений. Повторите попытку.';
+
+  @override
+  String get focusAccessibilityRequired =>
+      'Разрешите доступ к специальным возможностям, чтобы Pomodoist мог закрывать заблокированные приложения и сайты.';
+
+  @override
+  String get focusAccessibilityEnable => 'Разрешить доступ';
+
+  @override
+  String get focusAccessibilityReady =>
+      'Блокировка приложений и сайтов работает на этом устройстве.';
+
+  @override
+  String get focusAccessibilityError =>
+      'Не удалось открыть настройки специальных возможностей. Повторите попытку.';
 }

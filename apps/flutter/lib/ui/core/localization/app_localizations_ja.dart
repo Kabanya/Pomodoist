@@ -5270,4 +5270,35 @@ class AppLocalizationsJa extends AppLocalizations {
   String focusWebsiteConnected(String browser) {
     return '$browserに接続済み';
   }
+
+  @override
+  String get focusBlockDistractingApps => 'Block distracting apps';
+
+  @override
+  String get focusChooseBlockedApps => 'Choose apps';
+
+  @override
+  String get focusBlockedAppsDescription =>
+      'Selected apps are covered by Pomodoist while Focus protects work.';
+
+  @override
+  String get focusNoInstalledApps => 'No launchable apps were found.';
+
+  @override
+  String get focusAndroidSaveError => 'Couldn’t save app blocking. Try again.';
+
+  @override
+  String get focusAccessibilityRequired =>
+      'Allow accessibility access so Pomodoist can cover blocked apps and sites.';
+
+  @override
+  String get focusAccessibilityEnable => 'Allow access';
+
+  @override
+  String get focusAccessibilityReady =>
+      'App and site blocking is active on this device.';
+
+  @override
+  String get focusAccessibilityError =>
+      'Couldn’t open accessibility settings. Try again.';
 }

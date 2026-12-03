@@ -6,8 +6,10 @@ import 'package:pomodoist/data/repositories/distractions/live_focus_repository.d
 import 'package:pomodoist/data/services/distractions/focus_bridge.dart';
 import 'package:pomodoist/data/services/platform/distraction_native_gateway.dart';
 import 'package:pomodoist/data/services/platform/external_url_service.dart';
+import 'package:pomodoist/domain/models/distractions/android_protection_settings.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
+import 'package:pomodoist/utils/timer_engine.dart';
 
 class ProtectionCoordinator {
   ProtectionCoordinator({
@@ -19,6 +21,7 @@ class ProtectionCoordinator {
     this.bridgePort,
     required this.taskTitle,
     this.returnToFocus,
+    this.android = false,
   });
   final LiveFocusRepository focus;
   final DistractionNativeGateway native;
@@ -28,6 +31,9 @@ class ProtectionCoordinator {
   final Uint8List? mascotImage;
   final Future<String?> Function(String id) taskTitle;
   final Future<void> Function()? returnToFocus;
+
+  /// Whether app/site rules are enforced by the Android accessibility service.
+  final bool android;
   FocusBridge? bridge;
   DistractionNativeCapabilities? capabilities;
   bool nativeApplied = false, applying = false, disposed = false;
@@ -457,7 +463,18 @@ class ProtectionCoordinator {
         await native.stopDiscovery();
       }
       final snapshot = focus.protection;
-      if (snapshot == null) {
+      final androidSettings = android && preferences != null
+          ? AndroidProtectionSettings.read(preferences!, flavor: flavor)
+          : null;
+      final androidInterval = focus.activeInterval;
+      final androidActive =
+          androidSettings != null &&
+          !focus.detached &&
+          focus.activeRun != null &&
+          androidInterval != null &&
+          androidInterval.type == 'work' &&
+          ['running', 'paused'].contains(androidInterval.status);
+      if (snapshot == null && !androidActive) {
         final interval = focus.activeInterval;
         final guardExpiry = focus.guardExpiry;
         if (!focus.detached &&
@@ -477,27 +494,67 @@ class ProtectionCoordinator {
         }
         nativeApplied = false;
       } else {
-        final profile = focus.selectedProfile!;
+        final profile = focus.selectedProfile;
         final known = {
           for (final a in [...inventory, ...focus.assignments])
             '${a.kind}:${a.id}': a,
         };
         final blocked = <String>{
-          for (final a in known.values)
-            if (a.kind == 'app' && profile.blocks(a.kind, a.id, a.category))
-              a.id,
-          for (final r in profile.overrides)
-            if (r['kind'] == 'app' && r['action'] == 'block') r['id'] as String,
+          if (profile != null)
+            for (final a in known.values)
+              if (a.kind == 'app' && profile.blocks(a.kind, a.id, a.category))
+                a.id,
+          if (profile != null)
+            for (final r in profile.overrides)
+              if (r['kind'] == 'app' && r['action'] == 'block')
+                r['id'] as String,
+          if (androidActive) ...[
+            if (androidSettings.appsEnabled)
+              for (final package in androidSettings.packages)
+                'android:$package',
+          ],
         };
+        // Android blocks sites in the native accessibility service; desktop
+        // browsers receive the same rules through the loopback bridge.
+        final blockedDomains = <String>[
+          if (androidActive)
+            if (androidSettings.sitesEnabled) ...androidSettings.domains,
+        ];
+        final interval = androidInterval;
+        final remaining =
+            snapshot?['remainingSeconds'] as int? ??
+            (interval == null
+                ? 0
+                : calculateRemaining(
+                    now: focus.now(),
+                    startedAt: interval.startedAt,
+                    plannedSeconds: interval.plannedSeconds,
+                    pausedTotalSeconds: interval.pausedTotalSeconds,
+                    pausedAt: interval.pausedAt,
+                  ).inSeconds);
+        final expiresAt = snapshot != null
+            ? DateTime.parse(snapshot['expiresAt'] as String)
+            : interval != null && interval.status == 'paused'
+            ? focus.now().add(const Duration(minutes: 5))
+            : interval == null
+            ? focus.now().add(const Duration(minutes: 5))
+            : calculateExpectedEndAt(
+                startedAt: interval.startedAt,
+                plannedSeconds: interval.plannedSeconds,
+                pausedTotalSeconds: interval.pausedTotalSeconds,
+              );
         await native.setProtection(
           active: true,
           blockedApps: blocked.toList(),
+          blockedDomains: blockedDomains,
           taskTitle: focus.activeRun?.taskId == null
               ? ''
               : await taskTitle(focus.activeRun!.taskId!) ?? '',
-          remainingSeconds: snapshot['remainingSeconds'] as int,
-          countdown: snapshot['status'] == 'running',
-          expiresAt: DateTime.parse(snapshot['expiresAt'] as String),
+          remainingSeconds: remaining,
+          countdown: snapshot != null
+              ? snapshot['status'] == 'running'
+              : interval?.status == 'running',
+          expiresAt: expiresAt,
           mascotImage: mascotImage,
         );
         nativeApplied = capabilities?.supported == true;

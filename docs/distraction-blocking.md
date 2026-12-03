@@ -17,10 +17,11 @@ Repository documentation is English; Flutter styling follows the shared
 | 2.4 macOS | Public NSWorkspace discovery and activating AppKit shields, sandbox server entitlement | Real UI lifecycle and AppKit checks passed; signed distribution, Spaces/full-screen and VoiceOver acceptance pending |
 | 2.5 Windows/Linux | Win32, GNOME, Plasma 6, X11, Sway and Hyprland adapters | CI compilation plus actual compositor/window acceptance; unsupported Wayland fails explicitly |
 | 2.6 Pro categories | Authenticated web search, shared cache, manual precedence and existing AI quota | SQL/Deno tests; real provider/account acceptance separate |
+| 2.7 Android | Accessibility foreground guard, full-screen shield, device-local app and site selection | Real device or emulator acceptance for app blocking, site blocking and release |
 
 A compiled adapter is not proof of window protection. Do not mark Stage 2 fully
 accepted until the signed builds and each advertised desktop environment pass
-the manual matrix below. Mobile blocking, schedules, daily limits, usage-time
+the manual matrix below. iOS blocking, schedules, daily limits, usage-time
 and content statistics are deferred.
 
 ## Runtime ownership
@@ -92,6 +93,44 @@ revision after applying it to its granted sites and loaded tabs. Store each
 browser's applied status separately. Without a connection, the last confirmed
 lease expires locally. The only browser action outside protection reads and
 acknowledgements is returning to the desktop Focus window.
+
+## Android Focus blocking
+
+Android protection is device-local and does not need an account, pairing or a
+server connection. The Focus screen shows `Block distracting apps` and
+`Block distracting sites` switches. `Choose apps` lists launcher applications
+and stores the selected package names; `Website settings` manages the same
+domain list used on desktop, seeded with youtube.com, youtu.be, tiktok.com,
+instagram.com, x.com and twitter.com. Settings persist per build flavor in
+`SharedPreferences` under `focus.android.v1.<flavor>`. Selected packages are
+unioned with app blocks from the active shared profile; websites use the
+device list, because shared profile domain rules are delivered to desktop
+browsers rather than to the accessibility service.
+
+Blocking uses one accessibility service (`FocusAccessibilityService`). The
+service observes window changes, matches the foreground package against the
+selected apps and the address bar against the domain list in supported
+browsers, and starts a full-screen `FocusShieldActivity`. The shield is a real
+activity rather than a window overlay, so its buttons, back gesture and screen
+reader stay usable. It shows the blocked app or host, the remaining time and a
+`Return to Focus` action that brings Pomodoist back to the front. The service
+re-evaluates on every window change, so returning to the blocked app or site
+shows the shield again. A host that triggered a shield stays remembered while
+the shield covers the address bar; this prevents the guard from oscillating.
+Stopping the interval, reaching its end or disabling either switch removes the
+protection and closes any visible shield.
+
+Users must enable `Pomodoist Focus protection` in Android accessibility
+settings; the Focus screen links to that page and reports when it is off.
+Supported browsers are Chromium-based browsers, Firefox, Edge, Opera, Samsung
+Internet, DuckDuckGo, Vivaldi, Ecosia, Privacy Browser and the AOSP WebView
+shell, which expose the current address in accessibility nodes. Protection
+covers normal and private tabs that keep a visible address bar. It does not
+inspect shared WebView content in apps, embedded custom tabs without an
+address bar, PiP, split-screen content that never becomes the active window,
+or system/privileged windows. The user can disable the service in system
+settings, so this is a commitment device rather than a tamper-proof control.
+Android does not use a VPN, DNS filter or device administrator.
 
 ## Local Chrome channel
 
@@ -351,3 +390,28 @@ clients can be exercised against staging after the migration is installed.
   each Linux desktop; multiple devices/displays/workspaces, screen-reader and
   full-screen keyboard behavior; real paid web-search/provider behavior. Source
   and automated tests do not substitute for this distribution matrix.
+
+## Android verification record (2026-12-03)
+
+- Emulator: Android 36 x86_64 (720x1280, API 36, development flavor,
+  `com.finchforge.pomodoist.dev`). Accessibility service enabled and bound.
+- Selected `com.android.settings` as a blocked app and enabled the default
+  website list. Starting Focus covered Settings with the shield
+  (`Settings is blocked during Focus.`), and `Return to Focus` restored the
+  Focus screen.
+- Opening `https://youtube.com` in the AOSP WebView shell produced
+  `m.youtube.com is blocked during Focus.` in the shield; the guard stayed
+  visible while the address bar was covered. `https://example.com` and the
+  Calendar app opened normally during the same interval.
+- Pausing preserved protection, matching the documented exit policy. Stopping
+  the interval released it: Settings and YouTube opened without a shield.
+- Settings and site selection survived app restart and reinstalling the APK.
+- Artifacts: `qa/89-rebased-app-shield.png` (app shield),
+  `qa/90-rebased-site-shield.png` (site shield),
+  `qa/91-rebased-release-settings.png` and `qa/92-rebased-release-site.png`
+  (release), `qa/android-blocking-demo.mp4` (continuous run) and
+  `qa/rebased-sheet.png` (contact sheet). The earlier `qa/63-allowed-site.png`
+  shows an allowed site during the same interval.
+- Still required for release: physical-device checks across vendors and Android
+  versions, OEM accessibility kill behavior, split-screen/PiP and other
+  browsers on a device with Play services.

@@ -9374,6 +9374,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{browser} connected'**
   String focusWebsiteConnected(String browser);
+
+  /// No description provided for @focusBlockDistractingApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Block distracting apps'**
+  String get focusBlockDistractingApps;
+
+  /// No description provided for @focusChooseBlockedApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose apps'**
+  String get focusChooseBlockedApps;
+
+  /// No description provided for @focusBlockedAppsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected apps are covered by Pomodoist while Focus protects work.'**
+  String get focusBlockedAppsDescription;
+
+  /// No description provided for @focusNoInstalledApps.
+  ///
+  /// In en, this message translates to:
+  /// **'No launchable apps were found.'**
+  String get focusNoInstalledApps;
+
+  /// No description provided for @focusAndroidSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save app blocking. Try again.'**
+  String get focusAndroidSaveError;
+
+  /// No description provided for @focusAccessibilityRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow accessibility access so Pomodoist can cover blocked apps and sites.'**
+  String get focusAccessibilityRequired;
+
+  /// No description provided for @focusAccessibilityEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get focusAccessibilityEnable;
+
+  /// No description provided for @focusAccessibilityReady.
+  ///
+  /// In en, this message translates to:
+  /// **'App and site blocking is active on this device.'**
+  String get focusAccessibilityReady;
+
+  /// No description provided for @focusAccessibilityError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open accessibility settings. Try again.'**
+  String get focusAccessibilityError;
 }
 
 class _AppLocalizationsDelegate

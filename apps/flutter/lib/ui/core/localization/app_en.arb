@@ -2774,5 +2774,14 @@
         "type": "String"
       }
     }
-  }
+  },
+  "focusBlockDistractingApps": "Block distracting apps",
+  "focusChooseBlockedApps": "Choose apps",
+  "focusBlockedAppsDescription": "Selected apps are covered by Pomodoist while Focus protects work.",
+  "focusNoInstalledApps": "No launchable apps were found.",
+  "focusAndroidSaveError": "Couldn’t save app blocking. Try again.",
+  "focusAccessibilityRequired": "Allow accessibility access so Pomodoist can cover blocked apps and sites.",
+  "focusAccessibilityEnable": "Allow access",
+  "focusAccessibilityReady": "App and site blocking is active on this device.",
+  "focusAccessibilityError": "Couldn’t open accessibility settings. Try again."
 }

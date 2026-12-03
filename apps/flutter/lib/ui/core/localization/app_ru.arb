@@ -1736,5 +1736,14 @@
   "focusWebsiteSetupError": "Не удалось открыть настройку браузера. Повторите попытку.",
   "focusWebsiteSafariSettings": "Открыть настройки Safari",
   "focusWebsiteApplied": "Блокировка в {browser}",
-  "focusWebsiteConnected": "{browser} подключён"
+  "focusWebsiteConnected": "{browser} подключён",
+  "focusBlockDistractingApps": "Блокировать отвлекающие приложения",
+  "focusChooseBlockedApps": "Выбрать приложения",
+  "focusBlockedAppsDescription": "Выбранные приложения закрываются Pomodoist, пока Focus защищает работу.",
+  "focusNoInstalledApps": "Не найдено приложений, которые можно запустить.",
+  "focusAndroidSaveError": "Не удалось сохранить блокировку приложений. Повторите попытку.",
+  "focusAccessibilityRequired": "Разрешите доступ к специальным возможностям, чтобы Pomodoist мог закрывать заблокированные приложения и сайты.",
+  "focusAccessibilityEnable": "Разрешить доступ",
+  "focusAccessibilityReady": "Блокировка приложений и сайтов работает на этом устройстве.",
+  "focusAccessibilityError": "Не удалось открыть настройки специальных возможностей. Повторите попытку."
 }

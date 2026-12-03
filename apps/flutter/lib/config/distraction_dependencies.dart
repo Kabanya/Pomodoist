@@ -31,6 +31,14 @@ bool get desktopDistractionsAvailable =>
       TargetPlatform.linux,
     ].contains(defaultTargetPlatform);
 
+/// Platforms with a native Focus protection backend.
+bool get nativeDistractionsAvailable =>
+    desktopDistractionsAvailable ||
+    (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+bool get androidDistractionsAvailable =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
 final _focusWebsiteSettingsProvider = Provider<FocusWebsiteSettings?>((ref) {
   if (!desktopDistractionsAvailable) return null;
   final preferences = ref.watch(sharedPreferencesProvider).value;
@@ -118,7 +126,7 @@ final _protectionLifetimeProvider = Provider((ref) => _ProtectionLifetime());
 final protectionCoordinatorProvider = FutureProvider<ProtectionCoordinator?>((
   ref,
 ) async {
-  if (!desktopDistractionsAvailable) return null;
+  if (!nativeDistractionsAvailable) return null;
   final focus = ref.watch(liveFocusRepositoryProvider);
   final prefs = ref.watch(sharedPreferencesProvider).value;
   if (prefs == null) return null;
@@ -146,6 +154,7 @@ final protectionCoordinatorProvider = FutureProvider<ProtectionCoordinator?>((
     taskTitle: (id) async => (await (db.select(
       db.tasks,
     )..where((t) => t.id.equals(id))).getSingleOrNull())?.content,
+    android: androidDistractionsAvailable,
     returnToFocus: () async {
       ref.read(nativeLinkCoordinatorProvider)?.returnToFocus();
       await native.showFocusWindow();
