@@ -23,6 +23,7 @@ jobs:
         working-directory: apps/flutter
         env:
           FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
+          FLUTTER_XCODE_ENABLE_DEBUG_DYLIB: 'NO'
         run: |
           set -euo pipefail
           uname -m
