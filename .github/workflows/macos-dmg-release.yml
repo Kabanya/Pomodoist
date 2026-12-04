@@ -29,7 +29,7 @@ jobs:
           xcodebuild -version
           git rev-parse HEAD
           flutter pub get
-          flutter build macos --debug --no-pub --flavor development --target lib/main_development.dart --build-name=1.2.1
+          flutter build macos --debug --no-pub --flavor development --target lib/main_development.dart --build-name=1.2.1 --build-number=138
       - name: Verify and package the ad hoc build
         working-directory: apps/flutter
         run: |
