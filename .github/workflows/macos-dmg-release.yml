@@ -38,9 +38,9 @@ jobs:
           test -d "$app/Contents/PlugIns/PomodoistBrowserFocusExtension.appex"
           find "$app" -name '__preview.dylib' -exec ls -l {} \; -exec file {} \;
           while IFS= read -r -d '' binary; do
-            if file -Lb "$binary" | grep -q 'Mach-O'; then
-              codesign --force --sign - "$binary"
-            fi
+            case "$(file -Lb "$binary")" in
+              *Mach-O*) codesign --force --sign - "$binary" ;;
+            esac
           done < <(find -L "$app" -type f -print0)
           while IFS= read -r -d '' framework; do
             codesign --force --sign - "$framework"
