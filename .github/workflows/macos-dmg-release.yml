@@ -36,11 +36,12 @@ jobs:
           set -euo pipefail
           app=build/macos/Build/Products/Debug-Development/Pomodoist-Dev.app
           test -d "$app/Contents/PlugIns/PomodoistBrowserFocusExtension.appex"
+          find "$app" -name '__preview.dylib' -exec ls -l {} \; -exec file {} \;
           while IFS= read -r -d '' binary; do
-            if file -b "$binary" | grep -q 'Mach-O'; then
+            if file -Lb "$binary" | grep -q 'Mach-O'; then
               codesign --force --sign - "$binary"
             fi
-          done < <(find "$app" -type f -print0)
+          done < <(find -L "$app" -type f -print0)
           while IFS= read -r -d '' framework; do
             codesign --force --sign - "$framework"
           done < <(find "$app" -depth -type d -name '*.framework' -print0)
