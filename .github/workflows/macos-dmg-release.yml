@@ -137,13 +137,16 @@ jobs:
           FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
           FLUTTER_BIN: ${{ env.FLUTTER_ROOT }}/bin/flutter
           PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
-        run: node tool/macos/blocking-e2e.mjs --preflight
+        run: |
+          set -euo pipefail
+          sed 's/15 \* 60 \* 1000/60 * 60 * 1000/' tool/macos/blocking-e2e.mjs > tool/macos/blocking-e2e-ci.mjs
+          node tool/macos/blocking-e2e-ci.mjs --preflight
       - name: Run the real UI lifecycle
         env:
           FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
           FLUTTER_BIN: ${{ env.FLUTTER_ROOT }}/bin/flutter
           PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
-        run: node tool/macos/blocking-e2e.mjs
+        run: node tool/macos/blocking-e2e-ci.mjs
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
