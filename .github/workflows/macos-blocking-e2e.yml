@@ -1,0 +1,47 @@
+name: macOS blocking E2E on a full Xcode runner
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blocking-e2e:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 8a7c88f3f857d1c35dc83175bc88e94c67183602
+          lfs: true
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: .fvmrc
+      - name: Install Node and Playwright Chromium
+        run: |
+          set -euo pipefail
+          node --version
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install chromium
+      - name: Resolve Flutter dependencies
+        working-directory: apps/flutter
+        run: flutter pub get
+      - name: Preflight the real UI runner
+        env:
+          FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
+        run: node tool/macos/blocking-e2e.mjs --preflight
+      - name: Run the real UI lifecycle
+        env:
+          FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
+        run: node tool/macos/blocking-e2e.mjs
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: blocking-e2e-artifacts
+          path: build/blocking-e2e/**
+          retention-days: 3
+          if-no-files-found: warn
