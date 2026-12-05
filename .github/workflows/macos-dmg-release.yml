@@ -135,11 +135,13 @@ jobs:
       - name: Preflight the real UI runner
         env:
           FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
+          FLUTTER_BIN: ${{ env.FLUTTER_ROOT }}/bin/flutter
           PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
         run: node tool/macos/blocking-e2e.mjs --preflight
       - name: Run the real UI lifecycle
         env:
           FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
+          FLUTTER_BIN: ${{ env.FLUTTER_ROOT }}/bin/flutter
           PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
         run: node tool/macos/blocking-e2e.mjs
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
