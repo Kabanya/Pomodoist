@@ -13,12 +13,20 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: 2c5c81c468229c65fd29b78f1708a51a5c95f5a6
+          ref: 8a7c88f3f857d1c35dc83175bc88e94c67183602
           lfs: true
           persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
         with:
           flutter-version-file: .fvmrc
+      - name: Verify the Flutter-normalized version fix
+        working-directory: apps/chrome-extension
+        run: |
+          set -euo pipefail
+          python3 test/test_package_focus.py -v
+          python3 package_focus.py --browser all --flavor development \
+            --app-version 1.2.1.3+138 --output-dir "$RUNNER_TEMP/browser-focus"
+          unzip -p "$RUNNER_TEMP/browser-focus/pomodoist-focus-chrome.zip" manifest.json | grep '"version": "1.2.1.138"'
       - name: Build local development app from the selected commit
         working-directory: apps/flutter
         env:
@@ -30,64 +38,55 @@ jobs:
           xcodebuild -version
           git rev-parse HEAD
           flutter pub get
-          flutter build macos --debug --no-pub --flavor development --target lib/main_development.dart --build-name=1.2.1 --build-number=138
+          flutter build macos --debug --no-pub --flavor development --target lib/main_development.dart --build-name=1.2.1-rc.3 --build-number=138
       - name: Sign and package the ad hoc build
         working-directory: apps/flutter
         run: |
           set -euo pipefail
           app=build/macos/Build/Products/Debug-Development/Pomodoist-Dev.app
+          main="$app/Contents/MacOS/Pomodoist-Dev"
           test -d "$app/Contents/PlugIns/PomodoistBrowserFocusExtension.appex"
-          echo '--- product layout ---'
-          find "$app/Contents/PlugIns" -maxdepth 4 -print | sort
+          test -f "$main"
+
           echo '--- debug dylibs ---'
           find "$app" -name '__preview.dylib' -exec ls -l {} \; -exec file {} \; || true
 
           echo '--- unsigned snapshot ---'
           ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Pomodoist-Dev-unsigned.zip"
 
-          echo '--- strategy A: sign leaf code, bundles, then app ---'
+          echo '--- sign leaf code except the app main executable ---'
           while IFS= read -r -d '' binary; do
+            [[ "$binary" == "$main" ]] && continue
             case "$(file -Lb "$binary")" in
               *Mach-O*) codesign --force --sign - "$binary" ;;
             esac
           done < <(find -L "$app" -type f -print0)
+
+          echo '--- sign frameworks deepest first ---'
           while IFS= read -r -d '' framework; do
             codesign --force --sign - "$framework"
           done < <(find "$app" -depth -type d -name '*.framework' -print0)
-          for extension in "$app/Contents/PlugIns/"*.appex; do
+
+          echo '--- sign app extensions ---'
+          while IFS= read -r -d '' extension; do
             case "$extension" in
               */PomodoistBrowserFocusExtension.appex) entitlements=macos/PomodoistBrowserFocus/PomodoistBrowserFocus.entitlements ;;
               *) entitlements=macos/PomodoistFocusWidget/LocalDebug.entitlements ;;
             esac
             codesign --force --sign - --entitlements "$entitlements" "$extension"
-            echo "--- $extension signature ---"
-            codesign -dvvv "$extension" 2>&1 | sed -n '1,12p'
-          done
+            codesign -dvvv "$extension" 2>&1 | sed -n '1,6p'
+          done < <(find "$app" -depth -type d -name '*.appex' -print0)
+
+          echo '--- sign the app main executable and bundle ---'
+          codesign --force --sign - "$main"
           codesign --force --sign - --entitlements macos/Runner/LocalDebug.entitlements "$app"
+          codesign --verify --deep --strict --verbose=4 "$app"
+          codesign -dvvv "$app" 2>&1 | sed -n '1,12p'
 
-          verify_ok=1
-          codesign --verify --deep --strict --verbose=4 "$app" || verify_ok=0
-
-          if [[ "$verify_ok" -eq 0 ]]; then
-            echo '--- strategy A failed; trying deep signing ---'
-            codesign --force --deep --sign - --entitlements macos/Runner/LocalDebug.entitlements "$app"
-            verify_ok=0
-            codesign --verify --deep --strict --verbose=4 "$app" && verify_ok=1 || true
-          fi
-
-          echo '--- final component signatures ---'
-          codesign -dvvv "$app" 2>&1 | sed -n '1,12p' || true
-          for extension in "$app/Contents/PlugIns/"*.appex; do
-            echo "== $extension"
-            codesign -dvvv "$extension" 2>&1 | sed -n '1,12p' || true
-            codesign --verify --strict --verbose=4 "$extension" || true
-          done
-
-          lipo -verify_arch x86_64 "$app/Contents/MacOS/Pomodoist-Dev"
+          lipo -info "$main" | grep -q x86_64
           ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Pomodoist-Dev-x86_64.zip"
           git rev-parse HEAD > "$RUNNER_TEMP/source-sha.txt"
           (cd "$RUNNER_TEMP" && shasum -a 256 Pomodoist-Dev-x86_64.zip > Pomodoist-Dev-x86_64.zip.sha256)
-          test "$verify_ok" -eq 1
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         if: always()
         with:
@@ -96,6 +95,7 @@ jobs:
             ${{ runner.temp }}/Pomodoist-Dev-x86_64.zip
             ${{ runner.temp }}/Pomodoist-Dev-x86_64.zip.sha256
             ${{ runner.temp }}/Pomodoist-Dev-unsigned.zip
+            ${{ runner.temp }}/browser-focus/*.zip
             ${{ runner.temp }}/source-sha.txt
           retention-days: 3
           if-no-files-found: warn
