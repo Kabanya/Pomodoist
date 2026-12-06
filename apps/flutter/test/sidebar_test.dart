@@ -15,6 +15,7 @@ import 'dart:convert';
 import 'package:app_voice/app_voice.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -26,11 +27,13 @@ import 'package:pomodoist/config/voice_dependencies.dart';
 import 'package:pomodoist/ui/core/widgets/app_startup_gate.dart';
 import 'package:pomodoist/ui/core/view_models/app_theme_mode_view_model.dart';
 import 'package:pomodoist/config/keyboard_shortcuts.dart';
+import 'package:pomodoist/config/pomo_dependencies.dart' show pomoOverrides;
 import 'package:pomodoist/ui/core/platform/macos_app_menu.dart';
 import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/routing/router.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/core/widgets/resizable_dialog.dart';
+import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
 import 'package:pomodoist/data/services/local/database/app_database.dart';
 import 'package:pomodoist/utils/clock.dart';
 import 'package:pomodoist/config/billing_dependencies.dart';
@@ -533,6 +536,88 @@ void main() {
     expect(find.byKey(_wideSidebarEdgeHandleKey), findsNothing);
     await _disposeApp(tester);
   });
+
+  testWidgets(
+    'narrow sidebar labels and counts keep their space when hints toggle',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({
+        onboardingCompletedPreferenceKey: true,
+        appLanguagePreferenceKey: 'ru',
+        launchOfferStartedAtPreferenceKey: '2026-01-01T10:00:00.000Z',
+      });
+      await _pumpApp(
+        tester,
+        size: const Size(1200, 800),
+        withShortcutHints: true,
+      );
+      await _dragWideSidebarHandle(
+        tester,
+        _wideSidebarResizeHandleKey,
+        const Offset(-60, 0),
+      );
+
+      final row = find.byKey(const ValueKey('sidebar-destination-/upcoming'));
+      final title = find.descendant(
+        of: row,
+        matching: find.text('Предстоящее'),
+      );
+      final count = find.descendant(of: row, matching: find.text('3'));
+      final titleRect = tester.getRect(title);
+      final countRect = tester.getRect(count);
+      final focusTitle = find.descendant(
+        of: find.byKey(const ValueKey('sidebar-destination-/focus')),
+        matching: find.text('Фокус'),
+      );
+      final habitsTitle = find.descendant(
+        of: find.byKey(const ValueKey('sidebar-destination-/habits')),
+        matching: find.text('Привычки'),
+      );
+      expect(
+        tester.getTopLeft(focusTitle).dx,
+        tester.getTopLeft(habitsTitle).dx,
+      );
+      expect(
+        tester.renderObject<RenderParagraph>(title).didExceedMaxLines,
+        false,
+      );
+      expect(countRect.left - titleRect.right, lessThanOrEqualTo(8));
+
+      final upcomingHint = find.byWidgetPredicate(
+        (widget) => widget is ShortcutKeycap && widget.keys == '⌘4',
+      );
+      final focusHint = find.byWidgetPredicate(
+        (widget) => widget is ShortcutKeycap && widget.keys == '⌘5 / ⌘F',
+      );
+      expect(upcomingHint, findsNothing);
+      expect(focusHint, findsNothing);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
+      expect(upcomingHint, findsOneWidget);
+      expect(focusHint, findsOneWidget);
+      expect(tester.getRect(upcomingHint).overlaps(countRect), false);
+      expect(titleRect.contains(tester.getCenter(upcomingHint)), true);
+      expect(tester.getRect(title), titleRect);
+      expect(tester.getRect(count), countRect);
+
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.metaLeft);
+      await tester.pump();
+      expect(upcomingHint, findsNothing);
+      expect(tester.getRect(title), titleRect);
+      expect(tester.getRect(count), countRect);
+
+      await tester.tap(find.byKey(_shellMenuButtonKey));
+      await tester.pumpAndSettle();
+      expect(row, findsNothing);
+      await tester.tap(find.byKey(_shellMenuButtonKey));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(title), titleRect);
+      expect(tester.getRect(count), countRect);
+      await _disposeApp(tester);
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.macOS),
+  );
 
   testWidgets('wide sidebar collapses when resized below threshold', (
     tester,
@@ -1556,7 +1641,9 @@ void _expectNoBadge(WidgetTester tester, Finder row) {
 }
 
 class _TestApp extends ConsumerWidget {
-  const _TestApp();
+  const _TestApp({required this.withShortcutHints});
+
+  final bool withShortcutHints;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1564,7 +1651,10 @@ class _TestApp extends ConsumerWidget {
     final language = ref.watch(appLanguageProvider);
     final themeMode = ref.watch(appThemeModeProvider);
     return MaterialApp.router(
-      builder: testAppBuilder,
+      builder: (context, child) => testAppBuilder(
+        context,
+        withShortcutHints ? ShortcutHintsHost(child: child!) : child,
+      ),
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
@@ -1632,6 +1722,7 @@ Future<_SidebarHarness> _pumpApp(
   FocusRunItem? activeRun,
   FocusIntervalItem? activeInterval,
   bool hasAccountPro = false,
+  bool withShortcutHints = false,
   VoiceRecognitionController? voiceController,
   String workProjectName = 'Work',
   String? workProjectScopeId,
@@ -1711,6 +1802,7 @@ Future<_SidebarHarness> _pumpApp(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        ...pomoOverrides,
         appIconRepositoryProvider.overrideWithValue(_TestAppIconRepository()),
         focusPresetsProvider.overrideWith((ref) => Stream.value([])),
         appStartupProvider.overrideWith((ref) => Future<void>.value()),
@@ -1789,7 +1881,7 @@ Future<_SidebarHarness> _pumpApp(
           (ref) => Stream<FocusIntervalItem?>.value(activeInterval),
         ),
       ],
-      child: const _TestApp(),
+      child: _TestApp(withShortcutHints: withShortcutHints),
     ),
   );
   await _pumpFrames(tester);

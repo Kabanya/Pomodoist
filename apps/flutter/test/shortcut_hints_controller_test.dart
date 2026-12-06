@@ -3,13 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoist/ui/core/view_models/shortcut_hints_controller.dart';
 
 void main() {
-  test('one-second threshold, repeat, modifiers, release and rearm', () {
+  test('300 ms threshold, repeat, modifiers, release and rearm', () {
     fakeAsync((time) {
       final hints = ShortcutHintsController();
       hints.key(primary: true, primaryDown: true);
-      time.elapse(const Duration(milliseconds: 700));
+      time.elapse(const Duration(milliseconds: 180));
       hints.key(primary: true, primaryDown: true, repeat: true);
-      time.elapse(const Duration(milliseconds: 299));
+      time.elapse(const Duration(milliseconds: 119));
       expect(hints.visible, isFalse);
       time.elapse(const Duration(milliseconds: 1));
       expect(hints.visible, isTrue);
@@ -28,7 +28,7 @@ void main() {
     fakeAsync((time) {
       final hints = ShortcutHintsController();
       hints.key(primary: true, primaryDown: true);
-      time.elapse(const Duration(milliseconds: 500));
+      time.elapse(const Duration(milliseconds: 150));
       hints.key(primary: true, ordinaryDown: true);
       hints.key(primary: true, primaryDown: true, repeat: true);
       time.elapse(const Duration(seconds: 2));
@@ -86,7 +86,7 @@ void main() {
         final hints = ShortcutHintsController();
         hints.setContext('shell', enabled: true);
         hints.key(primary: true, primaryDown: true);
-        time.elapse(const Duration(milliseconds: 600));
+        time.elapse(const Duration(milliseconds: 150));
         hints.setContext('editor', enabled: true);
         time.elapse(const Duration(seconds: 1));
         expect(hints.visible, isFalse);

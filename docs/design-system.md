@@ -2615,10 +2615,12 @@ cover the final action or the session menu. Keyboard quick-add remains available
 ## Held-modifier shortcut hints
 
 Desktop native and desktop web views reveal informational shortcut hints after
-one second of holding Command (macOS) or Control (Windows/Linux) alone. Each
-window owns its observer and timer. Shortcut execution remains immediate and
-unchanged. An ordinary key cancels the hold until the modifier is released;
-autorepeat never rearms it. Additional modifiers retain already visible hints.
+300 ms of holding Command (Super or Windows key), Alt (Option), or Ctrl alone.
+Either side of the keyboard can start the hold. Each window owns its observer
+and timer. Shortcut execution remains immediate. An ordinary key cancels the
+hold until the initiating modifier is released. Autorepeat never rearms a hold.
+Additional modifiers retain already visible hints. Synthesized key presses from
+platform state reconciliation do not participate in the hold.
 Release, window blur, context changes, recording a shortcut, and disposal reset
 hints immediately. Touch interfaces retain their existing layout.
 
@@ -2627,13 +2629,15 @@ Use `ShortcutHintsHost` inside the zoomed application root, and
 replace shell hints; modal scopes own their context for their mounted lifetime.
 Unregistered dialogs and open context menus suppress shell hints. Recorders
 explicitly disable hints. Register only commands handled in that context, and
-omit unavailable actions. Plain Enter/Escape/navigation hints explain that the
-primary modifier must first be released. Do not duplicate system text editing.
+omit unavailable actions. Plain Enter/Escape/navigation hints name the held
+modifier to release first. Do not duplicate system text editing.
 Shell badges use `shellKeyboardViewModelProvider`, existing command
 names and binding formatting, including remaps and required modifiers. Blocking,
 Habits and projects receive no invented navigation shortcuts.
 
-Keep navigation labels and task counters stable while badges toggle. Search has
+Keep navigation labels and task counters stable while badges toggle. Sidebar
+destination labels use the available width up to any count. Overlay destination
+badges on their labels inside each row, keeping counts visible. Search has
 no permanently visible shortcut label. Focus badges show both configured Focus
 bindings, including the alternate (Command/Control F by default).
 Command/Control E toggles Pomo's persisted enabled preference through its existing

@@ -4,6 +4,86 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
 
 void main() {
+  testWidgets(
+    'Ctrl, Alt and Super reveal after 300 ms with synthesized keys held',
+    (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          builder: (_, child) => ShortcutHintsHost(child: child!),
+          home: const ShortcutHintsScope(
+            fallback: true,
+            hints: [ShortcutHint('Add task', 'Ctrl+N', release: false)],
+            child: Focus(autofocus: true, child: ShortcutHintsBar()),
+          ),
+        ),
+      );
+      await tester.pump();
+      bool visible() =>
+          tester.widget<Visibility>(find.byType(Visibility)).visible;
+
+      final keyboard = HardwareKeyboard.instance;
+      final reconciledKeys = {
+        PhysicalKeyboardKey.numLock: LogicalKeyboardKey.numLock,
+        PhysicalKeyboardKey.altRight: LogicalKeyboardKey.altRight,
+      };
+      for (final MapEntry(key: physical, value: logical)
+          in reconciledKeys.entries) {
+        keyboard.handleKeyEvent(
+          KeyDownEvent(
+            physicalKey: physical,
+            logicalKey: logical,
+            timeStamp: Duration.zero,
+            synthesized: true,
+          ),
+        );
+      }
+      try {
+        for (final (physical, logical) in const [
+          (PhysicalKeyboardKey.controlLeft, LogicalKeyboardKey.controlLeft),
+          (PhysicalKeyboardKey.altLeft, LogicalKeyboardKey.altLeft),
+          (PhysicalKeyboardKey.metaLeft, LogicalKeyboardKey.superKey),
+        ]) {
+          keyboard.handleKeyEvent(
+            KeyDownEvent(
+              physicalKey: physical,
+              logicalKey: logical,
+              timeStamp: Duration.zero,
+            ),
+          );
+          try {
+            await tester.pump(const Duration(milliseconds: 299));
+            expect(visible(), isFalse, reason: logical.debugName);
+            await tester.pump(const Duration(milliseconds: 1));
+            expect(visible(), isTrue, reason: logical.debugName);
+          } finally {
+            keyboard.handleKeyEvent(
+              KeyUpEvent(
+                physicalKey: physical,
+                logicalKey: logical,
+                timeStamp: Duration.zero,
+              ),
+            );
+          }
+          await tester.pump();
+          expect(visible(), isFalse, reason: logical.debugName);
+        }
+      } finally {
+        for (final MapEntry(key: physical, value: logical)
+            in reconciledKeys.entries) {
+          keyboard.handleKeyEvent(
+            KeyUpEvent(
+              physicalKey: physical,
+              logicalKey: logical,
+              timeStamp: Duration.zero,
+              synthesized: true,
+            ),
+          );
+        }
+      }
+    },
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+  );
+
   for (final useShortcut in [false, true]) {
     testWidgets(
       'tab change resets and rearms Command hints: shortcut=$useShortcut',
