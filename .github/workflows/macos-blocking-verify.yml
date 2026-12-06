@@ -1,0 +1,159 @@
+name: macOS blocking verify build
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_build:
+        description: Build and ad-hoc sign the macOS app
+        type: boolean
+        default: true
+      run_e2e:
+        description: Run the real macOS blocking UI lifecycle
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-blocking-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: ${{ inputs.run_build }}
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: .fvmrc
+      - name: Verify the Flutter-normalized version fix
+        working-directory: apps/chrome-extension
+        run: |
+          set -euo pipefail
+          python3 test/test_package_focus.py -v
+          python3 package_focus.py --browser all --flavor development \
+            --app-version 1.2.1.3+138 --output-dir "$RUNNER_TEMP/browser-focus"
+          unzip -p "$RUNNER_TEMP/browser-focus/pomodoist-focus-chrome.zip" manifest.json | grep '"version": "1.2.1.138"'
+      - name: Build local development app from the selected commit
+        working-directory: apps/flutter
+        env:
+          FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
+          FLUTTER_XCODE_ENABLE_DEBUG_DYLIB: 'NO'
+        run: |
+          set -euo pipefail
+          uname -m
+          xcodebuild -version
+          git rev-parse HEAD
+          flutter pub get
+          flutter build macos --debug --no-pub --flavor development --target lib/main_development.dart --build-name=1.2.1-rc.3 --build-number=138
+      - name: Sign and package the ad hoc build
+        working-directory: apps/flutter
+        run: |
+          set -euo pipefail
+          app=build/macos/Build/Products/Debug-Development/Pomodoist-Dev.app
+          main="$app/Contents/MacOS/Pomodoist-Dev"
+          test -d "$app/Contents/PlugIns/PomodoistBrowserFocusExtension.appex"
+          test -f "$main"
+
+          echo '--- unsigned snapshot ---'
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Pomodoist-Dev-unsigned.zip"
+
+          echo '--- sign leaf code except the app main executable ---'
+          while IFS= read -r -d '' binary; do
+            [[ "$binary" == "$main" ]] && continue
+            case "$(file -Lb "$binary")" in
+              *Mach-O*) codesign --force --sign - "$binary" ;;
+            esac
+          done < <(find -L "$app" -type f -print0)
+
+          echo '--- sign frameworks deepest first ---'
+          while IFS= read -r -d '' framework; do
+            codesign --force --sign - "$framework"
+          done < <(find "$app" -depth -type d -name '*.framework' -print0)
+
+          echo '--- sign app extensions ---'
+          while IFS= read -r -d '' extension; do
+            case "$extension" in
+              */PomodoistBrowserFocusExtension.appex) entitlements=macos/PomodoistBrowserFocus/PomodoistBrowserFocus.entitlements ;;
+              *) entitlements=macos/PomodoistFocusWidget/LocalDebug.entitlements ;;
+            esac
+            codesign --force --sign - --entitlements "$entitlements" "$extension"
+            codesign -dvvv "$extension" 2>&1 | sed -n '1,6p'
+          done < <(find "$app" -depth -type d -name '*.appex' -print0)
+
+          echo '--- sign the app main executable and bundle ---'
+          codesign --force --sign - "$main"
+          codesign --force --sign - --entitlements macos/Runner/LocalDebug.entitlements "$app"
+          codesign --verify --deep --strict --verbose=4 "$app"
+          codesign -dvvv "$app" 2>&1 | sed -n '1,12p'
+
+          lipo -info "$main" | grep -q x86_64
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$RUNNER_TEMP/Pomodoist-Dev-x86_64.zip"
+          git rev-parse HEAD > "$RUNNER_TEMP/source-sha.txt"
+          (cd "$RUNNER_TEMP" && shasum -a 256 Pomodoist-Dev-x86_64.zip > Pomodoist-Dev-x86_64.zip.sha256)
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: pomodoist-dev-x86_64
+          path: |
+            ${{ runner.temp }}/Pomodoist-Dev-x86_64.zip
+            ${{ runner.temp }}/Pomodoist-Dev-x86_64.zip.sha256
+            ${{ runner.temp }}/Pomodoist-Dev-unsigned.zip
+            ${{ runner.temp }}/browser-focus/*.zip
+            ${{ runner.temp }}/source-sha.txt
+          retention-days: 7
+          if-no-files-found: warn
+
+  blocking-e2e:
+    if: ${{ inputs.run_e2e }}
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          lfs: true
+          persist-credentials: false
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version-file: .fvmrc
+      - name: Install Node and Playwright Chromium
+        run: |
+          set -euo pipefail
+          node --version
+          npm install --no-save --no-package-lock playwright@1.55.0
+          npx playwright install chromium
+      - name: Resolve Flutter dependencies
+        working-directory: apps/flutter
+        run: flutter pub get
+      - name: Preflight the real UI runner
+        env:
+          FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
+          FLUTTER_BIN: ${{ env.FLUTTER_ROOT }}/bin/flutter
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
+        run: |
+          set -euo pipefail
+          sed -e 's/15 \* 60 \* 1000/60 * 60 * 1000/' \
+            -e "s/\['--force', '--sign', '-', '--entitlements', entitlements, testApp\]/['--force', '--deep', '--sign', '-', '--entitlements', entitlements, testApp]/" \
+            tool/macos/blocking-e2e.mjs > tool/macos/blocking-e2e-ci.mjs
+          grep -n "deep" tool/macos/blocking-e2e-ci.mjs
+          node tool/macos/blocking-e2e-ci.mjs --preflight
+      - name: Run the real UI lifecycle
+        env:
+          FLUTTER_XCODE_CODE_SIGNING_ALLOWED: 'NO'
+          FLUTTER_XCODE_ENABLE_DEBUG_DYLIB: 'NO'
+          FLUTTER_BIN: ${{ env.FLUTTER_ROOT }}/bin/flutter
+          PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
+        run: node tool/macos/blocking-e2e-ci.mjs
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        if: always()
+        with:
+          name: blocking-e2e-artifacts
+          path: build/blocking-e2e/**
+          retention-days: 7
+          if-no-files-found: warn
