@@ -295,7 +295,11 @@ class ProtectionCoordinator {
       };
     }
     if (_commands.containsKey(requestId)) return _commands[requestId]!;
-    if (![
+    // A browser may start the first run without having observed a session
+    // revision. There is no active state to conflict with until a run exists.
+    final freshStart = value['action'] == 'start' && focus.activeRun == null;
+    if (!freshStart &&
+        ![
           'read',
           'registerDevice',
           'profileUpsert',

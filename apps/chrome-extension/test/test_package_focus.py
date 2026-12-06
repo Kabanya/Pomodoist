@@ -15,6 +15,9 @@ from zipfile import ZipFile
 
 SOURCE = Path(__file__).resolve().parents[1]
 ROOT = SOURCE.parents[1]
+sys.path.insert(0, str(SOURCE))
+
+import package_focus  # noqa: E402
 MACOS = ROOT / "apps/flutter/macos"
 WEB_HOSTS = ["http://*/*", "https://*/*"]
 
@@ -54,6 +57,10 @@ class PackageFocusTests(unittest.TestCase):
         self.assertEqual(guard["run_at"], "document_start")
         self.assertTrue(guard["all_frames"])
         self.assertIn("blocked.html", manifest["web_accessible_resources"][0]["resources"])
+
+    def test_app_version_accepts_flutter_normalized_prerelease(self):
+        self.assertEqual(package_focus.app_version("1.2.1-rc.3+138"), "1.2.1.138")
+        self.assertEqual(package_focus.app_version("1.2.1.3+138"), "1.2.1.138")
 
     def test_store_archives_contain_only_focus_resources(self):
         locale_files = sorted((SOURCE / "_locales").glob("*/messages.json"))
@@ -152,7 +159,8 @@ class PackageFocusTests(unittest.TestCase):
             "TARGET_BUILD_DIR": str(self.output),
             "UNLOCALIZED_RESOURCES_FOLDER_PATH": resources,
             "POMODOIST_BROWSER_FOCUS_FLAVOR": "staging",
-            "MARKETING_VERSION": "2.3.4-rc.1",
+            # Flutter turns "2.3.4-rc.1" into "2.3.4.1" before Xcode runs this phase.
+            "MARKETING_VERSION": "2.3.4.1",
             "CURRENT_PROJECT_VERSION": "42",
         })
         packaged = self.output / resources

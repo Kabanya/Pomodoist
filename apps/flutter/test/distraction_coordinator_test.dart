@@ -441,6 +441,21 @@ void main() {
           'strictMode': strict,
           'allowPause': true,
         };
+        // A browser that has not seen a session yet sends revision zero.
+        final freshStart = await command(
+          'start',
+          'fresh-after-stop',
+          revision: 0,
+          payload: {
+            'preset': preset(false),
+            'strictExitSeconds': 0,
+            'profileId': 'work',
+          },
+        );
+        expect(freshStart['session'], isNotNull);
+        await command('requestStop', 'fresh-stop', payload: {'confirmed': true});
+        await Future<void>.delayed(Duration.zero);
+        expect(focus.activeRun, isNull);
         await command(
           'start',
           'ordinary',

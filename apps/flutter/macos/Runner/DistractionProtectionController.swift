@@ -14,7 +14,11 @@ final class DistractionShieldPanel: NSPanel {
   override var canBecomeMain: Bool { false }
   override func performClose(_ sender: Any?) {}
   override func cancelOperation(_ sender: Any?) {}
-  override func keyDown(with event: NSEvent) {}
+  override func keyDown(with event: NSEvent) {
+    // Let NSWindow handle Return so the default "Return to task" button fires.
+    // Every other key stays swallowed so covered apps never receive it.
+    if event.keyCode == 36 || event.keyCode == 76 { super.keyDown(with: event) }
+  }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     if event.keyCode == 53 ||

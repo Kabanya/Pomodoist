@@ -25,7 +25,10 @@ def app_version(version=None):
         pubspec = (FLUTTER / "pubspec.yaml").read_text(encoding="utf-8")
         match = re.search(r"^version:[ \t]+([^\s#]+)", pubspec, re.MULTILINE)
         version = match[1] if match else ""
-    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:-[\w.-]+)?\+(\d+)", version)
+    # Flutter normalizes macOS build names before Xcode sees them, removing the
+    # prerelease marker: "1.2.3-rc.1" becomes "1.2.3.1". Keep the three
+    # marketing-version components so the extension version stays valid.
+    match = re.fullmatch(r"(\d+\.\d+\.\d+)(?:\.\d+)*(?:-[\w.-]+)?\+(\d+)", version)
     if not match:
         raise ValueError("Expected an app version in the form 1.2.3+4 or 1.2.3-rc.1+4.")
     parts = [int(part) for part in match[1].split(".")] + [int(match[2])]
