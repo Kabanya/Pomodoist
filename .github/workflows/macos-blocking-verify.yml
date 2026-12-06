@@ -1,6 +1,9 @@
 name: macOS blocking verify build
 
 on:
+  push:
+    branches:
+      - qa/blocking-verify-bf4c262e
   workflow_dispatch:
     inputs:
       run_build:
@@ -21,7 +24,7 @@ concurrency:
 
 jobs:
   build:
-    if: ${{ inputs.run_build }}
+    if: ${{ inputs.run_build || github.event_name == 'push' }}
     runs-on: macos-26-intel
     timeout-minutes: 90
     steps:
