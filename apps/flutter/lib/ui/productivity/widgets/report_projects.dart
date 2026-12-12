@@ -342,7 +342,9 @@ class _DistributionPainter extends CustomPainter {
   final int active;
   final double progress;
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size size) => _paintChart(canvas, size, _draw);
+
+  void _draw(Canvas canvas, Size size) {
     final bounds = Rect.fromCircle(
       center: size.center(Offset.zero),
       radius: size.shortestSide * .405,
@@ -372,5 +374,9 @@ class _DistributionPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DistributionPainter oldDelegate) => true;
+  bool shouldRepaint(_DistributionPainter oldDelegate) =>
+      progress != oldDelegate.progress ||
+      active != oldDelegate.active ||
+      !listEquals(parts, oldDelegate.parts) ||
+      !listEquals(colors, oldDelegate.colors);
 }

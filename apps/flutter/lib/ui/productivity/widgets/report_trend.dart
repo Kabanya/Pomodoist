@@ -373,7 +373,10 @@ class _TrendPainter extends CustomPainter {
   final AppThemePalette palette;
   final double progress;
   @override
-  void paint(Canvas canvas, Size size) {
+  void paint(Canvas canvas, Size size) =>
+      _paintChart(canvas, size, _draw, overflow: 12);
+
+  void _draw(Canvas canvas, Size size) {
     final w = size.width, h = size.height;
     if (w <= 0) return;
     if (rtl) {
@@ -476,5 +479,11 @@ class _TrendPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_TrendPainter oldDelegate) => true;
+  bool shouldRepaint(_TrendPainter oldDelegate) =>
+      progress != oldDelegate.progress ||
+      index != oldDelegate.index ||
+      ceiling != oldDelegate.ceiling ||
+      rtl != oldDelegate.rtl ||
+      palette != oldDelegate.palette ||
+      !listEquals(values, oldDelegate.values);
 }

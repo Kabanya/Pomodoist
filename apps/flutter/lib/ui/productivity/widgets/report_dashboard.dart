@@ -1,5 +1,25 @@
 part of 'reports_screen.dart';
 
+// The Linux Impeller window can be single-sampled. Its offscreen layers
+// support multisampling, so isolate just the curved geometry, not the text.
+void _paintChart(
+  Canvas canvas,
+  Size size,
+  void Function(Canvas, Size) draw, {
+  double overflow = 0,
+}) {
+  if (!kIsWeb && defaultTargetPlatform == TargetPlatform.linux) {
+    canvas.saveLayer((Offset.zero & size).inflate(overflow), Paint());
+  } else {
+    canvas.save();
+  }
+  try {
+    draw(canvas, size);
+  } finally {
+    canvas.restore();
+  }
+}
+
 String _durationLabel(BuildContext context, num seconds) {
   if (seconds > 0 && seconds < 60) return '<${context.l10n.durationMinutes(1)}';
   return formatFocusTime(context, seconds.round());
