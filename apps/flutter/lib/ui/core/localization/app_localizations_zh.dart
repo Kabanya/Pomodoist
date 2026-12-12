@@ -1943,6 +1943,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get timedBlock => '时间块';
 
   @override
+  String get recurrenceWorkdays => '工作日';
+
+  @override
+  String get recurrenceWeekends => '周末';
+
+  @override
+  String get recurrenceAllDays => '每天';
+
+  @override
+  String get recurrenceFirstDate => '首次日期';
+
+  @override
+  String get recurrenceNextDate => '下次重复';
+
+  @override
   String get recurrenceTitle => 'Repeat';
 
   @override
@@ -3232,6 +3247,8 @@ class AppLocalizationsZh extends AppLocalizations {
       'invalidTimestamp': '$value 必须是带有明确 UTC 偏移的 RFC3339 时间。',
       'invalidTimeZone': 'time_zone 必须是有效的 IANA 名称。',
       'endBeforeStart': 'end_at 必须晚于 start_at。',
+      'invalidWeekdays':
+          'recurrence_weekdays — 仅适用于 week，请用 | 分隔 1 至 7 之间不重复的数字。',
       'invalidRecurrence': 'recurrence 必须是 day、week 或 month。',
       'invalidInteger': '$value 必须是 1 到 999 的整数。',
       'intervalWithoutRecurrence': 'recurrence_interval 需要 recurrence。',

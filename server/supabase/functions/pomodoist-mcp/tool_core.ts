@@ -63,7 +63,15 @@ export const color = z.string().trim().toUpperCase().regex(/^#[0-9A-F]{6}$/);
 export const recurrence = z.object({
   frequency: z.enum(["day", "week", "month"]),
   interval: z.number().int().min(1).max(999),
-}).strict();
+  weekdays: z.array(z.number().int().min(1).max(7)).min(1).max(7)
+    .describe("Weekly only. Unique ISO weekdays, Monday 1 through Sunday 7.")
+    .optional(),
+}).strict().refine(
+  ({ frequency, weekdays }) =>
+    !weekdays ||
+    (frequency === "week" && new Set(weekdays).size === weekdays.length),
+  "Weekdays must be distinct and require weekly recurrence.",
+);
 export const allDaySchedule = z.object({
   type: z.literal("all_day"),
   date,

@@ -80,7 +80,7 @@ String formatTaskSchedule(
   if (schedule == null) {
     return l10n.noDate;
   }
-  final recurrence = _formatRecurrence(context, schedule.recurrence);
+  final recurrence = formatRecurrence(context, schedule.recurrence);
   String withRecurrence(String value) {
     return recurrence == null ? value : '$value, $recurrence';
   }
@@ -155,7 +155,7 @@ String? formatTaskListScheduleWithinDate(
   int defaultTimedBlockMinutes = 30,
 }) {
   if (schedule.isAllDay) {
-    return _formatRecurrence(context, schedule.recurrence);
+    return formatRecurrence(context, schedule.recurrence);
   }
   final start = schedule.start!.toLocal();
   final end = schedule.end!.toLocal();
@@ -181,15 +181,29 @@ String _withRecurrence(
   String value,
   TaskRecurrence? recurrence,
 ) {
-  final label = _formatRecurrence(context, recurrence);
+  final label = formatRecurrence(context, recurrence);
   return label == null ? value : '$value, $label';
 }
 
-String? _formatRecurrence(BuildContext context, TaskRecurrence? recurrence) {
+String formatWeekday(BuildContext context, int weekday, {bool full = false}) {
+  final locale = Localizations.localeOf(context).toString();
+  final symbols = intl.DateFormat.E(locale).dateSymbols;
+  // Intl weekday tables start on Sunday.
+  return (full ? symbols.WEEKDAYS : symbols.SHORTWEEKDAYS)[weekday % 7];
+}
+
+String? formatRecurrence(BuildContext context, TaskRecurrence? recurrence) {
   if (recurrence == null) {
     return null;
   }
   final l10n = context.l10n;
+  final days = recurrence.weekdays;
+  if (days != null) {
+    final names = days.values
+        .map((day) => formatWeekday(context, day))
+        .join(', ');
+    return '${l10n.recurrenceEveryWeeks(recurrence.interval)} · $names';
+  }
   return switch (recurrence.unit) {
     TaskRecurrenceUnit.day => l10n.recurrenceEveryDays(recurrence.interval),
     TaskRecurrenceUnit.week => l10n.recurrenceEveryWeeks(recurrence.interval),
@@ -289,7 +303,7 @@ List<List<String>> formatTaskListScheduleRows(
       ? _formatDate(context, date)
       : _formatTaskListDate(context, date, now: now),
   formatTime: (date) => _formatTime(context, date),
-  recurrenceLabel: _formatRecurrence(context, schedule?.recurrence),
+  recurrenceLabel: formatRecurrence(context, schedule?.recurrence),
   withinDate: withinDate,
   displayMode: displayMode,
   defaultTimedBlockMinutes: defaultTimedBlockMinutes,

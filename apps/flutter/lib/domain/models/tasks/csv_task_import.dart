@@ -18,6 +18,7 @@ const pomodoistCsvHeaders = <String>[
   'time_zone',
   'recurrence',
   'recurrence_interval',
+  'recurrence_weekdays',
   'deadline',
   'estimate',
   'kanban_status',
@@ -25,7 +26,7 @@ const pomodoistCsvHeaders = <String>[
 ];
 const pomodoistCsvHeader =
     'key,content,description,project,labels,priority,due_date,start_at,end_at,'
-    'time_zone,recurrence,recurrence_interval,deadline,estimate,'
+    'time_zone,recurrence,recurrence_interval,recurrence_weekdays,deadline,estimate,'
     'kanban_status,parent_key';
 const pomodoistCsvAgentInstructions =
     '''
@@ -43,6 +44,7 @@ Rules:
 - priority: 1, 2, 3, or 4; empty means 4.
 - Schedule: use due_date as YYYY-MM-DD for an all-day task, or use all three of start_at, end_at, and time_zone for a timed task. start_at and end_at must be RFC3339 with an explicit UTC offset, end_at must be later, and time_zone must be an IANA name such as Europe/Moscow. Do not combine due_date with timed fields.
 - recurrence: day, week, or month. recurrence_interval: integer 1..999, default 1. Recurrence requires a schedule.
+- recurrence_weekdays: optional for week only. Use distinct ISO weekdays separated by | (Monday=1, Sunday=7), e.g. 1|3|5.
 - deadline: optional YYYY-MM-DD. estimate: optional integer 1..999 Pomodoro intervals.
 - kanban_status: optional open workflow status; empty means Backlog. Missing statuses are created and existing names are reused case-insensitively. Done is invalid.
 - key: optional case-sensitive row key matching [A-Za-z0-9][A-Za-z0-9._:-]{0,199}. Keys must be unique. parent_key references another row key anywhere in the file. References must exist and must not form cycles. A child with an empty project inherits its parent's project; an explicit child project must match its parent's project case-insensitively.
@@ -89,6 +91,7 @@ class CsvTaskImportDraft {
     this.projectName,
     this.schedule,
     this.recurrenceUnit,
+    this.recurrenceWeekdays,
     this.deadline,
     this.estimatedFocusIntervals,
     this.kanbanStatusName,
@@ -105,6 +108,7 @@ class CsvTaskImportDraft {
   final TaskSchedule? schedule;
   final TaskRecurrenceUnit? recurrenceUnit;
   final int recurrenceInterval;
+  final TaskWeekdays? recurrenceWeekdays;
   final DateTime? deadline;
   final int? estimatedFocusIntervals;
   final String? kanbanStatusName;
@@ -121,6 +125,7 @@ class CsvTaskImportDraft {
     schedule: schedule,
     recurrenceUnit: recurrenceUnit,
     recurrenceInterval: recurrenceInterval,
+    recurrenceWeekdays: recurrenceWeekdays,
     deadline: deadline,
     estimatedFocusIntervals: estimatedFocusIntervals,
     kanbanStatusName: kanbanStatusName,
@@ -369,6 +374,21 @@ class CsvTaskImportDocument {
           issue('invalidRecurrence', 'recurrence must be day, week or month.');
         }
       }
+      final daysRaw = cell('recurrence_weekdays');
+      TaskWeekdays? weekdays;
+      if (daysRaw.isNotEmpty) {
+        final days = daysRaw.split('|');
+        if (recurrenceUnit != TaskRecurrenceUnit.week ||
+            days.any((d) => !RegExp(r'^[1-7]$').hasMatch(d)) ||
+            days.toSet().length != days.length) {
+          issue(
+            'invalidWeekdays',
+            'recurrence_weekdays requires week and distinct days 1–7 separated by |.',
+          );
+        } else {
+          weekdays = TaskWeekdays(days.map(int.parse));
+        }
+      }
       final intervalRaw = cell('recurrence_interval');
       final interval = intervalRaw.isEmpty ? 1 : int.tryParse(intervalRaw);
       if (interval == null || interval < 1 || interval > 999) {
@@ -437,6 +457,7 @@ class CsvTaskImportDocument {
           schedule: schedule,
           recurrenceUnit: recurrenceUnit,
           recurrenceInterval: interval ?? 1,
+          recurrenceWeekdays: weekdays,
           deadline: deadline,
           estimatedFocusIntervals: estimate,
           kanbanStatusName: status,

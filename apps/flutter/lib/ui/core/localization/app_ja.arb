@@ -976,6 +976,11 @@
   "scheduleTitle": "予定",
   "allDay": "終日",
   "timedBlock": "時間枠",
+  "recurrenceWorkdays": "平日",
+  "recurrenceWeekends": "週末",
+  "recurrenceAllDays": "毎日",
+  "recurrenceFirstDate": "初回の日付",
+  "recurrenceNextDate": "次回の繰り返し",
   "recurrenceTitle": "繰り返し",
   "recurrenceNeedsSchedule": "繰り返す前に日付または時刻を追加してください。",
   "recurrenceIntervalLabel": "間隔",
@@ -1684,7 +1689,7 @@
       }
     }
   },
-  "csvImportIssueMessage": "{code, select, fileTooLarge{CSVファイルが16MiBを超えています。} invalidUtf8{CSVは有効なUTF-8である必要があります。} missingHeader{CSVのヘッダーがありません。} malformed{CSVの形式が不正です。} unknownHeader{不明なヘッダー「{value}」です。} duplicateHeader{ヘッダー「{value}」が重複しています。} contentHeaderRequired{contentヘッダーが必要です。} tooManyTasks{CSVに含められるタスクは1000件までです。} tooManyFields{行のフィールド数がヘッダーを超えています。} contentRequired{contentは必須です。} invalidPriority{priorityは1～4の整数にしてください。} invalidDate{{value}はYYYY-MM-DD形式にしてください。} mixedSchedule{期限の日付と時間指定の予定は併用できません。} timedFieldsRequired{時間指定の予定にはstart_at、end_at、time_zoneが必要です。} invalidTimestamp{{value}はUTCオフセットを明示したRFC3339形式にしてください。} invalidTimeZone{time_zoneは有効なIANA名にしてください。} endBeforeStart{end_atはstart_atより後にしてください。} invalidRecurrence{recurrenceはday、week、monthのいずれかにしてください。} invalidInteger{{value}は1～999の整数にしてください。} intervalWithoutRecurrence{recurrence_intervalにはrecurrenceが必要です。} recurrenceWithoutSchedule{recurrenceには予定が必要です。} doneTask{完了したタスクはインポートできません。} invalidKey{{value}の形式が不正です。} empty{CSVにタスクが含まれていません。} duplicateKey{キー「{value}」が重複しています。} parentCycle{parent_keyの参照が循環しています。} missingParent{parent_key「{value}」が存在しません。} childProject{サブタスクは親と同じプロジェクトにしてください。} other{ファイルをインポートできませんでした。}}",
+  "csvImportIssueMessage": "{code, select, fileTooLarge{CSVファイルが16MiBを超えています。} invalidUtf8{CSVは有効なUTF-8である必要があります。} missingHeader{CSVのヘッダーがありません。} malformed{CSVの形式が不正です。} unknownHeader{不明なヘッダー「{value}」です。} duplicateHeader{ヘッダー「{value}」が重複しています。} contentHeaderRequired{contentヘッダーが必要です。} tooManyTasks{CSVに含められるタスクは1000件までです。} tooManyFields{行のフィールド数がヘッダーを超えています。} contentRequired{contentは必須です。} invalidPriority{priorityは1～4の整数にしてください。} invalidDate{{value}はYYYY-MM-DD形式にしてください。} mixedSchedule{期限の日付と時間指定の予定は併用できません。} timedFieldsRequired{時間指定の予定にはstart_at、end_at、time_zoneが必要です。} invalidTimestamp{{value}はUTCオフセットを明示したRFC3339形式にしてください。} invalidTimeZone{time_zoneは有効なIANA名にしてください。} endBeforeStart{end_atはstart_atより後にしてください。} invalidWeekdays{recurrence_weekdays — week の場合、1〜7 の異なる曜日を | で区切ってください。} invalidRecurrence{recurrenceはday、week、monthのいずれかにしてください。} invalidInteger{{value}は1～999の整数にしてください。} intervalWithoutRecurrence{recurrence_intervalにはrecurrenceが必要です。} recurrenceWithoutSchedule{recurrenceには予定が必要です。} doneTask{完了したタスクはインポートできません。} invalidKey{{value}の形式が不正です。} empty{CSVにタスクが含まれていません。} duplicateKey{キー「{value}」が重複しています。} parentCycle{parent_keyの参照が循環しています。} missingParent{parent_key「{value}」が存在しません。} childProject{サブタスクは親と同じプロジェクトにしてください。} other{ファイルをインポートできませんでした。}}",
   "@csvImportIssueMessage": {
     "placeholders": {
       "code": {

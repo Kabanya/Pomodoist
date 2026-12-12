@@ -666,6 +666,11 @@
   "scheduleTitle": "Расписание",
   "allDay": "Весь день",
   "timedBlock": "Блок времени",
+  "recurrenceWorkdays": "Будни",
+  "recurrenceWeekends": "Выходные",
+  "recurrenceAllDays": "Все дни",
+  "recurrenceFirstDate": "Первая дата",
+  "recurrenceNextDate": "Следующий повтор",
   "recurrenceTitle": "Повтор",
   "recurrenceNeedsSchedule": "Добавьте дату или время перед повтором.",
   "recurrenceIntervalLabel": "Интервал",
@@ -1073,7 +1078,7 @@
       }
     }
   },
-  "csvImportIssueMessage": "{code, select, fileTooLarge{Файл CSV превышает 16 МиБ.} invalidUtf8{CSV должен быть в кодировке UTF-8.} missingHeader{Отсутствует заголовок CSV.} malformed{Некорректный формат CSV.} unknownHeader{Неизвестный заголовок «{value}».} duplicateHeader{Повторяющийся заголовок «{value}».} contentHeaderRequired{Заголовок content обязателен.} tooManyTasks{CSV не может содержать более 1000 задач.} tooManyFields{В строке больше полей, чем в заголовке.} contentRequired{Поле content обязательно.} invalidPriority{priority должен быть целым числом от 1 до 4.} invalidDate{{value} должен быть в формате YYYY-MM-DD.} mixedSchedule{Нельзя сочетать due_date с расписанием по времени.} timedFieldsRequired{Для расписания по времени нужны start_at, end_at и time_zone.} invalidTimestamp{{value} должен быть в формате RFC3339 с явным смещением UTC.} invalidTimeZone{time_zone должен быть корректным именем IANA.} endBeforeStart{end_at должен быть позже start_at.} invalidRecurrence{recurrence должен быть day, week или month.} invalidInteger{{value} должен быть целым числом от 1 до 999.} intervalWithoutRecurrence{Для recurrence_interval нужен recurrence.} recurrenceWithoutSchedule{Для recurrence нужно расписание.} doneTask{Нельзя импортировать завершённые задачи.} invalidKey{У {value} некорректный формат.} empty{CSV не содержит задач.} duplicateKey{Повторяющийся ключ «{value}».} parentCycle{Ссылки parent_key образуют цикл.} missingParent{parent_key «{value}» не существует.} childProject{Подзадача должна быть в том же проекте, что и родительская задача.} other{Не удалось импортировать файл.}}",
+  "csvImportIssueMessage": "{code, select, fileTooLarge{Файл CSV превышает 16 МиБ.} invalidUtf8{CSV должен быть в кодировке UTF-8.} missingHeader{Отсутствует заголовок CSV.} malformed{Некорректный формат CSV.} unknownHeader{Неизвестный заголовок «{value}».} duplicateHeader{Повторяющийся заголовок «{value}».} contentHeaderRequired{Заголовок content обязателен.} tooManyTasks{CSV не может содержать более 1000 задач.} tooManyFields{В строке больше полей, чем в заголовке.} contentRequired{Поле content обязательно.} invalidPriority{priority должен быть целым числом от 1 до 4.} invalidDate{{value} должен быть в формате YYYY-MM-DD.} mixedSchedule{Нельзя сочетать due_date с расписанием по времени.} timedFieldsRequired{Для расписания по времени нужны start_at, end_at и time_zone.} invalidTimestamp{{value} должен быть в формате RFC3339 с явным смещением UTC.} invalidTimeZone{time_zone должен быть корректным именем IANA.} endBeforeStart{end_at должен быть позже start_at.} invalidWeekdays{recurrence_weekdays — Для week укажите разные дни от 1 до 7 через |.} invalidRecurrence{recurrence должен быть day, week или month.} invalidInteger{{value} должен быть целым числом от 1 до 999.} intervalWithoutRecurrence{Для recurrence_interval нужен recurrence.} recurrenceWithoutSchedule{Для recurrence нужно расписание.} doneTask{Нельзя импортировать завершённые задачи.} invalidKey{У {value} некорректный формат.} empty{CSV не содержит задач.} duplicateKey{Повторяющийся ключ «{value}».} parentCycle{Ссылки parent_key образуют цикл.} missingParent{parent_key «{value}» не существует.} childProject{Подзадача должна быть в том же проекте, что и родительская задача.} other{Не удалось импортировать файл.}}",
   "@csvImportIssueMessage": {
     "placeholders": {
       "code": {

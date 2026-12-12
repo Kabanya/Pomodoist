@@ -1993,6 +1993,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get timedBlock => '시간 블록';
 
   @override
+  String get recurrenceWorkdays => '평일';
+
+  @override
+  String get recurrenceWeekends => '주말';
+
+  @override
+  String get recurrenceAllDays => '매일';
+
+  @override
+  String get recurrenceFirstDate => '첫 날짜';
+
+  @override
+  String get recurrenceNextDate => '다음 반복';
+
+  @override
   String get recurrenceTitle => '반복';
 
   @override
@@ -3322,6 +3337,8 @@ class AppLocalizationsKo extends AppLocalizations {
       'invalidTimestamp': '$value는 명시적인 UTC 오프셋이 있는 RFC3339 형식이어야 합니다.',
       'invalidTimeZone': 'time_zone은 유효한 IANA 이름이어야 합니다.',
       'endBeforeStart': 'end_at은 start_at 이후여야 합니다.',
+      'invalidWeekdays':
+          'recurrence_weekdays — week에는 1~7 사이의 중복 없는 요일을 |로 구분하세요.',
       'invalidRecurrence': 'recurrence는 day, week 또는 month여야 합니다.',
       'invalidInteger': '$value는 1~999의 정수여야 합니다.',
       'intervalWithoutRecurrence': 'recurrence_interval에는 recurrence가 필요합니다.',

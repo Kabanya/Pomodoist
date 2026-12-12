@@ -1986,6 +1986,21 @@ class AppLocalizationsJa extends AppLocalizations {
   String get timedBlock => '時間枠';
 
   @override
+  String get recurrenceWorkdays => '平日';
+
+  @override
+  String get recurrenceWeekends => '週末';
+
+  @override
+  String get recurrenceAllDays => '毎日';
+
+  @override
+  String get recurrenceFirstDate => '初回の日付';
+
+  @override
+  String get recurrenceNextDate => '次回の繰り返し';
+
+  @override
   String get recurrenceTitle => '繰り返し';
 
   @override
@@ -3312,6 +3327,8 @@ class AppLocalizationsJa extends AppLocalizations {
       'invalidTimestamp': '$valueはUTCオフセットを明示したRFC3339形式にしてください。',
       'invalidTimeZone': 'time_zoneは有効なIANA名にしてください。',
       'endBeforeStart': 'end_atはstart_atより後にしてください。',
+      'invalidWeekdays':
+          'recurrence_weekdays — week の場合、1〜7 の異なる曜日を | で区切ってください。',
       'invalidRecurrence': 'recurrenceはday、week、monthのいずれかにしてください。',
       'invalidInteger': '$valueは1～999の整数にしてください。',
       'intervalWithoutRecurrence': 'recurrence_intervalにはrecurrenceが必要です。',

@@ -2032,6 +2032,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get timedBlock => 'كتلة زمنية';
 
   @override
+  String get recurrenceWorkdays => 'أيام العمل';
+
+  @override
+  String get recurrenceWeekends => 'عطلة نهاية الأسبوع';
+
+  @override
+  String get recurrenceAllDays => 'كل الأيام';
+
+  @override
+  String get recurrenceFirstDate => 'التاريخ الأول';
+
+  @override
+  String get recurrenceNextDate => 'التكرار التالي';
+
+  @override
   String get recurrenceTitle => 'Repeat';
 
   @override
@@ -3356,6 +3371,8 @@ class AppLocalizationsAr extends AppLocalizations {
       'invalidTimestamp': 'يجب أن يكون $value بصيغة RFC3339 مع فرق UTC صريح.',
       'invalidTimeZone': 'يجب أن يكون time_zone اسم IANA صالحًا.',
       'endBeforeStart': 'يجب أن يكون end_at بعد start_at.',
+      'invalidWeekdays':
+          'recurrence_weekdays — مع week استخدم أيامًا مختلفة من 1 إلى 7 وافصل بينها بعلامة |.',
       'invalidRecurrence': 'يجب أن تكون recurrence هي day أو week أو month.',
       'invalidInteger': 'يجب أن يكون $value عددًا صحيحًا من 1 إلى 999.',
       'intervalWithoutRecurrence': 'recurrence_interval يتطلب recurrence.',

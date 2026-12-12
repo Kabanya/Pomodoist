@@ -18,6 +18,7 @@ import {
   outputSchemas,
   projectPalette,
   readRpc,
+  recurrence as recurrenceSchema,
   record,
   records,
   rpc,
@@ -785,24 +786,35 @@ export function dueJson(value: z.infer<typeof schedule>) {
     ? {
       interval: value.recurrence.interval,
       unit: value.recurrence.frequency,
+      ...(value.recurrence.weekdays
+        ? { weekdays: [...value.recurrence.weekdays].sort((a, b) => a - b) }
+        : {}),
       seriesId: crypto.randomUUID(),
     }
     : undefined;
-  return JSON.stringify(
-    value.type === "all_day"
-      ? {
-        type: "allDay",
-        date: value.date,
-        ...(recurrenceValue ? { recurrence: recurrenceValue } : {}),
-      }
-      : {
-        type: "timed",
-        start: new Date(value.start).toISOString(),
-        end: new Date(value.end).toISOString(),
-        timeZone: value.time_zone,
-        ...(recurrenceValue ? { recurrence: recurrenceValue } : {}),
-      },
-  );
+  const due = value.type === "all_day"
+    ? {
+      type: "allDay",
+      date: value.date,
+      ...(recurrenceValue ? { recurrence: recurrenceValue } : {}),
+    }
+    : {
+      type: "timed",
+      start: new Date(value.start).toISOString(),
+      end: new Date(value.end).toISOString(),
+      timeZone: value.time_zone,
+      ...(recurrenceValue ? { recurrence: recurrenceValue } : {}),
+    };
+  const days = recurrenceValue?.weekdays;
+  if (days) {
+    const current =
+      new Date(calendarDay(due, new Date(scheduleStart(due)))).getUTCDay() || 7;
+    const first = days.find((day) => day >= current) ?? days[0] + 7;
+    if (first !== current) {
+      return JSON.stringify(advanceSchedule(due, "day", first - current));
+    }
+  }
+  return JSON.stringify(due);
 }
 
 export function parseDue(value: unknown) {
@@ -863,19 +875,23 @@ export function parseRecurrence(value: unknown) {
   const recurrence = record(value);
   if (
     !recurrence ||
-    !Number.isInteger(recurrence.interval) ||
-    number(recurrence.interval) < 1 ||
-    number(recurrence.interval) > 999 ||
-    !["day", "week", "month"].includes(string(recurrence.unit)) ||
     typeof recurrence.seriesId !== "string" ||
     recurrence.seriesId.trim() === ""
   ) {
     return null;
   }
-  return {
+  const rule = recurrenceSchema.safeParse({
+    frequency: recurrence.unit,
     interval: recurrence.interval,
-    unit: recurrence.unit,
+    weekdays: recurrence.weekdays ?? undefined,
+  });
+  if (!rule.success) return null;
+  const { frequency, interval, weekdays } = rule.data;
+  return {
+    interval,
+    unit: frequency,
     seriesId: recurrence.seriesId,
+    ...(weekdays ? { weekdays: weekdays.sort((a, b) => a - b) } : {}),
   };
 }
 
@@ -904,11 +920,42 @@ export function scheduleOccurrenceKey(value: RecordValue) {
     : new Date(string(value.start)).toISOString();
 }
 
-export function nextSchedule(value: RecordValue, now: Date) {
+// UTC midnight is used only as a calendar-day index for the task's zone.
+function calendarDay(value: RecordValue, instant: Date) {
+  if (value.type !== "timed" || !validTimeZone(string(value.timeZone))) {
+    return Date.UTC(
+      instant.getUTCFullYear(),
+      instant.getUTCMonth(),
+      instant.getUTCDate(),
+    );
+  }
+  const { year, month, day } = zonedParts(instant, string(value.timeZone));
+  return Date.UTC(year, month - 1, day);
+}
+
+export function nextSchedule(value: RecordValue, now: Date): RecordValue {
   const repeat = record(value.recurrence)!;
   const interval = number(repeat.interval);
   const unit = string(repeat.unit);
   const start = scheduleStart(value);
+  if (
+    unit === "week" && Array.isArray(repeat.weekdays) && repeat.weekdays.length
+  ) {
+    const days = repeat.weekdays as number[];
+    const origin = calendarDay(value, new Date(start));
+    const current = new Date(origin).getUTCDay() || 7;
+    const period = 7 * interval;
+    const elapsed = (calendarDay(value, now) - origin) / 86400000;
+    const cycle = Math.max(0, Math.floor((elapsed + current - 1) / period));
+    const monday = cycle * period - current + 1;
+    for (const day of days) {
+      const offset = monday + day - 1;
+      if (offset <= 0 || offset < elapsed) continue;
+      const next = advanceSchedule(value, "day", offset);
+      if (scheduleStart(next) > now.getTime()) return next;
+    }
+    return advanceSchedule(value, "day", monday + period + days[0] - 1);
+  }
   if (unit === "day" || unit === "week") {
     const period = interval * (unit === "day" ? 86400000 : 604800000);
     const steps = Math.max(1, Math.floor((now.getTime() - start) / period) + 1);

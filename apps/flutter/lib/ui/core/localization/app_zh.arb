@@ -666,6 +666,11 @@
   "scheduleTitle": "日程",
   "allDay": "全天",
   "timedBlock": "时间块",
+  "recurrenceWorkdays": "工作日",
+  "recurrenceWeekends": "周末",
+  "recurrenceAllDays": "每天",
+  "recurrenceFirstDate": "首次日期",
+  "recurrenceNextDate": "下次重复",
   "recurrenceTitle": "Repeat",
   "recurrenceNeedsSchedule": "Add a date or time before repeating.",
   "recurrenceIntervalLabel": "Interval",
@@ -1073,7 +1078,7 @@
       }
     }
   },
-  "csvImportIssueMessage": "{code, select, fileTooLarge{CSV 文件超过 16 MiB。} invalidUtf8{CSV 必须使用有效的 UTF-8 编码。} missingHeader{缺少 CSV 表头。} malformed{CSV 格式不正确。} unknownHeader{未知表头“{value}”。} duplicateHeader{表头“{value}”重复。} contentHeaderRequired{必须包含 content 表头。} tooManyTasks{CSV 最多包含 1000 个任务。} tooManyFields{此行字段数多于表头。} contentRequired{content 为必填项。} invalidPriority{priority 必须是 1 到 4 的整数。} invalidDate{{value} 必须使用 YYYY-MM-DD 格式。} mixedSchedule{不能同时指定到期日期和定时日程。} timedFieldsRequired{定时日程需要 start_at、end_at 和 time_zone。} invalidTimestamp{{value} 必须是带有明确 UTC 偏移的 RFC3339 时间。} invalidTimeZone{time_zone 必须是有效的 IANA 名称。} endBeforeStart{end_at 必须晚于 start_at。} invalidRecurrence{recurrence 必须是 day、week 或 month。} invalidInteger{{value} 必须是 1 到 999 的整数。} intervalWithoutRecurrence{recurrence_interval 需要 recurrence。} recurrenceWithoutSchedule{recurrence 需要日程。} doneTask{无法导入已完成的任务。} invalidKey{{value} 格式不正确。} empty{CSV 中没有任务。} duplicateKey{键“{value}”重复。} parentCycle{parent_key 引用形成循环。} missingParent{parent_key“{value}”不存在。} childProject{子任务必须与父任务属于同一项目。} other{无法导入该文件。}}",
+  "csvImportIssueMessage": "{code, select, fileTooLarge{CSV 文件超过 16 MiB。} invalidUtf8{CSV 必须使用有效的 UTF-8 编码。} missingHeader{缺少 CSV 表头。} malformed{CSV 格式不正确。} unknownHeader{未知表头“{value}”。} duplicateHeader{表头“{value}”重复。} contentHeaderRequired{必须包含 content 表头。} tooManyTasks{CSV 最多包含 1000 个任务。} tooManyFields{此行字段数多于表头。} contentRequired{content 为必填项。} invalidPriority{priority 必须是 1 到 4 的整数。} invalidDate{{value} 必须使用 YYYY-MM-DD 格式。} mixedSchedule{不能同时指定到期日期和定时日程。} timedFieldsRequired{定时日程需要 start_at、end_at 和 time_zone。} invalidTimestamp{{value} 必须是带有明确 UTC 偏移的 RFC3339 时间。} invalidTimeZone{time_zone 必须是有效的 IANA 名称。} endBeforeStart{end_at 必须晚于 start_at。} invalidWeekdays{recurrence_weekdays — 仅适用于 week，请用 | 分隔 1 至 7 之间不重复的数字。} invalidRecurrence{recurrence 必须是 day、week 或 month。} invalidInteger{{value} 必须是 1 到 999 的整数。} intervalWithoutRecurrence{recurrence_interval 需要 recurrence。} recurrenceWithoutSchedule{recurrence 需要日程。} doneTask{无法导入已完成的任务。} invalidKey{{value} 格式不正确。} empty{CSV 中没有任务。} duplicateKey{键“{value}”重复。} parentCycle{parent_key 引用形成循环。} missingParent{parent_key“{value}”不存在。} childProject{子任务必须与父任务属于同一项目。} other{无法导入该文件。}}",
   "@csvImportIssueMessage": {
     "placeholders": {
       "code": {

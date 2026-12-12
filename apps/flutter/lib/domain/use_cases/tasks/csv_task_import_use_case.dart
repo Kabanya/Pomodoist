@@ -107,13 +107,16 @@ final class CsvTaskImportUseCase {
         for (final draft in preview.document.tasks) {
           var schedule = draft.schedule;
           if (draft.recurrenceUnit != null) {
-            schedule = schedule!.withRecurrence(
-              TaskRecurrence(
-                interval: draft.recurrenceInterval,
-                unit: draft.recurrenceUnit!,
-                seriesId: _newId(),
-              ),
-            );
+            schedule = schedule!
+                .withRecurrence(
+                  TaskRecurrence(
+                    interval: draft.recurrenceInterval,
+                    unit: draft.recurrenceUnit!,
+                    weekdays: draft.recurrenceWeekdays,
+                    seriesId: _newId(),
+                  ),
+                )
+                .alignToWeekdays();
           }
           final statusName = draft.kanbanStatusName;
           final id = (await _tasks.createTask(

@@ -5,7 +5,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { existsSync } from "node:fs";
 
 import { registerPomodoistTools } from "./tools.ts";
-import { nextSchedule } from "./mutation_helpers.ts";
+import { dueJson, nextSchedule, parseDue } from "./mutation_helpers.ts";
+import { schedule } from "./tool_core.ts";
 
 Deno.test("registers personal tools and shared project collaboration", async () => {
   await withClient(() => Promise.reject(new Error("unexpected fetch")), async (
@@ -750,6 +751,53 @@ Deno.test("materializes the next selected recurring subtree in the same atomic b
   );
 });
 
+Deno.test("selected weekdays round trip, align and skip inactive weeks", () => {
+  const input = {
+    type: "all_day",
+    date: "2026-12-13",
+    recurrence: { frequency: "week", interval: 2, weekdays: [4, 2] },
+  };
+  const due = parseDue(dueJson(schedule.parse(input)))!;
+  assert("date" in due && "recurrence" in due);
+  assertEquals(due.date, "2026-12-15");
+  assertEquals(due.recurrence?.weekdays, [2, 4]);
+  const next = nextSchedule(due, new Date("2026-12-15"));
+  assertEquals(next.date, "2026-12-17");
+  assertEquals(nextSchedule(next, new Date("2026-12-17")).date, "2026-12-29");
+  assertEquals(nextSchedule(due, new Date("2027-01-07")).date, "2027-01-12");
+  for (const weekdays of [[], [0], [8], [1, 1], ["2"]]) {
+    assert(
+      !schedule.safeParse({
+        ...input,
+        recurrence: { ...input.recurrence, weekdays },
+      }).success,
+    );
+  }
+  assert(
+    !schedule.safeParse({
+      ...input,
+      recurrence: { ...input.recurrence, frequency: "day" },
+    }).success,
+  );
+});
+
+Deno.test("weekly selection uses local weekdays and time across DST", () => {
+  const next = nextSchedule({
+    type: "timed",
+    start: "2026-03-07T04:30:00.000Z",
+    end: "2026-03-07T06:00:00.000Z",
+    timeZone: "America/New_York",
+    recurrence: {
+      interval: 1,
+      unit: "week",
+      weekdays: [1, 5],
+      seriesId: "dst",
+    },
+  }, new Date("2026-03-07T04:30:00.000Z"));
+  assertEquals(next.start, "2026-03-10T03:30:00.000Z");
+  assertEquals(next.end, "2026-03-10T05:00:00.000Z");
+});
+
 Deno.test("keeps a timed recurrence at the same IANA local time across DST", () => {
   const next = nextSchedule({
     type: "timed",
@@ -844,6 +892,8 @@ Deno.test("uses top-level recurrence series for selected-and-following", async (
 Deno.test("never materializes malformed legacy recurrence", async () => {
   for (
     const recurrence of [
+      { interval: 1, unit: "week", seriesId: "empty", weekdays: [] },
+      { interval: 1, unit: "week", seriesId: "invalid", weekdays: [0] },
       { interval: 0, unit: "day", seriesId: "series-zero" },
       { interval: -1, unit: "week", seriesId: "series-negative" },
       { interval: 1000, unit: "month", seriesId: "series-large" },

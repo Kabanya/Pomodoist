@@ -666,6 +666,11 @@
   "scheduleTitle": "الجدولة",
   "allDay": "طوال اليوم",
   "timedBlock": "كتلة زمنية",
+  "recurrenceWorkdays": "أيام العمل",
+  "recurrenceWeekends": "عطلة نهاية الأسبوع",
+  "recurrenceAllDays": "كل الأيام",
+  "recurrenceFirstDate": "التاريخ الأول",
+  "recurrenceNextDate": "التكرار التالي",
   "recurrenceTitle": "Repeat",
   "recurrenceNeedsSchedule": "Add a date or time before repeating.",
   "recurrenceIntervalLabel": "Interval",
@@ -1073,7 +1078,7 @@
       }
     }
   },
-  "csvImportIssueMessage": "{code, select, fileTooLarge{يتجاوز ملف CSV حجم 16 ميبيبايت.} invalidUtf8{يجب أن يكون CSV بترميز UTF-8 صالح.} missingHeader{رأس CSV مفقود.} malformed{تنسيق CSV غير صحيح.} unknownHeader{رأس غير معروف \"{value}\".} duplicateHeader{رأس مكرر \"{value}\".} contentHeaderRequired{الرأس content مطلوب.} tooManyTasks{لا يمكن أن يحتوي CSV على أكثر من 1000 مهمة.} tooManyFields{يحتوي الصف على حقول أكثر من الرأس.} contentRequired{الحقل content مطلوب.} invalidPriority{يجب أن تكون priority عددًا صحيحًا من 1 إلى 4.} invalidDate{يجب أن يستخدم {value} التنسيق YYYY-MM-DD.} mixedSchedule{لا يمكن الجمع بين تاريخ الاستحقاق وجدول بوقت محدد.} timedFieldsRequired{يتطلب الجدول بوقت محدد start_at وend_at وtime_zone.} invalidTimestamp{يجب أن يكون {value} بصيغة RFC3339 مع فرق UTC صريح.} invalidTimeZone{يجب أن يكون time_zone اسم IANA صالحًا.} endBeforeStart{يجب أن يكون end_at بعد start_at.} invalidRecurrence{يجب أن تكون recurrence هي day أو week أو month.} invalidInteger{يجب أن يكون {value} عددًا صحيحًا من 1 إلى 999.} intervalWithoutRecurrence{recurrence_interval يتطلب recurrence.} recurrenceWithoutSchedule{recurrence يتطلب جدولًا.} doneTask{لا يمكن استيراد المهام المكتملة.} invalidKey{تنسيق {value} غير صالح.} empty{لا يحتوي CSV على مهام.} duplicateKey{مفتاح مكرر \"{value}\".} parentCycle{تشكل مراجع parent_key حلقة.} missingParent{parent_key \"{value}\" غير موجود.} childProject{يجب أن تستخدم المهمة الفرعية مشروع المهمة الأصلية نفسه.} other{تعذر استيراد الملف.}}",
+  "csvImportIssueMessage": "{code, select, fileTooLarge{يتجاوز ملف CSV حجم 16 ميبيبايت.} invalidUtf8{يجب أن يكون CSV بترميز UTF-8 صالح.} missingHeader{رأس CSV مفقود.} malformed{تنسيق CSV غير صحيح.} unknownHeader{رأس غير معروف \"{value}\".} duplicateHeader{رأس مكرر \"{value}\".} contentHeaderRequired{الرأس content مطلوب.} tooManyTasks{لا يمكن أن يحتوي CSV على أكثر من 1000 مهمة.} tooManyFields{يحتوي الصف على حقول أكثر من الرأس.} contentRequired{الحقل content مطلوب.} invalidPriority{يجب أن تكون priority عددًا صحيحًا من 1 إلى 4.} invalidDate{يجب أن يستخدم {value} التنسيق YYYY-MM-DD.} mixedSchedule{لا يمكن الجمع بين تاريخ الاستحقاق وجدول بوقت محدد.} timedFieldsRequired{يتطلب الجدول بوقت محدد start_at وend_at وtime_zone.} invalidTimestamp{يجب أن يكون {value} بصيغة RFC3339 مع فرق UTC صريح.} invalidTimeZone{يجب أن يكون time_zone اسم IANA صالحًا.} endBeforeStart{يجب أن يكون end_at بعد start_at.} invalidWeekdays{recurrence_weekdays — مع week استخدم أيامًا مختلفة من 1 إلى 7 وافصل بينها بعلامة |.} invalidRecurrence{يجب أن تكون recurrence هي day أو week أو month.} invalidInteger{يجب أن يكون {value} عددًا صحيحًا من 1 إلى 999.} intervalWithoutRecurrence{recurrence_interval يتطلب recurrence.} recurrenceWithoutSchedule{recurrence يتطلب جدولًا.} doneTask{لا يمكن استيراد المهام المكتملة.} invalidKey{تنسيق {value} غير صالح.} empty{لا يحتوي CSV على مهام.} duplicateKey{مفتاح مكرر \"{value}\".} parentCycle{تشكل مراجع parent_key حلقة.} missingParent{parent_key \"{value}\" غير موجود.} childProject{يجب أن تستخدم المهمة الفرعية مشروع المهمة الأصلية نفسه.} other{تعذر استيراد الملف.}}",
   "@csvImportIssueMessage": {
     "placeholders": {
       "code": {

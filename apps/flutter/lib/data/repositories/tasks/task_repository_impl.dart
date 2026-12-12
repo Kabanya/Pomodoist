@@ -126,7 +126,7 @@ class DriftTaskRepository implements TaskRepository {
     );
     final creator = await _access.actorId();
     final schedule =
-        input.schedule ??
+        await _tasks.withRecurrenceZone(input.schedule) ??
         (input.dueDate == null ? null : TaskSchedule.allDay(input.dueDate!));
     final durationSeconds =
         input.durationSeconds ?? schedule?.duration?.inSeconds;
@@ -383,7 +383,7 @@ class DriftTaskRepository implements TaskRepository {
         }
         final now = DateTime.now().toUtc();
         final schedule =
-            patch.schedule ??
+            await _tasks.withRecurrenceZone(patch.schedule) ??
             (patch.dueDate == null
                 ? null
                 : TaskSchedule.allDay(patch.dueDate!));
@@ -1351,6 +1351,7 @@ class DriftTaskRepository implements TaskRepository {
       TaskRecurrence(
         interval: recurrence.interval,
         unit: recurrence.unit,
+        weekdays: recurrence.weekdays,
         seriesId: seriesId,
       ),
     );

@@ -666,6 +666,11 @@
   "scheduleTitle": "Programación",
   "allDay": "Todo el día",
   "timedBlock": "Bloque con hora",
+  "recurrenceWorkdays": "Entre semana",
+  "recurrenceWeekends": "Fin de semana",
+  "recurrenceAllDays": "Todos los días",
+  "recurrenceFirstDate": "Primera fecha",
+  "recurrenceNextDate": "Siguiente repetición",
   "recurrenceTitle": "Repeat",
   "recurrenceNeedsSchedule": "Add a date or time before repeating.",
   "recurrenceIntervalLabel": "Interval",
@@ -1073,7 +1078,7 @@
       }
     }
   },
-  "csvImportIssueMessage": "{code, select, fileTooLarge{El archivo CSV supera los 16 MiB.} invalidUtf8{El CSV debe usar UTF-8 válido.} missingHeader{Falta la cabecera CSV.} malformed{Formato CSV incorrecto.} unknownHeader{Cabecera desconocida «{value}».} duplicateHeader{Cabecera duplicada «{value}».} contentHeaderRequired{La cabecera content es obligatoria.} tooManyTasks{El CSV no puede contener más de 1000 tareas.} tooManyFields{La fila tiene más campos que la cabecera.} contentRequired{content es obligatorio.} invalidPriority{priority debe ser un entero de 1 a 4.} invalidDate{{value} debe usar YYYY-MM-DD.} mixedSchedule{No se puede combinar la fecha de vencimiento con un horario.} timedFieldsRequired{Un horario requiere start_at, end_at y time_zone.} invalidTimestamp{{value} debe usar RFC3339 con un desplazamiento UTC explícito.} invalidTimeZone{time_zone debe ser un nombre IANA válido.} endBeforeStart{end_at debe ser posterior a start_at.} invalidRecurrence{recurrence debe ser day, week o month.} invalidInteger{{value} debe ser un entero de 1 a 999.} intervalWithoutRecurrence{recurrence_interval requiere recurrence.} recurrenceWithoutSchedule{recurrence requiere una fecha u horario.} doneTask{No se pueden importar tareas completadas.} invalidKey{{value} tiene un formato incorrecto.} empty{El CSV no contiene tareas.} duplicateKey{Clave duplicada «{value}».} parentCycle{Las referencias parent_key forman un ciclo.} missingParent{parent_key «{value}» no existe.} childProject{Una subtarea debe usar el mismo proyecto que su tarea principal.} other{No se pudo importar el archivo.}}",
+  "csvImportIssueMessage": "{code, select, fileTooLarge{El archivo CSV supera los 16 MiB.} invalidUtf8{El CSV debe usar UTF-8 válido.} missingHeader{Falta la cabecera CSV.} malformed{Formato CSV incorrecto.} unknownHeader{Cabecera desconocida «{value}».} duplicateHeader{Cabecera duplicada «{value}».} contentHeaderRequired{La cabecera content es obligatoria.} tooManyTasks{El CSV no puede contener más de 1000 tareas.} tooManyFields{La fila tiene más campos que la cabecera.} contentRequired{content es obligatorio.} invalidPriority{priority debe ser un entero de 1 a 4.} invalidDate{{value} debe usar YYYY-MM-DD.} mixedSchedule{No se puede combinar la fecha de vencimiento con un horario.} timedFieldsRequired{Un horario requiere start_at, end_at y time_zone.} invalidTimestamp{{value} debe usar RFC3339 con un desplazamiento UTC explícito.} invalidTimeZone{time_zone debe ser un nombre IANA válido.} endBeforeStart{end_at debe ser posterior a start_at.} invalidWeekdays{recurrence_weekdays — Para week, usa días distintos del 1 al 7 separados por |.} invalidRecurrence{recurrence debe ser day, week o month.} invalidInteger{{value} debe ser un entero de 1 a 999.} intervalWithoutRecurrence{recurrence_interval requiere recurrence.} recurrenceWithoutSchedule{recurrence requiere una fecha u horario.} doneTask{No se pueden importar tareas completadas.} invalidKey{{value} tiene un formato incorrecto.} empty{El CSV no contiene tareas.} duplicateKey{Clave duplicada «{value}».} parentCycle{Las referencias parent_key forman un ciclo.} missingParent{parent_key «{value}» no existe.} childProject{Una subtarea debe usar el mismo proyecto que su tarea principal.} other{No se pudo importar el archivo.}}",
   "@csvImportIssueMessage": {
     "placeholders": {
       "code": {

@@ -2065,6 +2065,21 @@ class AppLocalizationsPt extends AppLocalizations {
   String get timedBlock => 'Bloco de horário';
 
   @override
+  String get recurrenceWorkdays => 'Dias úteis';
+
+  @override
+  String get recurrenceWeekends => 'Fim de semana';
+
+  @override
+  String get recurrenceAllDays => 'Todos os dias';
+
+  @override
+  String get recurrenceFirstDate => 'Primeira data';
+
+  @override
+  String get recurrenceNextDate => 'Próxima repetição';
+
+  @override
   String get recurrenceTitle => 'Repetir';
 
   @override
@@ -3434,6 +3449,8 @@ class AppLocalizationsPt extends AppLocalizations {
           '$value deve ser RFC3339 com deslocamento UTC explícito.',
       'invalidTimeZone': 'time_zone deve ser um nome IANA válido.',
       'endBeforeStart': 'end_at deve ser posterior a start_at.',
+      'invalidWeekdays':
+          'recurrence_weekdays — Para week, use dias diferentes de 1 a 7 separados por |.',
       'invalidRecurrence': 'recurrence deve ser day, week ou month.',
       'invalidInteger': '$value deve ser um inteiro de 1 a 999.',
       'intervalWithoutRecurrence': 'recurrence_interval exige recurrence.',

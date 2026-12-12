@@ -2076,6 +2076,21 @@ class AppLocalizationsRu extends AppLocalizations {
   String get timedBlock => 'Блок времени';
 
   @override
+  String get recurrenceWorkdays => 'Будни';
+
+  @override
+  String get recurrenceWeekends => 'Выходные';
+
+  @override
+  String get recurrenceAllDays => 'Все дни';
+
+  @override
+  String get recurrenceFirstDate => 'Первая дата';
+
+  @override
+  String get recurrenceNextDate => 'Следующий повтор';
+
+  @override
   String get recurrenceTitle => 'Повтор';
 
   @override
@@ -3432,6 +3447,8 @@ class AppLocalizationsRu extends AppLocalizations {
           '$value должен быть в формате RFC3339 с явным смещением UTC.',
       'invalidTimeZone': 'time_zone должен быть корректным именем IANA.',
       'endBeforeStart': 'end_at должен быть позже start_at.',
+      'invalidWeekdays':
+          'recurrence_weekdays — Для week укажите разные дни от 1 до 7 через |.',
       'invalidRecurrence': 'recurrence должен быть day, week или month.',
       'invalidInteger': '$value должен быть целым числом от 1 до 999.',
       'intervalWithoutRecurrence': 'Для recurrence_interval нужен recurrence.',
