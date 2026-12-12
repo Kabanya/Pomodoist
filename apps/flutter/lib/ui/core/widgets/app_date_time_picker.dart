@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:shadcn_ui/shadcn_ui.dart';
 
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
+export 'package:pomodoist/ui/core/localization/app_date_formatter.dart'
+    show pickerUses24Hours, pickerWeekStartsOn;
 
 /// A persistent anchor for date/time panels, including inside manual overlays.
 class AppDateTimePicker extends StatefulWidget {
@@ -148,11 +150,7 @@ class AppDateTimePickerState extends State<AppDateTimePicker> {
     String? helpText,
   }) {
     if (!mounted) return Future.value(null);
-    final material = MaterialLocalizations.of(context);
-    final use24Hours = pickerUses24Hours(
-      material,
-      alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-    );
+    final use24Hours = AppDateFormatter.of(context).uses24Hours;
     return _show<TimeOfDay>(
       (submit) => _TimePanel(
         key: UniqueKey(),
@@ -343,23 +341,6 @@ Rect pickerAvailableSpace(
       ? Rect.fromLTRB(visible.left, visible.top, visible.right, aboveBottom)
       : Rect.fromLTRB(visible.left, belowTop, visible.right, visible.bottom);
 }
-
-bool pickerUses24Hours(
-  MaterialLocalizations material, {
-  required bool alwaysUse24HourFormat,
-}) => switch (material.timeOfDayFormat(
-  alwaysUse24HourFormat: alwaysUse24HourFormat,
-)) {
-  TimeOfDayFormat.h_colon_mm_space_a ||
-  TimeOfDayFormat.a_space_h_colon_mm => false,
-  _ => true,
-};
-
-// Material numbers Sunday as 0; ShadCalendar compares DateTime.weekday (1–7).
-int pickerWeekStartsOn(MaterialLocalizations material) =>
-    material.firstDayOfWeekIndex == 0
-    ? DateTime.sunday
-    : material.firstDayOfWeekIndex;
 
 /// Validates localized keyboard input against the caller's existing date range.
 DateTime? parsePickerDate(
@@ -626,7 +607,7 @@ class _DatePanelState extends State<_DatePanel> {
             selectableDayPredicate: (day) =>
                 !day.isBefore(widget.firstDate) &&
                 !day.isAfter(widget.lastDate),
-            weekStartsOn: pickerWeekStartsOn(material),
+            weekStartsOn: _formatter!.firstWeekday,
             captionLayout: ShadCalendarCaptionLayout.dropdown,
             dayButtonSize: math.max(
               44,
@@ -679,12 +660,7 @@ class _DatePanelState extends State<_DatePanel> {
             child: _TimeEditor(
               key: _timeKey,
               initialTime: widget.initialTime!,
-              use24Hours: pickerUses24Hours(
-                MaterialLocalizations.of(context),
-                alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(
-                  context,
-                ),
-              ),
+              use24Hours: AppDateFormatter.of(context).uses24Hours,
               allowWheels: true,
               enabled: !_allDay,
               onChanged: (value) => setState(() => _time = value),
@@ -701,7 +677,7 @@ class _DatePanelState extends State<_DatePanel> {
     final canSave = _allDay || _time != null;
     final summary = _selected == null
         ? null
-        : '${_formatter!.format(_selected!)} · ${withTime && !_allDay && _time != null ? _time!.format(context) : context.l10n.allDay}';
+        : '${_formatter!.format(_selected!)} · ${withTime && !_allDay && _time != null ? _formatter!.time(_time!) : context.l10n.allDay}';
     return _PickerFrame(
       onSubmit: canSave ? _submit : null,
       onCancel: widget.onCancel,

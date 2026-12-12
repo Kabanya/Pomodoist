@@ -86,6 +86,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get voiceReviewNote => 'ملاحظة';
 
   @override
+  String get settingsTimeFormatTitle => 'تنسيق الوقت';
+
+  @override
+  String get settingsWeekStartTitle => 'أول يوم في الأسبوع';
+
+  @override
   String get settingsDateFormatTitle => 'تنسيق التاريخ';
 
   @override

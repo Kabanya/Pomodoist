@@ -62,5 +62,10 @@ String collaborationCommentTime(
   if (date == null) return '';
   final local = date.toLocal();
   String automatic() => DateFormat.yMMMd(locale).add_jm().format(local);
-  return formatter?.formatWithTime(local, automatic: automatic) ?? automatic();
+  return formatter?.formatWithTime(
+        local,
+        automatic: automatic,
+        automaticDate: () => DateFormat.yMMMd(locale).format(local),
+      ) ??
+      automatic();
 }

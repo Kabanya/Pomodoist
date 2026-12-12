@@ -28,6 +28,8 @@
   "csvExportButton": "导出 CSV",
   "csvExportSuccess": "CSV 文件已准备就绪。",
   "csvExportError": "无法导出 CSV，请重试。",
+  "settingsTimeFormatTitle": "时间格式",
+  "settingsWeekStartTitle": "每周起始日",
   "settingsDateFormatTitle": "日期格式",
   "settingsDateFormatSubtitle": "自动格式遵循应用语言。",
   "settingsDateFormatAutomatic": "自动",

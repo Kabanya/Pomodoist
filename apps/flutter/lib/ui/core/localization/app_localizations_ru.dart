@@ -102,6 +102,12 @@ class AppLocalizationsRu extends AppLocalizations {
   String get voiceReviewNote => 'Заметка';
 
   @override
+  String get settingsTimeFormatTitle => 'Формат времени';
+
+  @override
+  String get settingsWeekStartTitle => 'Первый день недели';
+
+  @override
   String get settingsDateFormatTitle => 'Формат даты';
 
   @override

@@ -522,6 +522,9 @@ class _FilesPanelState extends ConsumerState<FilesPanel> {
           : '${(file.bytes / 1000000).toStringAsFixed(1)} MB',
       AppDateFormatter.of(context).formatWithTime(
         file.createdAt.toLocal(),
+        automaticDate: () => DateFormat.yMd(
+          Localizations.localeOf(context).toLanguageTag(),
+        ).format(file.createdAt.toLocal()),
         automatic: () => DateFormat.yMd(
           Localizations.localeOf(context).toLanguageTag(),
         ).add_jm().format(file.createdAt.toLocal()),

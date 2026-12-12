@@ -235,7 +235,9 @@ class QuickAddDetails extends ConsumerWidget {
               ).formatTaskListDate(schedule.displayDate, context.l10n, now: now)
             : AppDateFormatter.of(context).format(schedule.displayDate);
         final timeLabel = schedule?.isTimed == true
-            ? TimeOfDay.fromDateTime(schedule!.start!.toLocal()).format(context)
+            ? AppDateFormatter.of(
+                context,
+              ).time(TimeOfDay.fromDateTime(schedule!.start!.toLocal()))
             : null;
         final scheduleLabel = timeLabel == null
             ? dateLabel

@@ -28,6 +28,8 @@
   "csvExportButton": "تصدير CSV",
   "csvExportSuccess": "ملف CSV جاهز.",
   "csvExportError": "تعذّر تصدير CSV. يُرجى المحاولة مرة أخرى.",
+  "settingsTimeFormatTitle": "تنسيق الوقت",
+  "settingsWeekStartTitle": "أول يوم في الأسبوع",
   "settingsDateFormatTitle": "تنسيق التاريخ",
   "settingsDateFormatSubtitle": "يتبع التنسيق التلقائي لغة التطبيق.",
   "settingsDateFormatAutomatic": "تلقائي",

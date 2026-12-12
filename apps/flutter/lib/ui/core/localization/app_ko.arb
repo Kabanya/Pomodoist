@@ -23,6 +23,8 @@
   "voiceReviewAdd": "작업 {count}개 추가",
   "voiceReviewDate": "날짜",
   "voiceReviewNote": "메모",
+  "settingsTimeFormatTitle": "시간 형식",
+  "settingsWeekStartTitle": "한 주의 시작 요일",
   "settingsDateFormatTitle": "날짜 형식",
   "settingsDateFormatSubtitle": "자동 형식은 앱 언어를 따릅니다.",
   "settingsDateFormatAutomatic": "자동",

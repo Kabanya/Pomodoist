@@ -20,6 +20,8 @@
   "voiceReviewAdd": "{count, plural, one{1 Aufgabe hinzufügen} other{{count} Aufgaben hinzufügen}}",
   "voiceReviewDate": "Datum",
   "voiceReviewNote": "Notiz",
+  "settingsTimeFormatTitle": "Zeitformat",
+  "settingsWeekStartTitle": "Erster Wochentag",
   "settingsDateFormatTitle": "Datumsformat",
   "settingsDateFormatSubtitle": "Automatisch richtet sich nach der App-Sprache.",
   "settingsDateFormatAutomatic": "Automatisch",

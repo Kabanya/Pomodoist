@@ -1199,6 +1199,14 @@ follow the same rules; invalid drafts remain editable.
 Preserve date bounds and cancellation. No account sync, native-widget change,
 new dependency or database migration is introduced.
 
+General Settings places Time format and First day of week after Date format.
+Use the same select rows with localized examples and full weekday names.
+Store `app.timeFormat` and `app.weekStart` locally. Automatic keeps the existing
+locale and system clock defaults and the Monday start in Habits. Explicit
+12-hour and 24-hour choices apply to clock labels and editors in both windows.
+An explicit weekday sets the start of calendar grids, pickers and habit weeks.
+Keep timestamps, durations, recurrence rules and Quick Add syntax unchanged.
+
 ### Date and time selection
 
 Use `AppDateTimePicker` for date/time selection in Quick Add, task details,
@@ -1237,7 +1245,7 @@ start; new intervals use the caller's existing duration preference. The separate
 bulk due panel retains natural-language parsing.
 
 Preserve the date format preference (localized input in Automatic),
-first weekday, and 12/24-hour time with the system override. ShadCalendar uses
+first weekday, and the selected clock format. Only Automatic follows the system override. ShadCalendar uses
 DateTime weekday numbering (1–7),
 whereas Material uses 0 for Sunday. Use the exported ShadTimePicker fields so an
 empty field invalidates the draft instead of retaining the previous time.
@@ -1305,7 +1313,7 @@ when wrapping below its date; only an individually oversized block may wrap
 internally for accessibility. Recurrence gets its own line. Ranges crossing
 local midnight use separate dated start/end lines; Start only still omits the
 end, and Upcoming omits the start date already shown in its group heading.
-Preserve Smart / Start only / Range and the system's 12/24-hour format.
+Preserve Smart / Start only / Range and the selected 12/24-hour format.
 
 The next metadata row groups project, Focus count and descendant count together
 at the leading edge, in that order, with 8 px horizontal gaps and intrinsic
@@ -2367,7 +2375,7 @@ separately. Passing analysis or unit tests does not establish visual quality.
 The personal `/habits` destination reuses the shell, palette, Geist typography,
 Lucide icons and shared controls. It is optional in bottom navigation; adding
 the destination never changes an existing selection. The week strip starts on
-Monday and keeps the selected day visible when moving between weeks. Today
+Monday by default and keeps the selected day visible when moving between weeks. Today
 is marked separately from the selected day. Summaries count fully completed
 habits; rows retain partial progress and clamp displayed counts to the daily
 goal. Future days are read-only. Ended habits remain available in Finished
@@ -2376,7 +2384,7 @@ so earlier dates can still be corrected.
 Day rhythm is the default active-habit view. Its header shows the localized
 subtitle and New habit action; Active / Finished remains available. Ignore the
 obsolete `habits.viewMode.v1` preference without deleting stored settings. The
-Monday-first week strip distinguishes the selected date from Today, includes
+configurable week strip distinguishes the selected date from Today, includes
 week navigation and a Today action, and scrolls horizontally rather than
 shrinking 44 px targets. Below it, show the selected date and fully completed /
 planned habit summary.

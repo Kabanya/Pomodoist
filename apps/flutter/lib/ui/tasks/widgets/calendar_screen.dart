@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_branch_widgets.dart';
 import 'package:pomodoist/ui/core/widgets/app_action_menu.dart';
@@ -221,10 +222,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final selected = widget.selectedDate ?? state.now;
     final day = DateTime(selected.year, selected.month, selected.day);
     final mode = state.settings.mode;
-    final material = MaterialLocalizations.of(context);
-    final firstWeekday = material.firstDayOfWeekIndex == 0
-        ? 7
-        : material.firstDayOfWeekIndex;
+    final firstWeekday = AppDateFormatter.of(context).firstWeekday;
     final presentation = mobile
         ? vm.mobilePresentation(day, firstWeekday: firstWeekday)
         : vm.presentation(day, mode, firstWeekday: firstWeekday);
@@ -722,10 +720,9 @@ String _calendarClock(int minute) =>
     '${(minute ~/ 60).toString().padLeft(2, '0')}:${(minute % 60).toString().padLeft(2, '0')}';
 String _calendarTime(BuildContext context, int minute) => minute == 1440
     ? _calendarTime(context, 0)
-    : MaterialLocalizations.of(context).formatTimeOfDay(
-        TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
-        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-      );
+    : AppDateFormatter.of(
+        context,
+      ).time(TimeOfDay(hour: minute ~/ 60, minute: minute % 60));
 bool _sameCalendarDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 DateTime _shiftCalendarDate(DateTime day, CalendarMode mode, int direction) =>

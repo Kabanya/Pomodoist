@@ -365,8 +365,8 @@ class _TimelineControlsPopoverState
                 onPressed: _toggle,
                 trailing: const Icon(LucideIcons.chevronDown, size: 18),
                 child: Text(
-                  '${_formatMinutes(visibleHours.startMinutes)} – '
-                  '${_formatMinutes(visibleHours.endMinutes)}',
+                  '${_formatMinutes(context, visibleHours.startMinutes)} – '
+                  '${_formatMinutes(context, visibleHours.endMinutes)}',
                   style: Theme.of(
                     context,
                   ).textTheme.labelLarge?.merge(AppTheme.monoTextStyle),
@@ -442,10 +442,13 @@ class _VisibleHoursControls extends ConsumerWidget {
                 if (isStart
                     ? value < visibleHours.endMinutes
                     : value > visibleHours.startMinutes)
-                  ShadOption(value: value, child: Text(_formatMinutes(value))),
+                  ShadOption(
+                    value: value,
+                    child: Text(_formatMinutes(context, value)),
+                  ),
             ],
             selectedOptionBuilder: (context, value) =>
-                Text(_formatMinutes(value)),
+                Text(_formatMinutes(context, value)),
           ),
           const SizedBox(height: 8),
         ],

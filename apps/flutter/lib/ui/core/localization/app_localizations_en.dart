@@ -98,6 +98,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceReviewNote => 'Note';
 
   @override
+  String get settingsTimeFormatTitle => 'Time format';
+
+  @override
+  String get settingsWeekStartTitle => 'First day of week';
+
+  @override
   String get settingsDateFormatTitle => 'Date format';
 
   @override

@@ -389,7 +389,9 @@ class _HabitEditorState extends ConsumerState<HabitEditor> {
                           spacing: 4,
                           runSpacing: 4,
                           children: [
-                            for (var d = 1; d <= 7; d++)
+                            for (final d in AppDateFormatter.of(
+                              context,
+                            ).weekStart.days)
                               Semantics(
                                 selected: _weekdays.contains(d),
                                 child: ShadButton.secondary(
@@ -737,7 +739,9 @@ class _HabitEditorState extends ConsumerState<HabitEditor> {
                                   setState(() => _time = value);
                                 }
                               },
-                              child: Text(_time.format(context)),
+                              child: Text(
+                                AppDateFormatter.of(context).time(_time),
+                              ),
                             ),
                           ),
                         ),

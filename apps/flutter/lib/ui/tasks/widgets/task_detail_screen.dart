@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_blocking_controls.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_description_field.dart';
 import 'package:pomodoist/domain/models/settings/task_preferences.dart';
@@ -1574,7 +1575,7 @@ class _WeekdayPicker extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = context.appColors;
-    final first = pickerWeekStartsOn(MaterialLocalizations.of(context));
+    final first = AppDateFormatter.of(context).firstWeekday;
     final days = List.generate(7, (i) => (first - 1 + i) % 7 + 1);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

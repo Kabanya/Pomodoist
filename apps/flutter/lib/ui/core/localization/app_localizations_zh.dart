@@ -86,6 +86,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voiceReviewNote => '备注';
 
   @override
+  String get settingsTimeFormatTitle => '时间格式';
+
+  @override
+  String get settingsWeekStartTitle => '每周起始日';
+
+  @override
   String get settingsDateFormatTitle => '日期格式';
 
   @override

@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -260,10 +261,7 @@ class HabitOverview extends ConsumerWidget {
                     title: l.habitReminder,
                     subtitle: time == null
                         ? l.habitPeriodNoTimeReason
-                        : '${habitScheduleLabel(context, row, view.selectedDay)} · ${MaterialLocalizations.of(context).formatTimeOfDay(
-                            TimeOfDay(hour: time ~/ 60, minute: time % 60),
-                            alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-                          )}',
+                        : '${habitScheduleLabel(context, row, view.selectedDay)} · ${AppDateFormatter.of(context).time(TimeOfDay(hour: time ~/ 60, minute: time % 60))}',
                     onPressed: view.saving ? null : edit,
                   ),
                   if (view.reminderStatus != HabitReminderStatus.available)

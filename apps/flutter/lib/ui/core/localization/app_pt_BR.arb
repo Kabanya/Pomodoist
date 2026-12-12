@@ -28,6 +28,8 @@
   "csvExportButton": "Exportar CSV",
   "csvExportSuccess": "O arquivo CSV está pronto.",
   "csvExportError": "Não foi possível exportar o CSV. Tente novamente.",
+  "settingsTimeFormatTitle": "Formato de hora",
+  "settingsWeekStartTitle": "Primeiro dia da semana",
   "settingsDateFormatTitle": "Formato de data",
   "settingsDateFormatSubtitle": "O formato automático segue o idioma do aplicativo.",
   "settingsDateFormatAutomatic": "Automático",

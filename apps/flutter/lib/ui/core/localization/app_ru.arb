@@ -20,6 +20,8 @@
   "voiceReviewAdd": "{count, plural, one{Добавить {count} задачу} few{Добавить {count} задачи} many{Добавить {count} задач} other{Добавить {count} задачи}}",
   "voiceReviewDate": "Дата",
   "voiceReviewNote": "Заметка",
+  "settingsTimeFormatTitle": "Формат времени",
+  "settingsWeekStartTitle": "Первый день недели",
   "settingsDateFormatTitle": "Формат даты",
   "settingsDateFormatSubtitle": "Автоматический формат зависит от языка приложения.",
   "settingsDateFormatAutomatic": "Автоматически",

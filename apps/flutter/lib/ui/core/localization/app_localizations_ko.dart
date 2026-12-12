@@ -86,6 +86,12 @@ class AppLocalizationsKo extends AppLocalizations {
   String get voiceReviewNote => '메모';
 
   @override
+  String get settingsTimeFormatTitle => '시간 형식';
+
+  @override
+  String get settingsWeekStartTitle => '한 주의 시작 요일';
+
+  @override
   String get settingsDateFormatTitle => '날짜 형식';
 
   @override

@@ -20,6 +20,8 @@
   "voiceReviewAdd": "{count, plural, one{Añadir 1 tarea} other{Añadir {count} tareas}}",
   "voiceReviewDate": "Fecha",
   "voiceReviewNote": "Nota",
+  "settingsTimeFormatTitle": "Formato de hora",
+  "settingsWeekStartTitle": "Primer día de la semana",
   "settingsDateFormatTitle": "Formato de fecha",
   "settingsDateFormatSubtitle": "El formato automático sigue el idioma de la aplicación.",
   "settingsDateFormatAutomatic": "Automático",

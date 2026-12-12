@@ -231,11 +231,7 @@ bool _isSameDay(DateTime first, DateTime second) =>
     first.day == second.day;
 
 String _formatTime(BuildContext context, DateTime date) {
-  return MaterialLocalizations.of(context).formatTimeOfDay(
-    TimeOfDay.fromDateTime(date),
-    alwaysUse24HourFormat:
-        MediaQuery.maybeOf(context)?.alwaysUse24HourFormat ?? false,
-  );
+  return AppDateFormatter.of(context).time(TimeOfDay.fromDateTime(date));
 }
 
 String focusIntervalTypeLabel(AppLocalizations l10n, String type) {

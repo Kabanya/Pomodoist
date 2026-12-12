@@ -241,6 +241,18 @@ abstract class AppLocalizations {
   /// **'Note'**
   String get voiceReviewNote;
 
+  /// No description provided for @settingsTimeFormatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time format'**
+  String get settingsTimeFormatTitle;
+
+  /// No description provided for @settingsWeekStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First day of week'**
+  String get settingsWeekStartTitle;
+
   /// No description provided for @settingsDateFormatTitle.
   ///
   /// In en, this message translates to:

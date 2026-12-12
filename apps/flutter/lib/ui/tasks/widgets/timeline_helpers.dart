@@ -13,8 +13,13 @@ double _timelineProjectColumnWidth(BuildContext context, double width) =>
       MediaQuery.textScalerOf(context).scale(width < 600 ? 112 : 128),
     );
 
-double _timelineRulerTail(BuildContext context) =>
-    math.max(38, MediaQuery.textScalerOf(context).scale(38));
+double _timelineRulerTail(BuildContext context) {
+  final width =
+      AppDateFormatter.of(context).timeFormat == AppTimeFormat.twelveHour
+      ? 72.0
+      : 38.0;
+  return math.max(width, MediaQuery.textScalerOf(context).scale(width));
+}
 
 const _inlineAddWidth = 280.0;
 
@@ -116,10 +121,14 @@ int _floorSnapMinutes(int minutes) {
   return (minutes ~/ timelineSnapMinutes) * timelineSnapMinutes;
 }
 
-String _formatMinutes(int minutes) {
+String _formatMinutes(BuildContext context, int minutes) {
   final clamped = minutes.clamp(0, timelineMinutesPerDay);
   final hour = clamped ~/ 60;
   final minute = clamped % 60;
+  final formatter = AppDateFormatter.of(context);
+  if (formatter.timeFormat == AppTimeFormat.twelveHour) {
+    return formatter.time(TimeOfDay(hour: hour % 24, minute: minute));
+  }
   return '${hour.toString().padLeft(2, '0')}:${minute.toString().padLeft(2, '0')}';
 }
 

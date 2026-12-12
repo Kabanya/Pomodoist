@@ -98,6 +98,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get voiceReviewNote => 'Nota';
 
   @override
+  String get settingsTimeFormatTitle => 'Formato de hora';
+
+  @override
+  String get settingsWeekStartTitle => 'Primeiro dia da semana';
+
+  @override
   String get settingsDateFormatTitle => 'Formato de data';
 
   @override
@@ -5664,6 +5670,12 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get voiceReviewNote => 'Nota';
+
+  @override
+  String get settingsTimeFormatTitle => 'Formato de hora';
+
+  @override
+  String get settingsWeekStartTitle => 'Primeiro dia da semana';
 
   @override
   String get settingsDateFormatTitle => 'Formato de data';

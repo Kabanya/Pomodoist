@@ -10,27 +10,75 @@ import 'package:pomodoist/ui/core/localization/app_localizations.dart';
 class AppDateFormatScope extends InheritedWidget {
   const AppDateFormatScope({
     required this.format,
+    this.timeFormat = AppTimeFormat.automatic,
+    this.weekStart = AppWeekStart.automatic,
     required super.child,
     super.key,
   });
 
   final AppDateFormat format;
+  final AppTimeFormat timeFormat;
+  final AppWeekStart weekStart;
 
   @override
   bool updateShouldNotify(AppDateFormatScope oldWidget) =>
-      format != oldWidget.format;
+      format != oldWidget.format ||
+      timeFormat != oldWidget.timeFormat ||
+      weekStart != oldWidget.weekStart;
 }
 
 /// Keeps automatic formatting at the call site so existing labels stay intact.
 class AppDateFormatter {
-  const AppDateFormatter(this.mode, this.material, this.locale);
+  const AppDateFormatter(
+    this.mode,
+    this.material,
+    this.locale, {
+    this.timeFormat = AppTimeFormat.automatic,
+    this.weekStart = AppWeekStart.automatic,
+    this.system24Hours = false,
+  });
 
-  factory AppDateFormatter.of(BuildContext context) => AppDateFormatter(
-    context.dependOnInheritedWidgetOfExactType<AppDateFormatScope>()?.format ??
-        AppDateFormat.automatic,
-    MaterialLocalizations.of(context),
-    Localizations.localeOf(context).toString(),
-  );
+  factory AppDateFormatter.of(BuildContext context) {
+    final scope = context
+        .dependOnInheritedWidgetOfExactType<AppDateFormatScope>();
+    return AppDateFormatter(
+      scope?.format ?? AppDateFormat.automatic,
+      MaterialLocalizations.of(context),
+      Localizations.localeOf(context).toString(),
+      timeFormat: scope?.timeFormat ?? AppTimeFormat.automatic,
+      weekStart: scope?.weekStart ?? AppWeekStart.automatic,
+      system24Hours: MediaQuery.maybeAlwaysUse24HourFormatOf(context) ?? false,
+    );
+  }
+
+  final AppTimeFormat timeFormat;
+  final AppWeekStart weekStart;
+  final bool system24Hours;
+
+  int get firstWeekday => weekStart.resolve(pickerWeekStartsOn(material));
+
+  bool get uses24Hours => switch (timeFormat) {
+    AppTimeFormat.automatic => pickerUses24Hours(
+      material,
+      alwaysUse24HourFormat: system24Hours,
+    ),
+    AppTimeFormat.twelveHour => false,
+    AppTimeFormat.twentyFourHour => true,
+  };
+
+  String time(TimeOfDay value) {
+    if (timeFormat == AppTimeFormat.automatic) {
+      return material.formatTimeOfDay(
+        value,
+        alwaysUse24HourFormat: system24Hours,
+      );
+    }
+    final pattern = uses24Hours ? 'HH:mm' : 'h:mm a';
+    return intl.DateFormat(
+      pattern,
+      locale,
+    ).format(DateTime.utc(2000, 1, 1, value.hour, value.minute));
+  }
 
   final AppDateFormat mode;
   final MaterialLocalizations material;
@@ -105,9 +153,14 @@ class AppDateFormatter {
   String formatWithTime(
     DateTime date, {
     required String Function() automatic,
-  }) => mode == AppDateFormat.automatic
-      ? automatic()
-      : '${format(date)} ${intl.DateFormat.jm(locale).format(date)}';
+    String Function()? automaticDate,
+  }) {
+    if (mode == AppDateFormat.automatic &&
+        timeFormat == AppTimeFormat.automatic) {
+      return automatic();
+    }
+    return '${format(date, automatic: automaticDate)} ${time(TimeOfDay.fromDateTime(date))}';
+  }
 
   DateTime? parse(String text, {DateTime? now}) {
     final normalized = normalizeDateDigits(text.trim());
@@ -129,3 +182,20 @@ class AppDateFormatter {
     }
   }
 }
+
+bool pickerUses24Hours(
+  MaterialLocalizations material, {
+  required bool alwaysUse24HourFormat,
+}) => switch (material.timeOfDayFormat(
+  alwaysUse24HourFormat: alwaysUse24HourFormat,
+)) {
+  TimeOfDayFormat.h_colon_mm_space_a ||
+  TimeOfDayFormat.a_space_h_colon_mm => false,
+  _ => true,
+};
+
+// Material numbers Sunday as 0; ShadCalendar compares DateTime.weekday (1–7).
+int pickerWeekStartsOn(MaterialLocalizations material) =>
+    material.firstDayOfWeekIndex == 0
+    ? DateTime.sunday
+    : material.firstDayOfWeekIndex;

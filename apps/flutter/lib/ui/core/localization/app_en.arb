@@ -69,6 +69,8 @@
       }
     }
   },
+  "settingsTimeFormatTitle": "Time format",
+  "settingsWeekStartTitle": "First day of week",
   "settingsDateFormatTitle": "Date format",
   "settingsDateFormatSubtitle": "Automatic follows the app language.",
   "settingsDateFormatAutomatic": "Automatic",

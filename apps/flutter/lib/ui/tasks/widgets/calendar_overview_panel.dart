@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -12,7 +13,6 @@ import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/localization/formatters.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/core/widgets/action_feedback.dart';
-import 'package:pomodoist/ui/core/widgets/app_date_time_picker.dart';
 import 'package:pomodoist/ui/focus/view_models/focus_view_model.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_preset_localizations.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
@@ -67,7 +67,6 @@ class _CalendarOverviewPanelState extends ConsumerState<CalendarOverviewPanel> {
     final colors = context.appColors;
     final focus = ref.watch(focusViewModelProvider);
     final selected = DateUtils.dateOnly(widget.selectedDate);
-    final material = MaterialLocalizations.of(context);
 
     return Material(
       color: colors.surface,
@@ -97,7 +96,7 @@ class _CalendarOverviewPanelState extends ConsumerState<CalendarOverviewPanel> {
               initialMonth: DateTime(selected.year, selected.month),
               fromMonth: DateTime(math.min(1900, selected.year)),
               toMonth: DateTime(math.max(2200, selected.year), 12, 31),
-              weekStartsOn: pickerWeekStartsOn(material),
+              weekStartsOn: AppDateFormatter.of(context).firstWeekday,
               allowDeselection: false,
               dayButtonSize: 32,
               navigationButtonSize: 32,

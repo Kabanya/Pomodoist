@@ -86,6 +86,12 @@ class AppLocalizationsJa extends AppLocalizations {
   String get voiceReviewNote => 'メモ';
 
   @override
+  String get settingsTimeFormatTitle => '時刻の形式';
+
+  @override
+  String get settingsWeekStartTitle => '週の開始日';
+
+  @override
   String get settingsDateFormatTitle => '日付の形式';
 
   @override

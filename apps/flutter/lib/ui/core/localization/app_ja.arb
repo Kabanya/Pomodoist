@@ -23,6 +23,8 @@
   "voiceReviewAdd": "{count} 件のタスクを追加",
   "voiceReviewDate": "日付",
   "voiceReviewNote": "メモ",
+  "settingsTimeFormatTitle": "時刻の形式",
+  "settingsWeekStartTitle": "週の開始日",
   "settingsDateFormatTitle": "日付の形式",
   "settingsDateFormatSubtitle": "自動の場合はアプリの言語に従います。",
   "settingsDateFormatAutomatic": "自動",

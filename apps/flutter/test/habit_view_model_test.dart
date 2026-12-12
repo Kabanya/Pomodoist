@@ -1,3 +1,4 @@
+import 'package:pomodoist/domain/models/settings/app_date_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:drift/native.dart';
@@ -19,6 +20,7 @@ void main() {
       addTearDown(db.close);
       final container = ProviderContainer(
         overrides: [
+          habitWeekStartProvider.overrideWithValue(AppWeekStart.automatic),
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FixedClock(now)),
           projectsProvider.overrideWith((_) => Stream.value([])),
@@ -73,6 +75,7 @@ void main() {
       addTearDown(db.close);
       final container = ProviderContainer(
         overrides: [
+          habitWeekStartProvider.overrideWithValue(AppWeekStart.sunday),
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FixedClock(now)),
           projectsProvider.overrideWith((_) => Stream.value([])),
@@ -99,6 +102,9 @@ void main() {
       expect(await vm.addCheckIn(id, period: HabitDayPeriod.night), isTrue);
       await pumpEventQueue();
       var state = container.read(habitsViewModelProvider);
+      expect(state.weekStart, DateTime(2026, 9, 27));
+      expect(state.rows.single.history.first.day, state.weekStart);
+      expect(state.rows.single.history.last.day, state.selectedDay);
       expect(state.planned, 1);
       expect(state.completed, 0);
       expect(state.rows.single.count, 1);
@@ -162,6 +168,7 @@ void main() {
       addTearDown(db.close);
       final container = ProviderContainer(
         overrides: [
+          habitWeekStartProvider.overrideWithValue(AppWeekStart.automatic),
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FixedClock(now)),
           projectsProvider.overrideWith((_) => Stream.value([])),
@@ -285,6 +292,7 @@ void main() {
       addTearDown(db.close);
       final container = ProviderContainer(
         overrides: [
+          habitWeekStartProvider.overrideWithValue(AppWeekStart.automatic),
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FixedClock(now)),
           habitsProvider.overrideWith((_) => Stream.value([habit])),
@@ -346,6 +354,7 @@ void main() {
     addTearDown(db.close);
     final container = ProviderContainer(
       overrides: [
+        habitWeekStartProvider.overrideWithValue(AppWeekStart.automatic),
         appDatabaseProvider.overrideWithValue(db),
         clockProvider.overrideWithValue(FixedClock(utc)),
         habitsProvider.overrideWith((_) => Stream.value([])),
@@ -392,6 +401,7 @@ void main() {
       addTearDown(db.close);
       final container = ProviderContainer(
         overrides: [
+          habitWeekStartProvider.overrideWithValue(AppWeekStart.automatic),
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FixedClock(now)),
           habitsProvider.overrideWith((_) => Stream.value([habit])),
@@ -451,6 +461,7 @@ void main() {
       addTearDown(db.close);
       final container = ProviderContainer(
         overrides: [
+          habitWeekStartProvider.overrideWithValue(AppWeekStart.automatic),
           appDatabaseProvider.overrideWithValue(db),
           clockProvider.overrideWithValue(FixedClock(now)),
           habitsProvider.overrideWith((_) => Stream.value([habit])),
