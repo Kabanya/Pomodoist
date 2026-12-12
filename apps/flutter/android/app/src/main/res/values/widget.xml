@@ -1,0 +1,58 @@
+<resources>
+    <string name="widget_compact">Pomodoist · Compact</string>
+    <string name="widget_focus">Pomodoist · Focus</string>
+    <string name="widget_pomo">Pomodoist · Pomo</string>
+    <string name="widget_error">Could not update Focus. Try again.</string>
+    <string name="widget_start">Start focus</string>
+    <string name="widget_description">Focus timer, current task and playback controls</string>
+    <string name="widget_phase">Focus</string>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_ink">#171717</color>
+    <color name="widget_muted">#606060</color>
+    <color name="widget_accent">#C4382C</color>
+    <color name="widget_mint">#137454</color>
+    <style name="WidgetPanel">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:background">@drawable/widget_panel</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingLeft">12dp</item>
+        <item name="android:paddingRight">12dp</item>
+    </style>
+    <style name="WidgetText">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">@color/widget_ink</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:includeFontPadding">false</item>
+    </style>
+    <style name="WidgetPhase" parent="WidgetText">
+        <item name="android:text">@string/widget_phase</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:textColor">@color/widget_accent</item>
+    </style>
+    <style name="WidgetTimer" parent="WidgetText">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFeatureSettings">tnum</item>
+        <item name="android:textDirection">ltr</item>
+        <item name="android:textSize">30sp</item>
+        <item name="android:autoSizeTextType">uniform</item>
+        <item name="android:autoSizeMinTextSize">14sp</item>
+        <item name="android:autoSizeMaxTextSize">44sp</item>
+        <item name="android:autoSizeStepGranularity">1sp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:layout_height">match_parent</item>
+    </style>
+    <style name="WidgetControl">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:padding">2dp</item>
+        <item name="android:src">@drawable/widget_play</item>
+        <item name="android:contentDescription">@string/widget_start</item>
+    </style>
+</resources>

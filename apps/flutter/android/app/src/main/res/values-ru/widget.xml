@@ -1,0 +1,9 @@
+<resources>
+    <string name="widget_compact">Pomodoist · Компактный</string>
+    <string name="widget_focus">Pomodoist · Фокус</string>
+    <string name="widget_pomo">Pomodoist · Pomo</string>
+    <string name="widget_error">Не удалось изменить состояние фокуса. Попробуйте ещё раз.</string>
+    <string name="widget_start">Начать фокус</string>
+    <string name="widget_description">Таймер фокусировки, текущая задача и управление сессией</string>
+    <string name="widget_phase">Фокус</string>
+</resources>

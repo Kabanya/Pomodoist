@@ -1,0 +1,10 @@
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:initialLayout="@layout/widget_pomo"
+    android:previewLayout="@layout/widget_pomo"
+    android:description="@string/widget_description"
+    android:minWidth="250dp" android:minHeight="115dp"
+    android:targetCellWidth="4" android:targetCellHeight="2"
+    android:minResizeWidth="250dp" android:minResizeHeight="115dp"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

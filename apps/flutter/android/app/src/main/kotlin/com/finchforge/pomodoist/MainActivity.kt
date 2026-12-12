@@ -27,6 +27,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        FocusWidgetBridge.detach(flutterEngine)
         calendars?.dispose()
         calendars = null
         androidSpeech?.dispose()
@@ -36,6 +37,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        FocusWidgetBridge.attach(applicationContext, flutterEngine)
         calendars = DeviceCalendars(this, flutterEngine.dartExecutor.binaryMessenger)
         androidSpeech = AndroidSpeechChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         FocusProtectionChannel.attach(this, flutterEngine)

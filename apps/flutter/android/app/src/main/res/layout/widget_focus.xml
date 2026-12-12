@@ -1,0 +1,16 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" style="@style/WidgetPanel"
+    android:orientation="vertical" android:paddingTop="9dp" android:paddingBottom="4dp">
+    <TextView android:id="@+id/widget_phase" style="@style/WidgetPhase" />
+    <include layout="@layout/widget_timer" android:layout_width="match_parent"
+        android:layout_height="0dp" android:layout_weight="1" />
+    <TextView android:id="@+id/widget_title" style="@style/WidgetText"
+        android:text="Pomodoist" />
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/widget_progress" style="@style/WidgetPhase"
+            android:layout_width="0dp" android:layout_weight="1" android:text="○ ○ ○ ○" />
+        <ImageButton android:id="@+id/widget_control" style="@style/WidgetControl"
+            android:background="@null" />
+    </LinearLayout>
+</LinearLayout>
