@@ -214,6 +214,7 @@ test ! -e "$invalid_appdir"
 printf '#!/usr/bin/env bash\nexit 128\n' > "$fake_bin/git"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$fake_bin/linuxdeploy"
 printf '#!/usr/bin/env bash\n' > "$fake_bin/appimagetool"
+printf 'test -z "${VERSION+x}" || exit 1\n' >> "$fake_bin/appimagetool"
 printf 'test "${SOURCE_DATE_EPOCH:-}" = "1786924800"\n' >> "$fake_bin/appimagetool"
 printf 'case " $* " in *" --no-appstream "*) ;; *) exit 2 ;; esac\n' \
   >> "$fake_bin/appimagetool"
@@ -224,6 +225,7 @@ printf 'runtime\n' > "$test_root/runtime-x86_64"
 
 source_archive_output="$test_root/source archive output"
 env -u SOURCE_DATE_EPOCH \
+VERSION=1.0.0 \
 PATH="$fake_bin:$PATH" \
 POMODOIST_LINUX_BUNDLE="$bundle" \
 POMODOIST_APPIMAGE_OUTPUT_DIR="$source_archive_output" \

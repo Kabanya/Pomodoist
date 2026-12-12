@@ -151,11 +151,12 @@ if [[ ! "$source_date_epoch" =~ ^[0-9]+$ ]]; then
   exit 64
 fi
 
+# Keep the release in AppStream. AppImageLauncher appends X-AppImage-Version
+# to the launcher name when appimagetool receives VERSION.
 ARCH=x86_64 \
-VERSION="$version" \
 SOURCE_DATE_EPOCH="$source_date_epoch" \
 APPIMAGE_EXTRACT_AND_RUN=1 \
-  "$appimagetool" \
+  env -u VERSION "$appimagetool" \
     --no-appstream \
     --runtime-file "$runtime" \
     --comp zstd \
