@@ -6,6 +6,7 @@ import 'package:app_account/app_account.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoist/config/account_providers.dart';
 import 'package:pomodoist/config/providers.dart';
@@ -23,6 +24,8 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues(const {});
+    // Integrations also loads the external calendar list from secure storage.
+    FlutterSecureStorage.setMockInitialValues({});
   });
 
   testWidgets('connected agents are limited to configured signed-in accounts', (
