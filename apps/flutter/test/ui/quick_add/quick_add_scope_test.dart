@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/tasks/view_models/project_picker_options.dart';
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,7 +19,7 @@ void main() {
         _project(inboxProjectId, name: 'Inbox'),
         _project('study', name: 'Учёба'),
       ];
-      List<String> options(String query) => quickAddProjectOptions(
+      List<String> options(String query) => projectPickerOptions(
         projects,
         query,
         displayName: (project) =>

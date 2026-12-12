@@ -1,3 +1,4 @@
+import 'project_picker_options.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/config/task_preferences_dependencies.dart';
@@ -133,14 +134,12 @@ final projectMoveTargetsProvider = Provider.autoDispose
           .whenData(
             (items) => List.unmodifiable(
               projectRows(
-                items
-                    .where(
-                      (p) =>
-                          p.id != inboxProjectId &&
-                          !p.isArchived &&
-                          !p.isDeleted,
-                    )
-                    .toList(),
+                alphabeticalProjects(
+                  items.where(
+                    (p) =>
+                        p.id != inboxProjectId && !p.isArchived && !p.isDeleted,
+                  ),
+                ),
               ).where(
                 (row) => canParentProject(
                   items,

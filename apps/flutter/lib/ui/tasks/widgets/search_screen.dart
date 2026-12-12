@@ -1,6 +1,6 @@
 import 'package:pomodoist/ui/tasks/view_models/task_subtask_progress.dart';
 import 'package:pomodoist/ui/tasks/view_models/search_view_model.dart';
-import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_select.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart'
     show LucideIcons, ShadButton, ShadInput;
@@ -111,25 +111,14 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                       children: [
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 240),
-                          child: DropdownButton<String>(
-                            isExpanded: true,
-                            value: projectId,
-                            hint: Text(l10n.searchAllProjects),
-                            items: [
-                              DropdownMenuItem(
-                                value: null,
-                                child: Text(l10n.searchAllProjects),
-                              ),
-                              for (final project in projects)
-                                DropdownMenuItem(
-                                  value: project.id,
-                                  child: Text(
-                                    project.displayName(context.l10n),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                            ],
-                            onChanged: (value) => _viewModel.setProject(value),
+                          child: ProjectSelect(
+                            projects: projects,
+                            selectedId: projectId,
+                            specialOption: (
+                              label: l10n.searchAllProjects,
+                              icon: LucideIcons.listFilter,
+                            ),
+                            onChanged: _viewModel.setProject,
                           ),
                         ),
                         DropdownButton<TaskSearchStatus>(

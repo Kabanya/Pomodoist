@@ -1,6 +1,6 @@
 import 'package:pomodoist/ui/tasks/view_models/task_blocking_view_model.dart';
 import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
-import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_picker.dart';
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
@@ -366,13 +366,39 @@ class _TaskSelectionRegionState extends ConsumerState<TaskSelectionRegion> {
     final projects = ref
         .read(taskSelectionViewModelProvider(_identity))
         .projects;
-    final projectId = await _showChoice<String>(
+    final projectId = await showAdaptiveTaskPanel<String>(
       context,
-      title: context.l10n.taskProject,
-      choices: [
-        for (final project in projects)
-          (project.id, project.displayName(context.l10n)),
-      ],
+      builder: (panelContext) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          12,
+          12,
+          12,
+          16 +
+              (_usesTouchPanels
+                  ? MediaQuery.viewInsetsOf(panelContext).bottom
+                  : 0),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              context.l10n.taskProject,
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: ProjectPicker(
+                projects: projects,
+                touchTargets: projectPickerUsesTouch(panelContext),
+                onClose: () => Navigator.pop(panelContext),
+                onSelected: (project) =>
+                    Navigator.pop(panelContext, project?.id),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
     if (projectId == null || !mounted) return;
     final failed = await _viewModel.setProject(

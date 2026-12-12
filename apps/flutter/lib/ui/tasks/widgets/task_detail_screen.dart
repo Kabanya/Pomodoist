@@ -44,7 +44,7 @@ import 'package:pomodoist/ui/tasks/widgets/quick_add_bar.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_text_controller.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_list_item.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_motion.dart';
-import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_select.dart';
 
 enum _TaskDetailTab { details, files, discussion }
 
@@ -836,7 +836,6 @@ class _TaskProperties extends ConsumerWidget {
       List<Widget> items, {
       Key? key,
       FocusNode? focusNode,
-      bool enabled = true,
     }) => LayoutBuilder(
       builder: (context, constraints) => ShadMenubar(
         key: key,
@@ -845,7 +844,7 @@ class _TaskProperties extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         items: [
           ShadMenubarItem(
-            enabled: task.canEdit && enabled,
+            enabled: task.canEdit,
             height: 44,
             width: constraints.maxWidth,
             focusNode: focusNode,
@@ -1004,41 +1003,25 @@ class _TaskProperties extends ConsumerWidget {
         _PropertyRow(
           icon: LucideIcons.folder,
           label: l10n.taskProject,
-          child: menu(
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    task.projectId == inboxProjectId
-                        ? l10n.navInbox
-                        : projectName ?? l10n.navInbox,
-                  ),
-                ),
-                const Icon(LucideIcons.chevronDown, size: 14),
-              ],
-            ),
-            [
-              for (final project in projects)
-                ShadContextMenuItem(
-                  height: 44,
-                  trailing: Icon(
-                    task.projectId == project.id ? LucideIcons.check : null,
-                    size: 16,
-                  ),
-                  onPressed: () => unawaited(() async {
-                    try {
-                      await ref
-                          .read(taskDetailViewModelProvider(task.id).notifier)
-                          .setProject(project.id);
-                    } catch (_) {
-                      if (context.mounted) _showEditFailure(context);
-                    }
-                  }()),
-                  child: Text(project.displayName(l10n)),
-                ),
-            ],
+          child: ProjectSelect(
             key: const Key('task-detail-project-chip'),
-            enabled: projects.isNotEmpty,
+            projects: projects,
+            selectedId: task.projectId,
+            placeholder: task.projectId == inboxProjectId
+                ? l10n.navInbox
+                : projectName ?? l10n.navInbox,
+            enabled: task.canEdit && projects.isNotEmpty,
+            expands: true,
+            onChanged: (id) async {
+              if (id == null) return;
+              try {
+                await ref
+                    .read(taskDetailViewModelProvider(task.id).notifier)
+                    .setProject(id);
+              } catch (_) {
+                if (context.mounted) _showEditFailure(context);
+              }
+            },
           ),
         ),
         if (showAssignees && task.scopeId != null)

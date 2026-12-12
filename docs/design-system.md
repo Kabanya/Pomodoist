@@ -963,6 +963,25 @@ date preserves the existing time, duration and recurrence. Cancellation never
 writes; bulk failures retain the failed selection and show an error. A still-past
 schedule stays overdue, and finishing the review shows a quiet empty state.
 
+### Project pickers
+
+Use the shared project button and searchable picker for single-project fields.
+The button has a neutral surface, a thin border, an 8 px radius, the project's
+colored icon and its name in primary text. The chevron follows the open state.
+Keep the full name available when the label is truncated. Use the same selection
+rows for bulk moves, parent selection and Kanban's multi-select dialog.
+
+Keep search above the scrolling list. Match stored and localized names without
+regard to case. Put applicable special choices (All projects, No project or
+Top level) first, then Inbox with a neutral tray icon and a divider. Sort the
+remaining projects alphabetically, ignoring case and placing Russian ё between
+е and ж. For parent selection, sort siblings while retaining tree indentation.
+Show the selected state with a soft blue fill, stronger text, a trailing check
+and selected semantics. Preserve each screen's eligibility rules and use project
+IDs for selection. Keep the compact calendar's direct overflow actions and
+Timeline's management controls in the same alphabetical order with project icons.
+Navigation trees, maps and Timeline rows retain their manual and favorite order.
+
 ### Quick Add
 
 The in-app Quick Add dialog inherits an all-day date from its opening context:
@@ -1002,11 +1021,9 @@ into Today/Upcoming dialog text as described above. Preview and creation use the
 duration and clock. Preserve IME composition, selection and unrelated tokens.
 Quoted metadata names remain literal during date normalization. Ready voice
 subtasks preview the project inherited from their parent's current phrase.
-The project menu is a searchable popover with Inbox first, existing project icons
-and colors, primary-text names, and a softly blue-tinted selected row with a
-trailing checkmark. Search matches both stored and localized names. Keep search
-above the scrolling results, constrain the popover to the viewport and keyboard,
-and preserve keyboard navigation, focus, and unsupported-name validation.
+Use the shared project picker with Inbox first. Constrain the popover to the
+viewport and keyboard, and preserve keyboard navigation, focus, and
+unsupported-name validation.
 Use at least 44 px rows (48 px for touch) and allow for scaled text. Do not show a
 keyboard-hint footer or a separate Use default action. Share this picker across
 all Quick Add surfaces and resolve both themes through the existing palette.
@@ -1033,7 +1050,9 @@ field follows the same regular entered-text weight and light hint treatment.
 stay consistent. Details stay below the editable input; the separate window
 scrolls when needed.
 
-Date, project, priority, Pomodoro estimate and Comment controls retain soft fills
+The labeled project button uses the neutral project picker style. Project tokens
+in the input retain their semantic blue. Date, priority, Pomodoro estimate and
+Comment controls retain soft fills
 and thin tinted borders even without a value. Open menus and the expanded Comment
 control use a stronger semantic border. Hover and press retain the semantic color
 with a slightly stronger fill; disabled states retain the shared button behavior.

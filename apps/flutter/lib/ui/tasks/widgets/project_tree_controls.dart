@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/tasks/widgets/project_picker.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
 import 'dart:math' as math;
 
@@ -105,32 +106,20 @@ Future<void> showMoveProjectDialog(
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (error, _) =>
                     Text(context.l10n.projectsUnavailable(error)),
-                data: (rows) {
-                  return ListView(
-                    children: [
-                      ListTile(
-                        leading: const Icon(LucideIcons.folders),
-                        title: Text(context.l10n.projectTopLevel),
-                        onTap: () => Navigator.pop(
-                          context,
-                          const ProjectMoveTarget(null, null),
-                        ),
-                      ),
-                      for (final row in rows)
-                        ListTile(
-                          contentPadding: EdgeInsetsDirectional.only(
-                            start: 16 + math.min(row.depth, 4) * 12.0,
-                            end: 16,
-                          ),
-                          title: Text(row.project.displayName(context.l10n)),
-                          onTap: () => Navigator.pop(
-                            context,
-                            ProjectMoveTarget(row.project.id, null),
-                          ),
-                        ),
-                    ],
-                  );
-                },
+                data: (rows) => ProjectPicker(
+                  projects: rows.map((row) => row.project),
+                  depths: {for (final row in rows) row.project.id: row.depth},
+                  specialOption: (
+                    label: context.l10n.projectTopLevel,
+                    icon: LucideIcons.folders,
+                  ),
+                  touchTargets: projectPickerUsesTouch(context),
+                  onClose: () => Navigator.pop(context),
+                  onSelected: (parent) => Navigator.pop(
+                    context,
+                    ProjectMoveTarget(parent?.id, null),
+                  ),
+                ),
               ),
             ),
           ),

@@ -27,7 +27,8 @@ import 'package:pomodoist/ui/core/widgets/app_date_time_picker.dart';
 import 'package:pomodoist/domain/models/planning/quick_add_parser.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
-import 'package:pomodoist/ui/tasks/widgets/quick_add_project_picker.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_picker.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_select.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_toolbar_layout.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_metadata_edit.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_text_controller.dart';
@@ -124,6 +125,9 @@ class QuickAddDetails extends ConsumerWidget {
             }
           }
         }
+        final selectedProject = allProjects
+            .where((p) => p.id == selectedProjectId)
+            .firstOrNull;
         void edit(Set<QuickAddTokenKind> kinds, String? token) {
           if (!enabled) return;
           final current = controller.value;
@@ -379,24 +383,34 @@ class QuickAddDetails extends ConsumerWidget {
               desktop: desktop,
               iconsOnly: iconsOnly,
               rowTitle: reviewRows ? context.l10n.kanbanProjectField : null,
-              rowDot: reviewRows
-                  ? allProjects
-                        .where((p) => p.id == selectedProjectId)
-                        .map((p) => projectColorValue(effectiveProjectColor(p)))
-                        .firstOrNull
+              rowDot: reviewRows && selectedProject != null
+                  ? projectColorValue(effectiveProjectColor(selectedProject))
                   : null,
               label: projectName,
               semanticLabel: '${context.l10n.kanbanProjectField}: $projectName',
               icon: reviewRows ? LucideIcons.layers : LucideIcons.hash,
+              projectIcon: selectedProject == null
+                  ? Icon(
+                      LucideIcons.hash,
+                      size: 18,
+                      color: colors.secondaryText,
+                    )
+                  : ProjectChoiceIcon(project: selectedProject, size: 18),
               color: colors.quickAddTokenColor(QuickAddTokenKind.project),
               enabled: canEdit,
-              content: (close) => QuickAddProjectPicker(
+              content: (close) => ProjectPicker(
                 projects: projects,
-                selectedProjectId: selectedProjectId,
+                selectedIds: {selectedProjectId},
                 touchTargets: touchTargets,
-                projectToken: viewModel.projectToken,
+                disabledReason: (project) =>
+                    viewModel.projectToken(project.name) == null
+                    ? context.l10n.quickAddProjectNameUnsupported
+                    : null,
                 onClose: close,
-                onSelected: (token) {
+                onSelected: (project) {
+                  if (project == null) return;
+                  final token = viewModel.projectToken(project.name);
+                  if (token == null) return;
                   close();
                   edit({QuickAddTokenKind.project}, token);
                 },
@@ -831,11 +845,13 @@ class _DetailsMenu extends StatefulWidget {
     this.semanticLabel,
     this.rowTitle,
     this.rowDot,
+    this.projectIcon,
   }) : assert((items == null) != (content == null));
   final String label;
   final String? semanticLabel;
   final String? rowTitle;
   final Color? rowDot;
+  final Widget? projectIcon;
   final IconData icon;
   final Color color;
   final FocusNode? focusNode;
@@ -978,6 +994,20 @@ class _DetailsMenuState extends State<_DetailsMenu> {
                 onPressed: widget.enabled ? _popover.toggle : null,
                 focusNode: widget.focusNode ?? _triggerFocus,
                 expanded: _popover.isOpen,
+              )
+            : widget.projectIcon != null && !widget.iconsOnly
+            ? ProjectButton(
+                key: _trigger,
+                label: widget.label,
+                semanticLabel: widget.semanticLabel,
+                icon: widget.projectIcon!,
+                compact: true,
+                showChevron: widget.desktop,
+                height: widget.touchTargets ? 48 : 40,
+                open: _popover.isOpen,
+                enabled: widget.enabled,
+                onPressed: _popover.toggle,
+                focusNode: _triggerFocus,
               )
             : MergeSemantics(
                 child: Semantics(

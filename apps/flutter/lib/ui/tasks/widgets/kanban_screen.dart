@@ -1,3 +1,6 @@
+import 'package:pomodoist/ui/tasks/widgets/project_select.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_picker.dart';
+import 'package:pomodoist/ui/tasks/view_models/project_picker_options.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_branch_widgets.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
 import 'dart:async';
@@ -7,13 +10,10 @@ import 'package:shadcn_ui/shadcn_ui.dart'
     show
         LucideIcons,
         ShadButton,
-        ShadCheckbox,
         ShadContextMenuItem,
         ShadDialog,
         ShadIconButton,
-        ShadInput,
-        ShadOption,
-        ShadSelect;
+        ShadInput;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/semantics.dart';
 
@@ -510,29 +510,40 @@ class _ProjectSelectorButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selected = ref.watch(kanbanSelectedProjectsProvider(board));
+    final selected = alphabeticalProjects(
+      ref.watch(kanbanSelectedProjectsProvider(board)),
+    );
     return ShadButton.outline(
       key: const Key('kanban-project-selector'),
       onPressed: onPressed,
       height: 48,
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final project in selected.take(2)) ...[
-            _ProjectDot(project: project),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                project.displayName(context.l10n),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const SizedBox(width: 8),
-          ],
-          if (selected.length > 2) Text('+${selected.length - 2}'),
-          const SizedBox(width: 4),
-          const Icon(LucideIcons.chevronDown),
-        ],
+      trailing: Icon(
+        LucideIcons.chevronDown,
+        size: 16,
+        color: context.appColors.secondaryText,
+      ),
+      child: Flexible(
+        child: Tooltip(
+          message: selected.map((p) => p.displayName(context.l10n)).join(', '),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final project in selected.take(2)) ...[
+                ProjectChoiceIcon(project: project, size: 18),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    project.displayName(context.l10n),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (project != selected.last) const SizedBox(width: 8),
+              ],
+              if (selected.length > 2) Text('+${selected.length - 2}'),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1500,35 +1511,24 @@ class _ProjectSelectionDialogState extends State<_ProjectSelectionDialog> {
           child: Text(context.l10n.commonSave),
         ),
       ],
-      child: SizedBox(
-        width: 420,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            for (final project in widget.board.availableProjects)
-              ShadCheckbox(
-                key: Key('kanban-project-option-${project.id}'),
-                value: _selected.contains(project.id),
-                onChanged: (selected) {
-                  setState(() {
-                    if (selected) {
-                      _selected.add(project.id);
-                    } else if (_selected.length > 1) {
-                      _selected.remove(project.id);
-                    }
-                  });
-                },
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _ProjectDot(project: project),
-                    const SizedBox(width: 8),
-                    Flexible(child: Text(project.displayName(context.l10n))),
-                  ],
-                ),
-                padding: const EdgeInsets.symmetric(vertical: 12),
-              ),
-          ],
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxHeight: 420),
+        child: ProjectPicker(
+          projects: widget.board.availableProjects,
+          selectedIds: _selected,
+          touchTargets: projectPickerUsesTouch(context),
+          optionKey: (project) => Key('kanban-project-option-${project.id}'),
+          onClose: () => Navigator.pop(context),
+          onSelected: (project) {
+            if (project == null) return;
+            setState(() {
+              if (!_selected.contains(project.id)) {
+                _selected.add(project.id);
+              } else if (_selected.length > 1) {
+                _selected.remove(project.id);
+              }
+            });
+          },
         ),
       ),
     );
@@ -1586,24 +1586,13 @@ class _KanbanAddDialogState extends ConsumerState<_KanbanAddDialog> {
                     style: Theme.of(context).textTheme.labelMedium,
                   ),
                   const SizedBox(height: 6),
-                  ShadSelect<String>(
+                  ProjectSelect(
                     key: const Key('kanban-add-project'),
-                    initialValue: _projectId,
+                    projects: projects,
+                    selectedId: _projectId,
+                    placeholder: context.l10n.kanbanProjectField,
+                    expands: true,
                     onChanged: (value) => setState(() => _projectId = value),
-                    options: [
-                      for (final project in projects)
-                        ShadOption(
-                          value: project.id,
-                          child: Text(project.displayName(context.l10n)),
-                        ),
-                    ],
-                    selectedOptionBuilder: (context, value) => Text(
-                      projects
-                          .firstWhere((project) => project.id == value)
-                          .name,
-                    ),
-                    placeholder: Text(context.l10n.kanbanProjectField),
-                    minWidth: double.infinity,
                   ),
                 ],
               ),

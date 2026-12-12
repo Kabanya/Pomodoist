@@ -1,3 +1,6 @@
+import 'package:pomodoist/ui/tasks/view_models/project_picker_options.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_select.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_picker.dart';
 import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_branch_widgets.dart';
@@ -494,59 +497,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                       ),
                                     ],
                                   ),
-                                  AppActionMenu(
-                                    tooltip: l10n.calendarAllProjects,
-                                    width: null,
-                                    items: [
-                                      ShadContextMenuItem(
-                                        height: 44,
-                                        onPressed: () => vm.setProject(null),
-                                        child: Text(l10n.calendarAllProjects),
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 240,
+                                    ),
+                                    child: ProjectSelect(
+                                      projects:
+                                          presentation.projectsById.values,
+                                      selectedId: state.projectId,
+                                      specialOption: (
+                                        label: l10n.calendarAllProjects,
+                                        icon: LucideIcons.listFilter,
                                       ),
-                                      for (final project
-                                          in presentation.projectsById.values)
-                                        ShadContextMenuItem(
-                                          height: 44,
-                                          onPressed: () =>
-                                              vm.setProject(project.id),
-                                          child: Text(
-                                            project.displayName(context.l10n),
-                                          ),
-                                        ),
-                                    ],
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(12),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(
-                                            LucideIcons.listFilter,
-                                            size: 16,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          ConstrainedBox(
-                                            constraints: const BoxConstraints(
-                                              maxWidth: 180,
-                                            ),
-                                            child: Text(
-                                              state.projectId == null
-                                                  ? l10n.calendarAllProjects
-                                                  : presentation
-                                                            .projectsById[state
-                                                                .projectId!]
-                                                            ?.displayName(
-                                                              context.l10n,
-                                                            ) ??
-                                                        l10n.calendarAllProjects,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.bodySmall,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                      onChanged: vm.setProject,
                                     ),
                                   ),
                                 ],
