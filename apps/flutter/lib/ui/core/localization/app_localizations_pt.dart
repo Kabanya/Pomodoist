@@ -4420,6 +4420,46 @@ class AppLocalizationsPt extends AppLocalizations {
   String get reportsDayInProgress => 'O dia ainda está em andamento';
 
   @override
+  String get reportsFocusStats => 'Estatísticas de foco';
+
+  @override
+  String get reportsYear => 'Ano';
+
+  @override
+  String get reportsDailyAverage => 'Média diária';
+
+  @override
+  String get reportsWeekMap => 'Mapa semanal';
+
+  @override
+  String get reportsHourHint => 'Tempo médio de foco por hora de início';
+
+  @override
+  String get reportsTwoHourHint =>
+      'Tempo médio de foco por horário de início em blocos de duas horas';
+
+  @override
+  String get reportsPeak => 'Pico';
+
+  @override
+  String get reportsHours => 'Por hora';
+
+  @override
+  String get reportsDays => 'Por dia';
+
+  @override
+  String get reportsWeeks => 'Por semana';
+
+  @override
+  String get reportsMonths => 'Por mês';
+
+  @override
+  String get reportsSessions => 'Sessões';
+
+  @override
+  String get reportsFilterProject => 'Filtrar por projeto';
+
+  @override
   String get reportsTimeByProject => 'Onde você investiu seu tempo';
 
   @override
@@ -6375,6 +6415,46 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get reportsDayInProgress => 'O dia ainda está em andamento';
+
+  @override
+  String get reportsFocusStats => 'Estatísticas de foco';
+
+  @override
+  String get reportsYear => 'Ano';
+
+  @override
+  String get reportsDailyAverage => 'Média diária';
+
+  @override
+  String get reportsWeekMap => 'Mapa semanal';
+
+  @override
+  String get reportsHourHint => 'Tempo médio de foco por hora de início';
+
+  @override
+  String get reportsTwoHourHint =>
+      'Tempo médio de foco por horário de início em blocos de duas horas';
+
+  @override
+  String get reportsPeak => 'Pico';
+
+  @override
+  String get reportsHours => 'Por hora';
+
+  @override
+  String get reportsDays => 'Por dia';
+
+  @override
+  String get reportsWeeks => 'Por semana';
+
+  @override
+  String get reportsMonths => 'Por mês';
+
+  @override
+  String get reportsSessions => 'Sessões';
+
+  @override
+  String get reportsFilterProject => 'Filtrar por projeto';
 
   @override
   String get reportsTimeByProject => 'Onde você investiu seu tempo';

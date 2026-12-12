@@ -4403,6 +4403,46 @@ class AppLocalizationsRu extends AppLocalizations {
   String get reportsDayInProgress => 'День ещё продолжается';
 
   @override
+  String get reportsFocusStats => 'Статистика фокуса';
+
+  @override
+  String get reportsYear => 'Год';
+
+  @override
+  String get reportsDailyAverage => 'В среднем за день';
+
+  @override
+  String get reportsWeekMap => 'Карта недели';
+
+  @override
+  String get reportsHourHint => 'Среднее время фокуса по часу начала сессии';
+
+  @override
+  String get reportsTwoHourHint =>
+      'Среднее время фокуса по времени начала сессии с шагом в два часа';
+
+  @override
+  String get reportsPeak => 'Пик';
+
+  @override
+  String get reportsHours => 'По часам';
+
+  @override
+  String get reportsDays => 'По дням';
+
+  @override
+  String get reportsWeeks => 'По неделям';
+
+  @override
+  String get reportsMonths => 'По месяцам';
+
+  @override
+  String get reportsSessions => 'Сессии';
+
+  @override
+  String get reportsFilterProject => 'Фильтр по проекту';
+
+  @override
   String get reportsTimeByProject => 'Куда ушло время';
 
   @override

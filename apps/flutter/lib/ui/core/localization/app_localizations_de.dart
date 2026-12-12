@@ -4413,6 +4413,46 @@ class AppLocalizationsDe extends AppLocalizations {
   String get reportsDayInProgress => 'Der heutige Tag läuft noch';
 
   @override
+  String get reportsFocusStats => 'Fokusstatistik';
+
+  @override
+  String get reportsYear => 'Jahr';
+
+  @override
+  String get reportsDailyAverage => 'Tagesdurchschnitt';
+
+  @override
+  String get reportsWeekMap => 'Wochenübersicht';
+
+  @override
+  String get reportsHourHint => 'Durchschnittliche Fokuszeit nach Startstunde';
+
+  @override
+  String get reportsTwoHourHint =>
+      'Durchschnittliche Fokuszeit nach Startzeit in Zweistundenblöcken';
+
+  @override
+  String get reportsPeak => 'Spitze';
+
+  @override
+  String get reportsHours => 'Stündlich';
+
+  @override
+  String get reportsDays => 'Täglich';
+
+  @override
+  String get reportsWeeks => 'Wöchentlich';
+
+  @override
+  String get reportsMonths => 'Monatlich';
+
+  @override
+  String get reportsSessions => 'Sitzungen';
+
+  @override
+  String get reportsFilterProject => 'Nach Projekt filtern';
+
+  @override
   String get reportsTimeByProject => 'Wofür du Zeit aufgewendet hast';
 
   @override

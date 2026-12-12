@@ -7565,6 +7565,84 @@ abstract class AppLocalizations {
   /// **'Today is still in progress'**
   String get reportsDayInProgress;
 
+  /// No description provided for @reportsFocusStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus statistics'**
+  String get reportsFocusStats;
+
+  /// No description provided for @reportsYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get reportsYear;
+
+  /// No description provided for @reportsDailyAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily average'**
+  String get reportsDailyAverage;
+
+  /// No description provided for @reportsWeekMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Week map'**
+  String get reportsWeekMap;
+
+  /// No description provided for @reportsHourHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Average focus time by starting hour'**
+  String get reportsHourHint;
+
+  /// No description provided for @reportsTwoHourHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Average focus time by two-hour start window'**
+  String get reportsTwoHourHint;
+
+  /// No description provided for @reportsPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak'**
+  String get reportsPeak;
+
+  /// No description provided for @reportsHours.
+  ///
+  /// In en, this message translates to:
+  /// **'By hour'**
+  String get reportsHours;
+
+  /// No description provided for @reportsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'By day'**
+  String get reportsDays;
+
+  /// No description provided for @reportsWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'By week'**
+  String get reportsWeeks;
+
+  /// No description provided for @reportsMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get reportsMonths;
+
+  /// No description provided for @reportsSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get reportsSessions;
+
+  /// No description provided for @reportsFilterProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by project'**
+  String get reportsFilterProject;
+
   /// No description provided for @reportsTimeByProject.
   ///
   /// In en, this message translates to:

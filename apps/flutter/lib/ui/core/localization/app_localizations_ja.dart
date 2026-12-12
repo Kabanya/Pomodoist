@@ -4237,6 +4237,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportsDayInProgress => '今日はまだ進行中です';
 
   @override
+  String get reportsFocusStats => '集中の統計';
+
+  @override
+  String get reportsYear => '1年';
+
+  @override
+  String get reportsDailyAverage => '1日あたりの平均';
+
+  @override
+  String get reportsWeekMap => '週間マップ';
+
+  @override
+  String get reportsHourHint => '開始時刻別の平均集中時間';
+
+  @override
+  String get reportsTwoHourHint => '開始時刻別の平均集中時間（2時間ごと）';
+
+  @override
+  String get reportsPeak => 'ピーク';
+
+  @override
+  String get reportsHours => '時間別';
+
+  @override
+  String get reportsDays => '日別';
+
+  @override
+  String get reportsWeeks => '週別';
+
+  @override
+  String get reportsMonths => '月別';
+
+  @override
+  String get reportsSessions => 'セッション';
+
+  @override
+  String get reportsFilterProject => 'プロジェクトで絞り込む';
+
+  @override
   String get reportsTimeByProject => '時間の使い道';
 
   @override

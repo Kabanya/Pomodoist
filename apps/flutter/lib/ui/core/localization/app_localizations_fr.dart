@@ -4415,6 +4415,47 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reportsDayInProgress => 'La journée est encore en cours';
 
   @override
+  String get reportsFocusStats => 'Statistiques de concentration';
+
+  @override
+  String get reportsYear => 'An';
+
+  @override
+  String get reportsDailyAverage => 'Moyenne quotidienne';
+
+  @override
+  String get reportsWeekMap => 'Carte de la semaine';
+
+  @override
+  String get reportsHourHint =>
+      'Durée moyenne de concentration par heure de début';
+
+  @override
+  String get reportsTwoHourHint =>
+      'Durée moyenne de concentration par tranche de deux heures de début';
+
+  @override
+  String get reportsPeak => 'Pic';
+
+  @override
+  String get reportsHours => 'Par heure';
+
+  @override
+  String get reportsDays => 'Par jour';
+
+  @override
+  String get reportsWeeks => 'Par semaine';
+
+  @override
+  String get reportsMonths => 'Par mois';
+
+  @override
+  String get reportsSessions => 'Sessions';
+
+  @override
+  String get reportsFilterProject => 'Filtrer par projet';
+
+  @override
   String get reportsTimeByProject => 'Où est passé votre temps';
 
   @override

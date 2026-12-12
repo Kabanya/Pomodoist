@@ -4247,6 +4247,45 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportsDayInProgress => '오늘은 아직 진행 중입니다';
 
   @override
+  String get reportsFocusStats => '집중 통계';
+
+  @override
+  String get reportsYear => '1년';
+
+  @override
+  String get reportsDailyAverage => '일평균';
+
+  @override
+  String get reportsWeekMap => '주간 집중 지도';
+
+  @override
+  String get reportsHourHint => '시작 시간별 평균 집중 시간';
+
+  @override
+  String get reportsTwoHourHint => '시작 시간별 평균 집중 시간 (2시간 단위)';
+
+  @override
+  String get reportsPeak => '최고';
+
+  @override
+  String get reportsHours => '시간별';
+
+  @override
+  String get reportsDays => '일별';
+
+  @override
+  String get reportsWeeks => '주별';
+
+  @override
+  String get reportsMonths => '월별';
+
+  @override
+  String get reportsSessions => '세션';
+
+  @override
+  String get reportsFilterProject => '프로젝트별 필터';
+
+  @override
   String get reportsTimeByProject => '시간을 어디에 썼나요';
 
   @override

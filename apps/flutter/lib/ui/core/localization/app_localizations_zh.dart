@@ -4148,6 +4148,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportsDayInProgress => '今天尚未结束';
 
   @override
+  String get reportsFocusStats => '专注统计';
+
+  @override
+  String get reportsYear => '一年';
+
+  @override
+  String get reportsDailyAverage => '日均时长';
+
+  @override
+  String get reportsWeekMap => '每周热力图';
+
+  @override
+  String get reportsHourHint => '按开始时间统计的平均专注时长';
+
+  @override
+  String get reportsTwoHourHint => '按开始时间统计的平均专注时长（每两小时）';
+
+  @override
+  String get reportsPeak => '高峰';
+
+  @override
+  String get reportsHours => '按小时';
+
+  @override
+  String get reportsDays => '按天';
+
+  @override
+  String get reportsWeeks => '按周';
+
+  @override
+  String get reportsMonths => '按月';
+
+  @override
+  String get reportsSessions => '专注次数';
+
+  @override
+  String get reportsFilterProject => '按项目筛选';
+
+  @override
   String get reportsTimeByProject => '时间花在哪里';
 
   @override

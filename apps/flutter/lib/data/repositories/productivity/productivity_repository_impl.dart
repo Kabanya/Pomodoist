@@ -134,18 +134,25 @@ ProductivitySummary evaluateProductivitySummary({
   final toLocal = localize ?? (DateTime value) => value.toLocal();
   final day = DateTime(reportDate.year, reportDate.month, reportDate.day);
   final activeTasks = tasks.where((task) => !task.isDeleted).toList();
-  final activeIntervals = intervals
-      .where((interval) => !interval.isDeleted)
-      .toList();
   final days = lastSevenProductivityDays(day);
   final timestamp = now ?? DateTime.now().toUtc();
-  final daily = _dailySummaries(
-    days,
-    completions,
-    activeIntervals,
-    toLocal,
-    timestamp,
-  );
+  final sessions = <RecordedFocus>[];
+  var completedCount = 0;
+  for (final row in intervals) {
+    if (row.isDeleted || row.type != 'work' || row.status != 'completed') {
+      continue;
+    }
+    completedCount++;
+    final start = toLocal(row.startedAt);
+    if (_dayOnly(start).isAfter(day)) continue;
+    sessions.add((
+      start: start,
+      seconds: _actualSeconds(row, timestamp),
+      projectId: row.projectId,
+      taskId: row.taskId,
+    ));
+  }
+  final daily = _dailySummaries(days, completions, sessions, toLocal);
   final openTasks = activeTasks
       .where((task) => task.status != 'completed')
       .toList();
@@ -155,11 +162,28 @@ ProductivitySummary evaluateProductivitySummary({
         return due != null && !due.isAfter(day);
       })
       .fold<int>(0, (sum, task) => sum + (task.estimatedFocusIntervals ?? 0));
-  final completedWork = activeIntervals
-      .where(
-        (interval) => interval.type == 'work' && interval.status == 'completed',
-      )
-      .length;
+  final history = FocusHistory(
+    sessions: sessions,
+    projects: {
+      for (final row in projects)
+        row.id: ProjectItem(
+          id: row.id,
+          userId: row.userId,
+          name: row.name,
+          color: row.color,
+          scopeId: row.scopeId,
+          orderKey: row.orderKey,
+          isDeleted: row.isDeleted,
+          isArchived: row.isArchived,
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+        ),
+    },
+    tasks: {
+      for (final task in tasks)
+        task.id: (name: task.content, canOpen: !task.isDeleted),
+    },
+  );
   final today = daily[_dateKey(day)]!;
 
   return ProductivitySummary(
@@ -169,112 +193,19 @@ ProductivitySummary evaluateProductivitySummary({
     plannedFocusIntervals: plannedFocusIntervals,
     openTasks: openTasks.length,
     allTimeCompletedTasks: completions.length,
-    allTimeCompletedFocusIntervals: completedWork,
+    allTimeCompletedFocusIntervals: completedCount,
+    history: history,
     lastSevenDays: [for (final date in days) daily[_dateKey(date)]!],
-    todayProjects: _projectSummaries(
-      day,
-      day,
-      tasks,
-      projects,
-      activeIntervals,
-      toLocal,
-      timestamp,
-    ),
-    lastSevenDaysProjects: _projectSummaries(
-      days.first,
-      day,
-      tasks,
-      projects,
-      activeIntervals,
-      toLocal,
-      timestamp,
-    ),
+    todayProjects: history.projectsSince(day),
+    lastSevenDaysProjects: history.projectsSince(days.first),
   );
-}
-
-List<ProjectFocusSummary> _projectSummaries(
-  DateTime start,
-  DateTime end,
-  List<TaskRow> tasks,
-  List<ProjectRow> projects,
-  List<FocusIntervalRow> intervals,
-  DateTime Function(DateTime) localize,
-  DateTime now,
-) {
-  final tasksById = {for (final task in tasks) task.id: task};
-  final projectsById = {for (final project in projects) project.id: project};
-  final grouped = <String?, Map<String?, ({int seconds, int intervals})>>{};
-  for (final interval in intervals) {
-    if (interval.type != 'work' || interval.status != 'completed') continue;
-    final day = _dayOnly(localize(interval.startedAt));
-    if (day.isBefore(start) || day.isAfter(end)) continue;
-    final project = grouped.putIfAbsent(interval.projectId, () => {});
-    final previous = project[interval.taskId] ?? (seconds: 0, intervals: 0);
-    project[interval.taskId] = (
-      seconds: previous.seconds + _actualSeconds(interval, now),
-      intervals: previous.intervals + 1,
-    );
-  }
-  final result = <ProjectFocusSummary>[];
-  for (final entry in grouped.entries) {
-    final row = projectsById[entry.key];
-    final taskSummaries =
-        [
-          for (final task in entry.value.entries)
-            TaskFocusSummary(
-              taskId: task.key,
-              name: tasksById[task.key]?.content,
-              canOpen:
-                  tasksById[task.key] != null &&
-                  !tasksById[task.key]!.isDeleted,
-              totalFocusSeconds: task.value.seconds,
-              completedFocusIntervals: task.value.intervals,
-            ),
-        ]..sort((a, b) {
-          final time = b.totalFocusSeconds.compareTo(a.totalFocusSeconds);
-          return time != 0 ? time : (a.taskId ?? '').compareTo(b.taskId ?? '');
-        });
-    result.add(
-      ProjectFocusSummary(
-        projectId: entry.key,
-        project: row == null
-            ? null
-            : ProjectItem(
-                id: row.id,
-                userId: row.userId,
-                name: row.name,
-                color: row.color,
-                scopeId: row.scopeId,
-                orderKey: row.orderKey,
-                isDeleted: row.isDeleted,
-                isArchived: row.isArchived,
-                createdAt: row.createdAt,
-                updatedAt: row.updatedAt,
-              ),
-        totalFocusSeconds: entry.value.values.fold(
-          0,
-          (sum, task) => sum + task.seconds,
-        ),
-        completedFocusIntervals: entry.value.values.fold(
-          0,
-          (sum, task) => sum + task.intervals,
-        ),
-        tasks: taskSummaries,
-      ),
-    );
-  }
-  return result..sort((a, b) {
-    final time = b.totalFocusSeconds.compareTo(a.totalFocusSeconds);
-    return time != 0 ? time : (a.projectId ?? '').compareTo(b.projectId ?? '');
-  });
 }
 
 Map<String, ProductivityDaySummary> _dailySummaries(
   List<DateTime> days,
   List<TaskCompletionRow> completions,
-  List<FocusIntervalRow> intervals,
+  List<RecordedFocus> sessions,
   DateTime Function(DateTime value) localize,
-  DateTime now,
 ) {
   final start = days.first;
   final today = days.last;
@@ -293,18 +224,14 @@ Map<String, ProductivityDaySummary> _dailySummaries(
     tasksByDay[key] = (tasksByDay[key] ?? 0) + 1;
   }
 
-  for (final interval in intervals) {
-    if (interval.type != 'work' || interval.status != 'completed') {
-      continue;
-    }
-    final day = _dayOnly(localize(interval.startedAt));
+  for (final session in sessions) {
+    final day = _dayOnly(session.start);
     if (!inRange(day)) {
       continue;
     }
     final key = _dateKey(day);
     intervalsByDay[key] = (intervalsByDay[key] ?? 0) + 1;
-    secondsByDay[key] =
-        (secondsByDay[key] ?? 0) + _actualSeconds(interval, now);
+    secondsByDay[key] = (secondsByDay[key] ?? 0) + session.seconds;
   }
 
   return {

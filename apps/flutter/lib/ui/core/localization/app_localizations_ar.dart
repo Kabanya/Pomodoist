@@ -4301,6 +4301,45 @@ class AppLocalizationsAr extends AppLocalizations {
   String get reportsDayInProgress => 'اليوم لم ينتهِ بعد';
 
   @override
+  String get reportsFocusStats => 'إحصائيات التركيز';
+
+  @override
+  String get reportsYear => 'سنة';
+
+  @override
+  String get reportsDailyAverage => 'المتوسط اليومي';
+
+  @override
+  String get reportsWeekMap => 'خريطة الأسبوع';
+
+  @override
+  String get reportsHourHint => 'متوسط وقت التركيز حسب ساعة البدء';
+
+  @override
+  String get reportsTwoHourHint => 'متوسط وقت التركيز حسب وقت البدء لكل ساعتين';
+
+  @override
+  String get reportsPeak => 'الذروة';
+
+  @override
+  String get reportsHours => 'حسب الساعة';
+
+  @override
+  String get reportsDays => 'حسب اليوم';
+
+  @override
+  String get reportsWeeks => 'حسب الأسبوع';
+
+  @override
+  String get reportsMonths => 'حسب الشهر';
+
+  @override
+  String get reportsSessions => 'الجلسات';
+
+  @override
+  String get reportsFilterProject => 'تصفية حسب المشروع';
+
+  @override
   String get reportsTimeByProject => 'كيف قضيت وقتك';
 
   @override

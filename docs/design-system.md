@@ -2288,26 +2288,29 @@ show chosen and applied percentages when they differ.
 
 ## Reports
 
-Reports keeps a flat reading order: today's focus time and completed tasks,
-seven-day focus bars and totals, project distribution, then the closest locked
-achievement. Open tasks are secondary context. The interval ring compares
-completed intervals with estimates on open tasks due today or earlier; these
-estimates are not a separately configured daily goal. Identify today as an
-unfinished day rather than comparing it with completed days.
+Open with focus statistics for All time, starting on the first local day with a
+completed work interval. Today, 7 days, 30 days and a rolling year include today.
+The period controls the trend, project distribution and week map together.
+Keep today's progress, seven-day totals and the closest locked achievement below
+the dashboard independent of these filters. Identify today as unfinished. The
+interval ring compares completions with estimates on open tasks due by today.
 
-Project distribution has a local Today / Last 7 days selector, initially Last
-7 days. Changing it resets expanded project groups without changing the daily
-overview or weekly chart. Live updates retain expansion by project ID. Use the
-existing project colors, duration formatting, task-details navigation and
-keyboard-accessible buttons. Preserve text scaling: totals stack when needed,
-project rows wrap, and narrow weekly charts scroll instead of shrinking labels.
-Provide a spoken chart summary including today's marker.
+Use the accent for the trend and map intensity, with Pomo in the project ring.
+Place the trend and distribution side by side when space permits and stack them
+on narrow screens or with large text. Allow keyboard navigation of trend points,
+provide spoken values, and respect reduced motion for the line, ring, map and
+totals. The project legend offers the same filtering as the ring. Separate
+disclosure buttons reveal tasks. Changing periods resets expansion and grouping.
+Retain filters only while the project exists in the new period.
 
-Count the same non-deleted completed work intervals and actual duration without
-pauses as the existing daily summary. Attribute time to the project recorded on
-the interval, even after a task moves. Keep unlinked, missing and deleted records
-in explicit groups; unavailable tasks do not open. Zero-time distributions have
-no percentage or proportion bar. Both themes use the shared palette and type.
+Count non-deleted completed work intervals by local start day and hour, using
+actual elapsed time minus pauses. Include idle days in daily averages. Divide a
+map cell by the number of occurrences of its weekday in the period. Respect the
+configured week start and time format, pairing hours on small screens. Indicate
+the peak with a shape and text. Keep project colors and the project recorded on
+the interval even after a task moves. Preserve distinct groups for missing,
+deleted and unlinked records. Unavailable tasks do not open. Zero-time
+distributions show no percentages or proportional ring.
 
 ## Apple widget family
 
