@@ -4229,6 +4229,33 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get externalCalendars => '外部日历';
+
+  @override
+  String get externalCalendarHint => '仅在此设备的日历中以只读方式显示日程。';
+
+  @override
+  String get externalCalendarWeb => '仅在此标签页内只读。服务器必须允许浏览器访问（CORS）。';
+
+  @override
+  String get externalName => '日历名称';
+
+  @override
+  String get externalUsername => '用户名';
+
+  @override
+  String get externalPassword => '应用专用密码';
+
+  @override
+  String get externalDeviceError => '请检查日历权限和可用的 Android 日历。';
+
+  @override
+  String get externalReadError => '无法读取日历。请检查 HTTPS 直链、账号密码和访问权限。';
+
+  @override
+  String get externalEvent => '无标题日程';
+
+  @override
   String get outlookCalendarTitle => 'Outlook Calendar';
 
   @override

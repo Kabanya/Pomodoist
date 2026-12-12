@@ -7673,6 +7673,60 @@ abstract class AppLocalizations {
   /// **'Rejected: {rejected}. Awaiting recovery: {repair}.'**
   String syncUnresolvedChanges(int rejected, int repair);
 
+  /// No description provided for @externalCalendars.
+  ///
+  /// In en, this message translates to:
+  /// **'External calendars'**
+  String get externalCalendars;
+
+  /// No description provided for @externalCalendarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show events in Calendar. Read-only, on this device only.'**
+  String get externalCalendarHint;
+
+  /// No description provided for @externalCalendarWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only for this tab. The server must allow browser access (CORS).'**
+  String get externalCalendarWeb;
+
+  /// No description provided for @externalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar name'**
+  String get externalName;
+
+  /// No description provided for @externalUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get externalUsername;
+
+  /// No description provided for @externalPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'App password'**
+  String get externalPassword;
+
+  /// No description provided for @externalDeviceError.
+  ///
+  /// In en, this message translates to:
+  /// **'Check calendar permission and available Android calendars.'**
+  String get externalDeviceError;
+
+  /// No description provided for @externalReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the calendar. Check the direct HTTPS link, credentials and access.'**
+  String get externalReadError;
+
+  /// No description provided for @externalEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled event'**
+  String get externalEvent;
+
   /// No description provided for @outlookCalendarTitle.
   ///
   /// In en, this message translates to:

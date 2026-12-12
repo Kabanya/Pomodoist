@@ -140,6 +140,8 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final feeds = _CalendarFeeds.of(context);
+    final external = feeds.days[day.date]!.external;
     final colors = context.appColors;
     final selection = TaskSelectionScope.maybeOf(context)!;
     final vm = ref.read(calendarViewModelProvider.notifier);
@@ -427,6 +429,7 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
                   ),
                 ),
                 SliverToBoxAdapter(child: _dates()),
+                SliverToBoxAdapter(child: feeds.status),
                 if (mode == CalendarMobileMode.month)
                   SliverToBoxAdapter(
                     child: TextButton.icon(
@@ -459,6 +462,15 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
                       ),
                     ),
                   ),
+                if (mode == CalendarMobileMode.routine ||
+                    mode == CalendarMobileMode.month)
+                  for (final event in external)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: _ExternalCard(event),
+                      ),
+                    ),
                 if (mode == CalendarMobileMode.routine)
                   ..._routine()
                 else if (mode == CalendarMobileMode.month)
@@ -585,7 +597,13 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
                                           height: 3,
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: count == 0
+                                            color:
+                                                count == 0 &&
+                                                    (_CalendarFeeds.of(context)
+                                                            .days[date]
+                                                            ?.external
+                                                            .isEmpty ??
+                                                        true)
                                                 ? Colors.transparent
                                                 : colors.secondaryText,
                                           ),
@@ -608,7 +626,9 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
   }
 
   List<Widget> _taskList(List<TaskItem> tasks) => tasks.isEmpty
-      ? [SliverToBoxAdapter(child: _empty())]
+      ? (_CalendarFeeds.of(context).days[day.date]!.external.isEmpty
+            ? [SliverToBoxAdapter(child: _empty())]
+            : [])
       : [
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -641,10 +661,11 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
 
   List<Widget> _timeline() {
     // Time labels and free windows carry scale; overlapping tasks stay readable.
-    final events = day.events;
+    final agenda = _CalendarFeeds.of(context).days[day.date]!;
+    final events = agenda.timed;
     var end = 0;
     final rows = <Widget>[];
-    if (day.allDay.isNotEmpty) {
+    if (day.allDay.isNotEmpty || agenda.allDay.isNotEmpty) {
       rows.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -654,6 +675,14 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
           ),
         ),
       );
+      for (final event in agenda.allDay) {
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _ExternalCard(event),
+          ),
+        );
+      }
       for (final task in day.allDay) {
         rows.add(
           Padding(
@@ -699,7 +728,11 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
                   ),
                 ),
               ),
-              Expanded(child: _card(event.task)),
+              Expanded(
+                child: event.external != null
+                    ? _ExternalCard(event.external!)
+                    : _card(event.task!.task),
+              ),
             ],
           ),
         ),

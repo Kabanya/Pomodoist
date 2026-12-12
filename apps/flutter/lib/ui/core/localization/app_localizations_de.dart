@@ -4497,6 +4497,37 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
+  String get externalCalendars => 'Externe Kalender';
+
+  @override
+  String get externalCalendarHint =>
+      'Termine im Kalender anzeigen. Schreibgeschützt, nur auf diesem Gerät.';
+
+  @override
+  String get externalCalendarWeb =>
+      'Nur Lesezugriff in diesem Tab. Der Server muss Browserzugriff erlauben (CORS).';
+
+  @override
+  String get externalName => 'Kalendername';
+
+  @override
+  String get externalUsername => 'Benutzername';
+
+  @override
+  String get externalPassword => 'App-Passwort';
+
+  @override
+  String get externalDeviceError =>
+      'Kalenderberechtigung und verfügbare Android-Kalender prüfen.';
+
+  @override
+  String get externalReadError =>
+      'Kalender nicht lesbar. Direkte HTTPS-Adresse, Anmeldedaten und Zugriff prüfen.';
+
+  @override
+  String get externalEvent => 'Termin ohne Titel';
+
+  @override
   String get outlookCalendarTitle => 'Outlook Calendar';
 
   @override

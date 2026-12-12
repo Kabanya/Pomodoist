@@ -2259,6 +2259,15 @@
       }
     }
   },
+  "externalCalendars": "External calendars",
+  "externalCalendarHint": "Show events in Calendar. Read-only, on this device only.",
+  "externalCalendarWeb": "Read-only for this tab. The server must allow browser access (CORS).",
+  "externalName": "Calendar name",
+  "externalUsername": "Username",
+  "externalPassword": "App password",
+  "externalDeviceError": "Check calendar permission and available Android calendars.",
+  "externalReadError": "Could not read the calendar. Check the direct HTTPS link, credentials and access.",
+  "externalEvent": "Untitled event",
   "outlookCalendarTitle": "Outlook Calendar",
   "calendarDisconnectedSubtitle": "Connect an account to sync scheduled tasks.",
   "calendarFailed": "Calendar error: {message}",

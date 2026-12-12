@@ -38,6 +38,9 @@ import 'package:pomodoist/ui/tasks/widgets/quick_add_dialog.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_completion_feedback.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_selection_region.dart';
 
+import 'package:pomodoist/ui/tasks/view_models/external_calendar_view_model.dart';
+
+part 'calendar_external.dart';
 part 'calendar_time_grid.dart';
 part 'calendar_boards.dart';
 part 'calendar_task_card.dart';
@@ -253,7 +256,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
     final colors = context.appColors;
     final l10n = context.l10n;
-    return SafeArea(
+    final last = presentation.days.last.date;
+    final provider = externalEventsProvider((
+      start: presentation.days.first.date,
+      end: DateTime(last.year, last.month, last.day + 1),
+    ));
+    final read = ref.watch(provider);
+    final data = read.asData?.value;
+    final body = SafeArea(
       bottom: false,
       child: TaskSelectionRegion(
         visibleTasks: mobile
@@ -543,6 +553,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                   ),
                                 ],
                               ),
+                              _CalendarFeeds.of(context).status,
                               if (state.settingsError != null)
                                 TextButton(
                                   onPressed: vm.retry,
@@ -656,6 +667,28 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           },
         ),
       ),
+    );
+    return _CalendarFeeds(
+      days: {
+        for (final d in presentation.days)
+          d.date: CalendarAgenda(d, data?.events ?? const []),
+      },
+      status: read.hasError || (data?.failed.isNotEmpty ?? false)
+          ? TextButton(
+              onPressed: () {
+                if (read.hasError) ref.invalidate(externalCalendarsProvider);
+                ref.invalidate(provider);
+              },
+              child: Text(
+                '${l10n.calendarFailed(data?.failed.join(", ") ?? l10n.externalCalendars)} · ${l10n.commonRetry}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            )
+          : read.isLoading
+          ? const LinearProgressIndicator(minHeight: 2)
+          : const SizedBox.shrink(),
+      child: body,
     );
   }
 }

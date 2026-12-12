@@ -4487,6 +4487,37 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get externalCalendars => 'Внешние календари';
+
+  @override
+  String get externalCalendarHint =>
+      'События видны в Календаре только для чтения на этом устройстве.';
+
+  @override
+  String get externalCalendarWeb =>
+      'Только для чтения в этой вкладке. Сервер должен разрешать доступ из браузера (CORS).';
+
+  @override
+  String get externalName => 'Название календаря';
+
+  @override
+  String get externalUsername => 'Имя пользователя';
+
+  @override
+  String get externalPassword => 'Пароль приложения';
+
+  @override
+  String get externalDeviceError =>
+      'Проверьте разрешение на чтение и наличие календарей Android.';
+
+  @override
+  String get externalReadError =>
+      'Не удалось прочитать календарь. Проверьте прямую HTTPS-ссылку, данные входа и права доступа.';
+
+  @override
+  String get externalEvent => 'Событие без названия';
+
+  @override
   String get outlookCalendarTitle => 'Outlook Calendar';
 
   @override

@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/settings/widgets/external_calendar_settings.dart';
 import 'package:pomodoist/ui/distractions/widgets/distraction_settings.dart';
 import 'package:pomodoist/ui/pomo/widgets/pomo_settings.dart';
 import 'package:pomodoist/ui/pomo/view_models/pomo_controller.dart'
@@ -450,6 +451,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen>
               const GoogleCalendarSettingsScreen(embedded: true),
               const SizedBox(height: 24),
             ],
+            ExternalCalendarSettings(
+              key: ValueKey(('calendar', settings.userId)),
+            ),
+            const SizedBox(height: 24),
             if (settings.accountConfigured && settings.signedIn) ...[
               ConnectedAgentsSection(key: ValueKey(settings.userId)),
               const SizedBox(height: 24),

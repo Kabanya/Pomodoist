@@ -11,6 +11,13 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
+    private var calendars: DeviceCalendars? = null
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        calendars?.permissionResult(code)
+    }
+
     private var androidSpeech: AndroidSpeechChannel? = null
 
     override fun onResume() {
@@ -20,6 +27,8 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        calendars?.dispose()
+        calendars = null
         androidSpeech?.dispose()
         androidSpeech = null
         super.cleanUpFlutterEngine(flutterEngine)
@@ -27,6 +36,7 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        calendars = DeviceCalendars(this, flutterEngine.dartExecutor.binaryMessenger)
         androidSpeech = AndroidSpeechChannel(this, flutterEngine.dartExecutor.binaryMessenger)
         FocusProtectionChannel.attach(this, flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "pomodoist/app_icon")

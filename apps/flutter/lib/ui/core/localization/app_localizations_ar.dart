@@ -4384,6 +4384,37 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get externalCalendars => 'التقويمات الخارجية';
+
+  @override
+  String get externalCalendarHint =>
+      'عرض الأحداث في التقويم للقراءة فقط على هذا الجهاز.';
+
+  @override
+  String get externalCalendarWeb =>
+      'للقراءة فقط في علامة التبويب هذه. يجب أن يسمح الخادم بوصول المتصفح (CORS).';
+
+  @override
+  String get externalName => 'اسم التقويم';
+
+  @override
+  String get externalUsername => 'اسم المستخدم';
+
+  @override
+  String get externalPassword => 'كلمة مرور التطبيق';
+
+  @override
+  String get externalDeviceError =>
+      'تحقق من الإذن والتقويمات المتاحة على Android.';
+
+  @override
+  String get externalReadError =>
+      'تعذرت قراءة التقويم. تحقق من رابط HTTPS المباشر وبيانات الدخول والأذونات.';
+
+  @override
+  String get externalEvent => 'حدث بلا عنوان';
+
+  @override
   String get outlookCalendarTitle => 'Outlook Calendar';
 
   @override

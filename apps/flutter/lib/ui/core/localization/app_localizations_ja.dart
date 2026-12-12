@@ -4318,6 +4318,34 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get externalCalendars => '外部カレンダー';
+
+  @override
+  String get externalCalendarHint => 'この端末のカレンダーに予定を読み取り専用で表示します。';
+
+  @override
+  String get externalCalendarWeb =>
+      'このタブでのみ閲覧できます。サーバーでブラウザからのアクセス（CORS）を許可してください。';
+
+  @override
+  String get externalName => 'カレンダー名';
+
+  @override
+  String get externalUsername => 'ユーザー名';
+
+  @override
+  String get externalPassword => 'アプリパスワード';
+
+  @override
+  String get externalDeviceError => '権限と Android のカレンダーを確認してください。';
+
+  @override
+  String get externalReadError => '読み込めません。HTTPS の直接リンク、認証情報、アクセス権を確認してください。';
+
+  @override
+  String get externalEvent => '無題の予定';
+
+  @override
   String get outlookCalendarTitle => 'Outlook Calendar';
 
   @override

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:pomodoist/domain/models/calendar/external_calendar.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pomodoist/config/providers.dart';
@@ -12,6 +13,7 @@ import 'package:pomodoist/domain/models/tasks/calendar_models.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 
 export 'package:pomodoist/domain/models/tasks/calendar_models.dart';
+part 'calendar_agenda.dart';
 
 const calendarSettingsKey = 'calendar.settings.v1';
 
@@ -535,36 +537,22 @@ CalendarPresentation buildCalendarPresentation(
       return byStart != 0 ? byStart : _compareTasks(a.task, b.task);
     });
     final events = <CalendarEvent>[];
-    var index = 0;
-    while (index < segments.length) {
-      final component = <(_Segment, int)>[];
-      final laneEnds = <int>[];
-      var componentEnd = -1;
-      do {
-        final segment = segments[index++];
-        var lane = laneEnds.indexWhere((end) => end <= segment.start);
-        if (lane < 0) {
-          lane = laneEnds.length;
-          laneEnds.add(segment.end);
-        } else {
-          laneEnds[lane] = segment.end;
-        }
-        component.add((segment, lane));
-        if (segment.end > componentEnd) componentEnd = segment.end;
-      } while (index < segments.length && segments[index].start < componentEnd);
-      for (final (segment, lane) in component) {
-        events.add(
-          CalendarEvent(
-            task: segment.task,
-            startMinutes: segment.start,
-            endMinutes: segment.end,
-            lane: lane,
-            laneCount: laneEnds.length,
-            continuesBefore: segment.before,
-            continuesAfter: segment.after,
-          ),
-        );
-      }
+    for (final (segment, lane, lanes) in calendarLanes(
+      segments,
+      (s) => s.start,
+      (s) => s.end,
+    )) {
+      events.add(
+        CalendarEvent(
+          task: segment.task,
+          startMinutes: segment.start,
+          endMinutes: segment.end,
+          lane: lane,
+          laneCount: lanes,
+          continuesBefore: segment.before,
+          continuesAfter: segment.after,
+        ),
+      );
     }
     days.add(
       CalendarDay(
@@ -597,4 +585,33 @@ final class _Segment {
   final int end;
   final bool before;
   final bool after;
+}
+
+/// Input is ordered by start time. Each connected group shares its lane count.
+Iterable<(T, int, int)> calendarLanes<T>(
+  List<T> segments,
+  int Function(T) start,
+  int Function(T) endOf,
+) sync* {
+  var index = 0;
+  while (index < segments.length) {
+    final component = <(T, int)>[];
+    final laneEnds = <int>[];
+    var componentEnd = -1;
+    do {
+      final segment = segments[index++];
+      var lane = laneEnds.indexWhere((end) => end <= start(segment));
+      if (lane < 0) {
+        lane = laneEnds.length;
+        laneEnds.add(endOf(segment));
+      } else {
+        laneEnds[lane] = endOf(segment);
+      }
+      component.add((segment, lane));
+      if (endOf(segment) > componentEnd) componentEnd = endOf(segment);
+    } while (index < segments.length && start(segments[index]) < componentEnd);
+    for (final (segment, lane) in component) {
+      yield (segment, lane, laneEnds.length);
+    }
+  }
 }

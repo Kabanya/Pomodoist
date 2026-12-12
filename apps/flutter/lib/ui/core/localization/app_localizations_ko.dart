@@ -4328,6 +4328,35 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get externalCalendars => '외부 캘린더';
+
+  @override
+  String get externalCalendarHint => '이 기기의 캘린더에 일정을 읽기 전용으로 표시합니다.';
+
+  @override
+  String get externalCalendarWeb =>
+      '이 탭에서만 읽을 수 있습니다. 서버에서 브라우저 접근(CORS)을 허용해야 합니다.';
+
+  @override
+  String get externalName => '캘린더 이름';
+
+  @override
+  String get externalUsername => '사용자 이름';
+
+  @override
+  String get externalPassword => '앱 비밀번호';
+
+  @override
+  String get externalDeviceError => '권한과 사용 가능한 Android 캘린더를 확인하세요.';
+
+  @override
+  String get externalReadError =>
+      '캘린더를 읽을 수 없습니다. HTTPS 직접 링크, 로그인 정보 및 권한을 확인하세요.';
+
+  @override
+  String get externalEvent => '제목 없는 일정';
+
+  @override
   String get outlookCalendarTitle => 'Outlook Calendar';
 
   @override

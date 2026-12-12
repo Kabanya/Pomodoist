@@ -42,7 +42,10 @@ class _CalendarTimeGridState extends State<_CalendarTimeGrid> {
       );
       final column = (width - _calendarTimeWidth) / count;
       final colors = context.appColors;
-      final anyAllDay = widget.days.any((day) => day.allDay.isNotEmpty);
+      final agenda = _CalendarFeeds.of(context).days;
+      final anyAllDay = widget.days.any(
+        (day) => day.allDay.isNotEmpty || agenda[day.date]!.allDay.isNotEmpty,
+      );
       return DecoratedBox(
         decoration: BoxDecoration(
           border: Border.all(color: colors.border),
@@ -96,7 +99,9 @@ class _CalendarTimeGridState extends State<_CalendarTimeGrid> {
                                 day.date,
                                 allDay: true,
                               ),
-                              child: day.allDay.isEmpty
+                              child:
+                                  day.allDay.isEmpty &&
+                                      agenda[day.date]!.allDay.isEmpty
                                   ? _CalendarAddTarget(
                                       date: day.date,
                                       onAdd: () =>
@@ -104,16 +109,26 @@ class _CalendarTimeGridState extends State<_CalendarTimeGrid> {
                                     )
                                   : ListView.separated(
                                       padding: const EdgeInsets.all(4),
-                                      itemCount: day.allDay.length,
+                                      itemCount:
+                                          day.allDay.length +
+                                          agenda[day.date]!.allDay.length,
                                       separatorBuilder: (_, _) =>
                                           const SizedBox(height: 4),
-                                      itemBuilder: (_, i) => _CalendarTaskCard(
-                                        task: day.allDay[i],
-                                        project: widget
-                                            .projects[day.allDay[i].projectId],
-                                        actions: widget.actions,
-                                        compact: true,
-                                      ),
+                                      itemBuilder: (_, i) =>
+                                          i >= day.allDay.length
+                                          ? _ExternalCard(
+                                              agenda[day.date]!.allDay[i -
+                                                  day.allDay.length],
+                                            )
+                                          : _CalendarTaskCard(
+                                              task: day.allDay[i],
+                                              project:
+                                                  widget.projects[day
+                                                      .allDay[i]
+                                                      .projectId],
+                                              actions: widget.actions,
+                                              compact: true,
+                                            ),
                                     ),
                             ),
                           ),
@@ -349,15 +364,13 @@ class _CalendarTimeColumnState extends State<_CalendarTimeColumn> {
                     ),
                   ),
                 ),
-              for (final event in widget.day.events)
+              for (final (event, lane, lanes) in _CalendarFeeds.of(
+                context,
+              ).days[widget.day.date]!.lanes)
                 PositionedDirectional(
                   top: event.startMinutes / 60 * _calendarHourHeight,
-                  start:
-                      event.lane / event.laneCount * constraints.maxWidth + 3,
-                  width: math.max(
-                    1,
-                    constraints.maxWidth / event.laneCount - 6,
-                  ),
+                  start: lane / lanes * constraints.maxWidth + 3,
+                  width: math.max(1, constraints.maxWidth / lanes - 6),
                   height: math.max(
                     24,
                     (event.endMinutes - event.startMinutes) /
@@ -365,13 +378,18 @@ class _CalendarTimeColumnState extends State<_CalendarTimeColumn> {
                             _calendarHourHeight -
                         3,
                   ),
-                  child: _CalendarResizableEvent(
-                    key: ValueKey((event.task.id, event.task.updatedAt)),
-                    event: event,
-                    date: widget.day.date,
-                    project: widget.projects[event.task.projectId],
-                    actions: widget.actions,
-                  ),
+                  child: event.external != null
+                      ? _ExternalCard(event.external!, grid: true)
+                      : _CalendarResizableEvent(
+                          key: ValueKey((
+                            event.task!.task.id,
+                            event.task!.task.updatedAt,
+                          )),
+                          event: event.task!,
+                          date: widget.day.date,
+                          project: widget.projects[event.task!.task.projectId],
+                          actions: widget.actions,
+                        ),
                 ),
               if (today)
                 Positioned(

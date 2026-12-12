@@ -4500,6 +4500,37 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get externalCalendars => 'Calendriers externes';
+
+  @override
+  String get externalCalendarHint =>
+      'Afficher les événements dans le calendrier en lecture seule sur cet appareil.';
+
+  @override
+  String get externalCalendarWeb =>
+      'Lecture seule dans cet onglet. Le serveur doit autoriser l’accès du navigateur (CORS).';
+
+  @override
+  String get externalName => 'Nom du calendrier';
+
+  @override
+  String get externalUsername => 'Identifiant';
+
+  @override
+  String get externalPassword => 'Mot de passe d’application';
+
+  @override
+  String get externalDeviceError =>
+      'Vérifiez les autorisations et les calendriers Android disponibles.';
+
+  @override
+  String get externalReadError =>
+      'Lecture impossible. Vérifiez le lien HTTPS direct, les identifiants et les droits d’accès.';
+
+  @override
+  String get externalEvent => 'Événement sans titre';
+
+  @override
   String get outlookCalendarTitle => 'Outlook Calendar';
 
   @override
