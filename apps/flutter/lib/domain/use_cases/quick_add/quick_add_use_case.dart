@@ -118,11 +118,16 @@ class QuickAddUseCase {
       throw ArgumentError.value(input, 'input', 'Task content is empty');
     }
     final cleanedDescription = description?.trim();
-    final explicitProjectId = parsed.project == null
-        ? null
-        : await _projectRepository
-              .createProject(parsed.project!)
-              .then((result) => result.getOrThrow());
+    final projectName = parsed.project;
+    String? explicitProjectId;
+    if (projectName != null) {
+      final existing = (await _projectRepository.findByName(
+        projectName,
+      )).getOrThrow();
+      explicitProjectId =
+          existing?.id ??
+          (await _projectRepository.createProject(projectName)).getOrThrow();
+    }
     final taskProjectId = explicitProjectId ?? projectId;
     final taskSectionId = explicitProjectId == null ? sectionId : null;
     final effectiveSchedule =
