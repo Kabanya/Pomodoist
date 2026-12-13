@@ -9,6 +9,42 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get localModelFound => 'このコンピュータ上';
+
+  @override
+  String get localModelPick => 'GGUF ファイルを選択…';
+
+  @override
+  String get localModelRefresh => 'リストを更新';
+
+  @override
+  String get localModelFolder => 'フォルダへのアクセスを許可…';
+
+  @override
+  String get localModelFile => 'ローカルファイル';
+
+  @override
+  String get localModelRemove => 'リストから削除';
+
+  @override
+  String get localModelApple => 'Apple の音声入力';
+
+  @override
+  String get localModelChecking => 'モデルを確認中…';
+
+  @override
+  String get localModelInvalid => '対応する音声認識用の GGUF モデルを選択してください。';
+
+  @override
+  String get localModelUnavailable => 'モデルを使用できません。設定でファイルを選択し直してください。';
+
+  @override
+  String get localModelEngineError => 'ローカル音声認識に失敗しました。もう一度お試しください。';
+
+  @override
+  String get localModelActivate => 'このモデルを使うには内蔵の音声認識を選択してください。';
+
+  @override
   String get whisperDefault => 'デフォルト（Tiny）';
 
   @override
@@ -1016,6 +1052,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsShortcutsSubtitle => '物理キーボードで使えるコマンドをカスタマイズします。';
 
   @override
+  String get settingsShortcutsModifier => '修飾キー';
+
+  @override
+  String get settingsShortcutsAllCommands => 'すべてのコマンド';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return '$modifier のショートカット';
+  }
+
+  @override
+  String get settingsShortcutsEdit => 'ショートカットを編集';
+
+  @override
+  String get settingsShortcutsOr => 'または';
+
+  @override
   String get settingsShortcutsToggleSidebar => 'サイドバーを切り替え';
 
   @override
@@ -1499,6 +1552,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => '重要ではない';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return '全$count件を表示';
+  }
+
+  @override
+  String get priorityMatrixCollapse => '折りたたむ';
 
   @override
   String get timelineSubtitle => '時間グリッドで1日の予定を立てます。';

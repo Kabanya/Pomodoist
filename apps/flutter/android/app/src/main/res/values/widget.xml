@@ -6,6 +6,7 @@
     <string name="widget_start">Start focus</string>
     <string name="widget_description">Focus timer, current task and playback controls</string>
     <string name="widget_phase">Focus</string>
+    <string name="widget_ends_at">Ends at %1$s</string>
     <color name="widget_surface">#FFFFFF</color>
     <color name="widget_ink">#171717</color>
     <color name="widget_muted">#606060</color>

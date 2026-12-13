@@ -228,14 +228,16 @@ class _CalendarRoutineEditorState extends State<_CalendarRoutineEditor> {
         items: [
           for (final minute in ({
             start ? draft.start : draft.end,
-            for (var value = 0; value <= (start ? 1425 : 1440); value += 15)
+            for (
+              var value = start ? 0 : 15;
+              value <= (start ? 1425 : 1440);
+              value += 15
+            )
               value,
           }.toList()..sort()))
             DropdownMenuItem(
               value: minute,
-              child: Text(
-                minute == 1440 ? '24:00' : _calendarTime(context, minute),
-              ),
+              child: Text(_calendarTime(context, minute)),
             ),
         ],
         onChanged: _saving

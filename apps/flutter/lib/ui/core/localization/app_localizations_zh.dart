@@ -9,6 +9,42 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get localModelFound => '此电脑上的模型';
+
+  @override
+  String get localModelPick => '选择 GGUF 文件…';
+
+  @override
+  String get localModelRefresh => '刷新列表';
+
+  @override
+  String get localModelFolder => '允许访问文件夹…';
+
+  @override
+  String get localModelFile => '本地文件';
+
+  @override
+  String get localModelRemove => '从列表中移除';
+
+  @override
+  String get localModelApple => 'Apple 听写';
+
+  @override
+  String get localModelChecking => '正在检查模型…';
+
+  @override
+  String get localModelInvalid => '请选择兼容的 GGUF 语音识别模型。';
+
+  @override
+  String get localModelUnavailable => '模型不可用。请在设置中重新选择文件。';
+
+  @override
+  String get localModelEngineError => '本地语音识别失败。请重试。';
+
+  @override
+  String get localModelActivate => '选择内置语音识别以使用此模型。';
+
+  @override
   String get whisperDefault => '默认（Tiny）';
 
   @override
@@ -994,6 +1030,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsShortcutsSubtitle => '自定义实体键盘可用的命令。';
 
   @override
+  String get settingsShortcutsModifier => '修饰键';
+
+  @override
+  String get settingsShortcutsAllCommands => '所有命令';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return '$modifier 快捷键';
+  }
+
+  @override
+  String get settingsShortcutsEdit => '编辑快捷键';
+
+  @override
+  String get settingsShortcutsOr => '或';
+
+  @override
   String get settingsShortcutsToggleSidebar => '显示或隐藏侧边栏';
 
   @override
@@ -1461,6 +1514,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => '不重要';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return '显示全部 $count 项';
+  }
+
+  @override
+  String get priorityMatrixCollapse => '收起';
 
   @override
   String get timelineSubtitle => '在时间网格上规划一天。';

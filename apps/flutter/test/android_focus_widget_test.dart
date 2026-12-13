@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
@@ -33,6 +34,14 @@ class _Notifications extends NotificationScheduler {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('launcher cannot count past zero while waiting for a refresh', () {
+    const layouts = 'android/app/src/main/res/layout';
+    for (final name in ['compact', 'focus', 'pomo', 'timer']) {
+      final xml = File('$layouts/widget_$name.xml').readAsStringSync();
+      expect(xml, isNot(contains('Chronometer')), reason: name);
+    }
+  });
+
   late AppDatabase db;
   late DriftFocusRepository focus;
   late DriftTaskRepository tasks;
@@ -93,6 +102,40 @@ void main() {
     expect(next.run?.id, isNot(active.run?.id));
     expect(next.interval?.status, 'running');
   });
+
+  test('late work and break updates stay at zero until refreshed', () async {
+    final work = await widget.execute('start', now);
+    final strings = AppLocalizationsRu();
+    void checkDeadline(AndroidFocusSnapshot state) {
+      final end = state.end!;
+      expect(
+        androidWidgetPayload(
+          state,
+          strings,
+          end.subtract(const Duration(milliseconds: 1)),
+        )['time'],
+        '00:01',
+      );
+      for (final delay in [0, 61, 62, 3600]) {
+        final late = end.add(Duration(seconds: delay));
+        expect(androidWidgetPayload(state, strings, late)['time'], '00:00');
+      }
+    }
+
+    checkDeadline(work);
+    final ready = await widget.execute('refresh', work.end!);
+    final rest = await widget.execute(ready.command!, work.end!);
+    checkDeadline(rest);
+    final late = rest.end!.add(const Duration(seconds: 62));
+    final next = await widget.execute('refresh', late);
+    expect(next.isBreak, isFalse);
+    expect(next.seconds(late), 1500);
+    expect(
+      (await widget.execute('refresh', late)).interval?.id,
+      next.interval?.id,
+    );
+  });
+
   test('expiry advances once and starts a ready break on tap', () async {
     final active = await widget.execute('start', now);
     final rest = await widget.execute('refresh', active.end!);

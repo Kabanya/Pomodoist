@@ -154,6 +154,50 @@ void main() {
     },
   );
 
+  test('default routine groups starts at each boundary through midnight', () {
+    final date = DateTime(2026, 9, 26);
+    final tasks = <TaskItem>[];
+    for (final minute in [0, 359, 360, 719, 720, 1079, 1080, 1439]) {
+      final start = date.add(Duration(minutes: minute));
+      tasks.add(
+        item(
+          '$minute',
+          TaskSchedule.timed(
+            start: start,
+            end: start.add(const Duration(minutes: 1)),
+          ),
+        ),
+      );
+    }
+    final view = buildCalendarPresentation(
+      tasks,
+      const [],
+      date,
+      CalendarMode.routine,
+      firstWeekday: DateTime.monday,
+    );
+    final legacy = CalendarSettings.fromJsonString('''{
+      "mode":"week","routineName":"","periods":[
+        {"name":"","startMinutes":540,"endMinutes":720},
+        {"name":"","startMinutes":720,"endMinutes":900},
+        {"name":"","startMinutes":900,"endMinutes":1140}
+      ]
+    }''');
+    expect(legacy.mode, CalendarMode.week);
+    for (final settings in [CalendarSettings(), legacy]) {
+      final day = groupCalendarRoutineDays(
+        view,
+        settings,
+      ).firstWhere((d) => d.day.date.day == 26);
+      expect(day.outside.map((task) => task.id), ['0', '359']);
+      expect(day.periods.map((group) => group.map((task) => task.id)), [
+        ['360', '719'],
+        ['720', '1079'],
+        ['1080', '1439'],
+      ]);
+    }
+  });
+
   test('routine keeps continuations visible outside start-time periods', () {
     final original = item(
       'started',

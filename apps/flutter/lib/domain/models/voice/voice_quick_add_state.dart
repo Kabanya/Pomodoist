@@ -4,6 +4,8 @@ import 'package:pomodoist/domain/models/voice/voice_capture_state.dart';
 import 'package:pomodoist/domain/models/voice/voice_transcription_mode.dart';
 
 enum VoiceQuickAddError {
+  modelUnavailable,
+  localEngine,
   general,
   settings,
   preference,
@@ -46,7 +48,7 @@ class VoiceQuickAddState {
     this.transcriptionMode = VoiceTranscriptionMode.cloud,
     this.transcriptionModeSelectable = false,
     this.cloudTranscriptionAvailable = false,
-    this.usesDownloadableVoiceModel = false,
+    this.usesLocalVoiceModel = false,
     this.customHost,
     this.taskRouteReady = false,
     required List<DecomposedTaskDraft> drafts,
@@ -84,7 +86,7 @@ class VoiceQuickAddState {
   final VoiceTranscriptionMode transcriptionMode;
   final bool transcriptionModeSelectable;
   final bool cloudTranscriptionAvailable;
-  final bool usesDownloadableVoiceModel;
+  final bool usesLocalVoiceModel;
   final String? customHost;
   final bool taskRouteReady;
   bool get canRecord => canStart && taskRouteReady;

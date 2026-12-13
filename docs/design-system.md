@@ -462,7 +462,8 @@ operate on the selected set, including when opened from an unselected card.
 
 Routine is the initial calendar layout on desktop and mobile when no mode is
 saved; subsequent visits restore each saved mode. It groups tasks by start time,
-with localized default Morning, Afternoon and Evening periods. Users may name, add,
+with localized defaults of Morning 06:00–12:00, Afternoon 12:00–18:00 and Evening
+18:00–00:00. Each period excludes its end time. Users may name, add,
 remove and adjust periods; invalid or overlapping ranges cannot be saved. Tasks
 outside the configured periods remain visible. The routine and selected mode are
 local preferences; failed saves retain the editor draft. Reuse shared colors,
@@ -911,7 +912,25 @@ inline Quick Add bar and its preceding gap from Upcoming. Use the existing
 floating Add task action. Desktop layouts retain inline creation, including
 narrow desktop windows where the mobile floating action is unavailable.
 
-### Compact Priority Matrix
+### Priority Matrix
+
+On wide screens keep the two-by-two grid in the available main area. Align
+the urgency and importance axes with the four equal quadrants and mirror them
+in RTL. Each header keeps its priority stripe, badge, action name, open count
+and a plus button that opens the shared Quick Add dialog with that priority.
+Keep creation fields out of the grid.
+
+Preview up to three tasks per quadrant, using fewer whole rows in short
+windows. Preserve date ordering and reserve a 44 px Show all action only when
+tasks are hidden. Expand and collapse each list independently, scrolling
+inside its quadrant without resizing the grid. Bulk selection covers the
+displayed lists and excludes hidden previews and retiring rows. Keep the
+shared completion, selection, context menu, drag and motion behavior. Wide
+matrix rows use a single title line with trailing schedule, showing just the
+start time for timed tasks today. Keep the full schedule in a tooltip.
+
+Use the compact presentation when the available width or height cannot fit
+the grid, including at larger text scales.
 
 Arrange P1–P4 in a two-by-two selector above the selected priority's task list.
 Each tile shows its action, meaning and open-task count. Outline the selected
@@ -1140,12 +1159,28 @@ Below 600 logical pixels, voice capture opens full-screen. Center the primary
 microphone action between the three-step progress header and the transcription
 mode and smart-mode settings. Offer built-in and cloud transcription on Android,
 iOS, macOS, Windows, Linux, and the web. Built-in transcription on Windows,
-Linux, and the web uses a locally cached Whisper model. Settings offer Default
+Linux, and the web defaults to a locally cached Whisper model. Settings offer Default
 (Tiny), Tiny, Base, and Small, with a shared Tiny cache. Save the device's
 selection independently of download consent. Before recording with a missing
 model, show its name and download size, offer Download and Not now, and display
 progress or Retry. After installation return to the recorder for an explicit
 tap to begin capture.
+
+On native Linux, Windows and macOS, the built-in model picker also lists
+compatible local GGUF speech models from Hex and Handy. Show the model name,
+source, file size and readiness. Offer a file picker, manual refresh and removal
+of manually added references. On macOS keep Apple Dictation as the default and
+offer folder access for sandboxed installations. Retain read access across
+launches. Scan only known and explicitly granted model directories. Read files
+in place and never change or delete another application's models.
+
+Keep selection and file references on this device. Validate a selection before
+saving it and pin it for the recording. If a file becomes unavailable, direct
+the user to select it again. Never start a download or switch to Cloud for a
+missing external file. Quick Add shows the active local model and distinguishes
+on-device audio processing from Apple Speech and cloud processing. The existing
+task analysis setting still determines where the resulting text goes.
+
 Disable the control during recording and processing. The cloud option explains
 that it sends audio to Pomodoist and requires sign-in. During recording the same
 control stops capture and shows elapsed time and input level. Respect Reduce
@@ -1457,8 +1492,10 @@ an Appearance setting or synchronized project data. Keep the shared Quick Add
 composer mounted, preserve detail routing and drafts, and retain each visited
 view's scroll position while the project remains open.
 
-Both project and catalog maps offer a 48 px expand/collapse control at the
-viewport's top trailing corner. Expanded Map fills the app viewport, hiding the
+Both maps offer a 48 px expand control at the trailing edge of the desktop
+map toolbar or the top trailing corner of the compact map. In expanded mode
+the collapse control stays at the top trailing corner of the viewport.
+Expanded Map fills the app viewport, hiding the
 sidebar, shell bars, project heading and composers while keeping the same map
 and header state mounted. Collapse, Escape or Back restores the ordinary layout;
 nested menus, task selection and task details handle their own dismissal first.
@@ -1474,8 +1511,25 @@ inline Show completed control. Progress includes all accessible descendants,
 independently of filtering and disclosure. Order projects before tasks, retaining
 each entity type's existing sibling order.
 
-Use measured, text-scaled cards, theme surfaces and 1 px border connectors;
-mirror geometry in RTL. Anchor the vertical scrollbar to the right edge of the
+On desktop and wide web layouts, show the current project as the root of a
+horizontal tree. Project cards have a tinted project sign, title, completion
+count and slim accent progress bar. Use 1 px neutral connectors with rounded
+elbows. Tasks use lighter rows with a completion circle and no default border.
+Indent subtasks below their parent. Highlight the focused or selected row with
+an accent outline. Reveal actions on hover and keyboard focus, reserving their
+space to keep the layout stable. Keep actions available without a mouse.
+
+The desktop catalog uses a two-sided map on a subtle dotted canvas. Center the
+All projects hub with its overall progress ring when space permits. Alternate
+top-level projects between the two sides in project order. Carry each top
+project's color through its progress bar, curved connections and underlined
+descendants. Keep each branch on its side during expansion. Place search beside
+the Projects heading and the completion and archive switches beside the view
+tabs. Let the controls wrap on narrower windows. Native mobile and compact web
+retain the one-sided card layout.
+
+Measure nodes with the active text scale and mirror geometry in RTL.
+Anchor the vertical scrollbar to the right edge of the
 map viewport, outside the horizontally scrolling canvas; avoid duplicate
 automatic scrollbars. Keep controls at least 44 px and title tooltips available.
 Cards use existing details, menus, completion/Undo and Focus actions. New tasks
@@ -1636,9 +1690,13 @@ localized feedback, accessible timer summaries and Reduce Motion behavior.
 
 ### Focus website blocking
 
-The main macOS, Windows and Linux Focus screen places **Block distracting
-sites** and **Website settings** below the timer actions in both Full and
-Minimal view. Keep the switch available before and during a run. Opening setup
+In Full view, the main macOS, Windows and Linux Focus screen places **Block
+distracting sites** and **Website settings** below the timer actions. In
+Minimal view, show only a centered lock button there. Pressing it reveals or
+collapses the controls and status messages inline, including app blocking on
+Android. Start collapsed when entering Minimal and expose the expanded state
+to assistive technology. Toggling details leaves protection unchanged.
+Keep the switch available before and during a run. Opening setup
 or saving domains does not start or reset the timer. The first enable opens the
 browser connection guide when a browser still needs to connect. Offer manual
 connection for retries or additional browser profiles and access to Safari
@@ -1771,6 +1829,13 @@ Without a valid or available section parameter, the initial wide view opens
 General and the narrow view opens the index. Profile and Browse account links
 open `section=account`.
 Keep the existing shortcuts and Google Calendar routes and their return paths.
+
+The Keyboard shortcuts screen filters current bindings by exact modifier set.
+Show the physical number row in keyboard order, with unassigned keys disabled.
+Selecting a key previews its command. Keep alternate bindings together in the
+preview and All commands, with a separate edit target for each. Let the number
+row wrap and the command list adapt from three columns to one. Keep global
+quick add separate from the filters on supported desktop platforms.
 
 Use flat setting rows with 12 px vertical padding, thin `border` separators,
 and 24 px between groups. Labels and explanations sit beside controls; below

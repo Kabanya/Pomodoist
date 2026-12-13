@@ -112,6 +112,21 @@ String formatTaskSchedule(
   );
 }
 
+/// A matrix row has one line. The full range and recurrence stay in its tooltip.
+String formatMatrixSchedule(
+  BuildContext context,
+  TaskSchedule schedule, {
+  DateTime? now,
+}) {
+  final today = (now ?? DateTime.now()).toLocal();
+  final date = schedule.displayDate;
+  final label = _formatTaskListDate(context, date, now: today);
+  if (schedule.isAllDay) return label;
+  final start = schedule.start!.toLocal();
+  final time = _formatTime(context, start);
+  return _isSameDay(start, today) ? time : '$label $time';
+}
+
 String formatTaskListSchedule(
   BuildContext context,
   TaskSchedule schedule, {

@@ -20,6 +20,7 @@ class MainFlutterWindow: NSWindow {
     self.setFrame(windowFrame, display: false)
 
     RegisterGeneratedPlugins(registry: flutterViewController)
+    VoiceModelFiles.register(engine.binaryMessenger)
     PomoWindowBridge.shared.register(engine.binaryMessenger)
     StoreKitHost.register(with: flutterViewController.registrar(forPlugin: "StoreKitHost"))
 

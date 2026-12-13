@@ -1808,6 +1808,42 @@ void main() {
     }
   });
 
+  testWidgets(
+    'wide matrix reveals one list without moving the other quadrants',
+    (tester) async {
+      late GoRouter router;
+      await _pumpApp(
+        tester,
+        onRouter: (value) => router = value,
+        size: const Size(1440, 900),
+        tasks: [
+          for (final p in [1, 2, 3, 4])
+            for (var index = 1; index <= 8; index++)
+              _task('p$p-$index', 'Task $p.$index', priority: p),
+        ],
+      );
+      router.go('/priority-matrix');
+      await _pumpFrames(tester);
+
+      final other = find.byKey(const Key('priority-matrix-quadrant-p4'));
+      final initial = tester.getRect(other);
+      expect(initial.bottom, lessThanOrEqualTo(900));
+      for (final p in [1, 2, 3, 4]) {
+        expect(find.text('Task $p.3'), findsOneWidget);
+        expect(find.text('Task $p.4'), findsNothing);
+      }
+      await tester.tap(find.byKey(const Key('priority-matrix-show-all-p1')));
+      await _pumpFrames(tester);
+      expect(find.text('Task 1.4'), findsOneWidget);
+      expect(find.text('Task 4.4'), findsNothing);
+      expect(tester.getRect(other), initial);
+      await tester.tap(find.byKey(const Key('priority-matrix-collapse-p1')));
+      await _pumpFrames(tester);
+      expect(find.text('Task 1.4'), findsNothing);
+      expect(tester.getRect(other), initial);
+    },
+  );
+
   testWidgets('priority matrix quick add creates task with quadrant priority', (
     tester,
   ) async {
@@ -1821,14 +1857,18 @@ void main() {
 
     router.go('/priority-matrix');
     await _pumpFrames(tester);
-    final p3 = find.byKey(const Key('priority-matrix-quadrant-p3')).first;
+    final p3 = find.byKey(const Key('priority-matrix-quadrant-p3'));
+    expect(
+      find.descendant(of: p3, matching: find.byType(QuickAddBar)),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const Key('priority-matrix-add-p3')));
+    await _pumpFrames(tester);
     await tester.enterText(
-      find.descendant(of: p3, matching: find.byType(TextField)).first,
+      find.byKey(const Key('sidebar-quick-add-input')),
       'Matrix created task',
     );
-    await tester.tap(
-      find.descendant(of: p3, matching: find.byTooltip('Add')).first,
-    );
+    await tester.tap(find.byKey(const Key('sidebar-quick-add-submit')));
     await _pumpFrames(tester);
 
     final input = harness.taskRepository.createdInputs.single;

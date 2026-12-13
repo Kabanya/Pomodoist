@@ -290,6 +290,8 @@ class _VoiceQuickAddHostState extends ConsumerState<VoiceQuickAddHost>
       VoiceQuickAddError.customAnalysis => l10n.customAnalysisFailed,
       VoiceQuickAddError.customAccess => l10n.customAccessExpired,
       VoiceQuickAddError.customSetup => l10n.customSetupRequired,
+      VoiceQuickAddError.localEngine => l10n.localModelEngineError,
+      VoiceQuickAddError.modelUnavailable => l10n.localModelUnavailable,
       VoiceQuickAddError.general => l10n.voiceStatusError,
       VoiceQuickAddError.settings => l10n.voiceSettingsFailed,
       VoiceQuickAddError.preference => l10n.settingsSaveError,
@@ -509,10 +511,12 @@ class _VoiceQuickAddHostState extends ConsumerState<VoiceQuickAddHost>
       'speech_authorization_restricted' => l10n.voiceAccessRestricted,
       'speech_dictation_disabled' => l10n.voiceDictationDisabled,
       'speech_system_unavailable' => l10n.voiceSystemRecognitionUnavailable,
+      'voice_file_unavailable' => l10n.localModelUnavailable,
+      'voice_engine_failed' => l10n.localModelEngineError,
       'voice_model_download_failed' => l10n.voiceModelDownloadFailed,
       'empty_recording' || 'empty_transcript' => l10n.voiceNoSpeechRecognized,
       'speech_unavailable' || 'speech_recognition_failed' =>
-        _voice.usesDownloadableVoiceModel ||
+        _voice.usesLocalVoiceModel ||
                 Theme.of(context).platform == TargetPlatform.android
             ? l10n.voiceStatusError
             : l10n.voiceServiceUnavailable,

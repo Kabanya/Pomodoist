@@ -200,7 +200,7 @@ struct PomodoistFocusActivityAttributes: ActivityAttributes {
       title = snapshot.widgets?.focusTaskTitle ?? focus.presetName ?? "Pomodoist"
       label = PomodoistFocusDisplay.stateLabel(focus: focus, locale: snapshot.locale)
       intervalID = interval.id
-      end = PomodoistFocusDisplay.intervalEndDate(now: now, interval: interval)
+      end = PomodoistFocusDisplay.intervalEndDate(interval: interval)
       seconds = PomodoistFocusDisplay.remainingSeconds(now: now, interval: interval)
       completed = max(0, run.completedWorkIntervals)
       target = max(1, run.targetWorkIntervals)
@@ -416,13 +416,14 @@ enum PomodoistFocusDisplay {
   }
 
   static func remainingSeconds(now: Date, interval: PomodoistFocusInterval) -> Int {
+    let planned = max(0, interval.plannedSeconds)
     if interval.status == "ready" {
-      return interval.plannedSeconds
+      return planned
     }
-    let startedAt = PomodoistDateCoding.date(from: interval.startedAt) ?? now
+    guard let end = deadline(interval) else { return 0 }
     let effectiveNow = interval.pausedAt.flatMap(PomodoistDateCoding.date) ?? now
-    let elapsed = Int(effectiveNow.timeIntervalSince(startedAt)) - interval.pausedTotalSeconds
-    return max(0, min(interval.plannedSeconds, interval.plannedSeconds - elapsed))
+    let remaining = end.timeIntervalSince(effectiveNow).rounded(.up)
+    return Int(max(0, min(Double(planned), remaining)))
   }
 
   static func progress(now: Date, focus: PomodoistFocusSnapshot) -> Double {
@@ -433,12 +434,16 @@ enum PomodoistFocusDisplay {
     return 1 - (Double(remaining) / Double(interval.plannedSeconds))
   }
 
-  static func intervalEndDate(now: Date, interval: PomodoistFocusInterval) -> Date? {
-    guard interval.status == "running" else {
-      return nil
-    }
-    let remaining = remainingSeconds(now: now, interval: interval)
-    return now.addingTimeInterval(TimeInterval(remaining))
+  // Every timeline entry and Live Activity must stop at the same instant.
+  // Adding rounded display seconds to the render date moves the deadline.
+  private static func deadline(_ interval: PomodoistFocusInterval) -> Date? {
+    guard let start = PomodoistDateCoding.date(from: interval.startedAt) else { return nil }
+    return start.addingTimeInterval(
+      TimeInterval(max(0, interval.plannedSeconds)) + TimeInterval(interval.pausedTotalSeconds))
+  }
+
+  static func intervalEndDate(interval: PomodoistFocusInterval) -> Date? {
+    interval.status == "running" ? deadline(interval) : nil
   }
 
   static func format(seconds: Int) -> String {
@@ -499,7 +504,7 @@ enum PomodoistFocusDisplay {
   ) -> [Date] {
     guard focus.isActive,
       let interval = focus.interval,
-      let end = intervalEndDate(now: now, interval: interval),
+      let end = intervalEndDate(interval: interval),
       end > now
     else {
       return [now]

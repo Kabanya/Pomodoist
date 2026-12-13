@@ -1,4 +1,16 @@
 {
+  "localModelFound": "On this computer",
+  "localModelPick": "Choose GGUF file…",
+  "localModelRefresh": "Refresh list",
+  "localModelFolder": "Allow access to folder…",
+  "localModelFile": "Local file",
+  "localModelRemove": "Remove from list",
+  "localModelApple": "Apple Dictation",
+  "localModelChecking": "Checking models…",
+  "localModelInvalid": "Choose a compatible GGUF speech recognition model.",
+  "localModelUnavailable": "Model unavailable. Choose the file again in Settings.",
+  "localModelEngineError": "The local speech engine could not run. Try again.",
+  "localModelActivate": "Select Built-in to use this model.",
   "whisperDefault": "Default (Tiny)",
   "whisperFast": "Fast",
   "whisperBalanced": "Balanced speed and accuracy",
@@ -513,6 +525,18 @@
   "settingsPlanPro": "Pomodoist Pro",
   "settingsShortcutsTitle": "Keyboard shortcuts",
   "settingsShortcutsSubtitle": "Customize commands available from a hardware keyboard.",
+  "settingsShortcutsModifier": "Modifier",
+  "settingsShortcutsAllCommands": "All commands",
+  "settingsShortcutsByModifier": "{modifier} shortcuts",
+  "settingsShortcutsEdit": "Edit shortcut",
+  "settingsShortcutsOr": "or",
+  "@settingsShortcutsByModifier": {
+    "placeholders": {
+      "modifier": {
+        "type": "String"
+      }
+    }
+  },
   "settingsShortcutsToggleSidebar": "Toggle sidebar",
   "settingsShortcutsToggleTaskDetails": "Toggle task details",
   "settingsShortcutsToggleTaskDetailsAlternate": "Toggle task details (second shortcut)",
@@ -710,6 +734,15 @@
   "priorityMatrixAxisNotUrgent": "Not urgent",
   "priorityMatrixAxisImportant": "Important",
   "priorityMatrixAxisNotImportant": "Not important",
+  "priorityMatrixShowAll": "Show all {count}",
+  "@priorityMatrixShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityMatrixCollapse": "Collapse",
   "timelineSubtitle": "Plan one day on a time grid.",
   "timelineAllDay": "All-day",
   "timelineBeforeHours": "Before visible hours",

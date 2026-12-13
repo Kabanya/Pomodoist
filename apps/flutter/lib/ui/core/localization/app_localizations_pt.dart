@@ -9,6 +9,46 @@ class AppLocalizationsPt extends AppLocalizations {
   AppLocalizationsPt([String locale = 'pt']) : super(locale);
 
   @override
+  String get localModelFound => 'Neste computador';
+
+  @override
+  String get localModelPick => 'Escolher ficheiro GGUF…';
+
+  @override
+  String get localModelRefresh => 'Atualizar lista';
+
+  @override
+  String get localModelFolder => 'Permitir acesso à pasta…';
+
+  @override
+  String get localModelFile => 'Ficheiro local';
+
+  @override
+  String get localModelRemove => 'Remover da lista';
+
+  @override
+  String get localModelApple => 'Ditado da Apple';
+
+  @override
+  String get localModelChecking => 'A verificar os modelos…';
+
+  @override
+  String get localModelInvalid =>
+      'Escolha um modelo GGUF de reconhecimento de voz compatível.';
+
+  @override
+  String get localModelUnavailable =>
+      'Modelo indisponível. Volte a escolher o ficheiro nas definições.';
+
+  @override
+  String get localModelEngineError =>
+      'Falha no reconhecimento de voz local. Tente novamente.';
+
+  @override
+  String get localModelActivate =>
+      'Selecione o reconhecimento integrado para usar este modelo.';
+
+  @override
   String get whisperDefault => 'Padrão (Tiny)';
 
   @override
@@ -1074,6 +1114,23 @@ class AppLocalizationsPt extends AppLocalizations {
       'Personalize os comandos disponíveis em um teclado físico.';
 
   @override
+  String get settingsShortcutsModifier => 'Modificador';
+
+  @override
+  String get settingsShortcutsAllCommands => 'Todos os comandos';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return 'Atalhos com $modifier';
+  }
+
+  @override
+  String get settingsShortcutsEdit => 'Editar atalho';
+
+  @override
+  String get settingsShortcutsOr => 'ou';
+
+  @override
   String get settingsShortcutsToggleSidebar => 'Alternar barra lateral';
 
   @override
@@ -1575,6 +1632,14 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => 'Não importante';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return 'Mostrar as $count tarefas';
+  }
+
+  @override
+  String get priorityMatrixCollapse => 'Recolher';
 
   @override
   String get timelineSubtitle => 'Planeje um dia em uma grade de horários.';
@@ -5621,6 +5686,46 @@ class AppLocalizationsPt extends AppLocalizations {
 /// The translations for Portuguese, as used in Brazil (`pt_BR`).
 class AppLocalizationsPtBr extends AppLocalizationsPt {
   AppLocalizationsPtBr() : super('pt_BR');
+
+  @override
+  String get localModelFound => 'Neste computador';
+
+  @override
+  String get localModelPick => 'Escolher arquivo GGUF…';
+
+  @override
+  String get localModelRefresh => 'Atualizar lista';
+
+  @override
+  String get localModelFolder => 'Permitir acesso à pasta…';
+
+  @override
+  String get localModelFile => 'Arquivo local';
+
+  @override
+  String get localModelRemove => 'Remover da lista';
+
+  @override
+  String get localModelApple => 'Ditado da Apple';
+
+  @override
+  String get localModelChecking => 'Verificando modelos…';
+
+  @override
+  String get localModelInvalid =>
+      'Escolha um modelo GGUF de reconhecimento de voz compatível.';
+
+  @override
+  String get localModelUnavailable =>
+      'Modelo indisponível. Escolha o arquivo novamente nas configurações.';
+
+  @override
+  String get localModelEngineError =>
+      'Falha no reconhecimento de voz local. Tente novamente.';
+
+  @override
+  String get localModelActivate =>
+      'Selecione o reconhecimento integrado para usar este modelo.';
 
   @override
   String get whisperDefault => 'Padrão (Tiny)';

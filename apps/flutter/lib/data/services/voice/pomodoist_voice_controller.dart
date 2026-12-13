@@ -1,4 +1,3 @@
-import 'package:pomodoist/domain/models/voice/whisper_model.dart';
 import 'package:app_voice/app_voice.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -6,12 +5,15 @@ import 'package:url_launcher/url_launcher.dart';
 
 import 'package:pomodoist/data/services/voice/android_system_voice_controller.dart';
 import 'package:pomodoist/data/services/voice/backend_voice_recognizer.dart';
+import 'package:pomodoist/data/services/voice/desktop_voice_models.dart';
 import 'package:pomodoist/data/services/voice/local_voice_engine.dart';
 import 'package:pomodoist/data/services/voice/local_voice_recognizer.dart';
-import 'package:pomodoist/data/services/voice/voice_transcription_policy.dart';
 import 'package:pomodoist/data/services/voice/record_voice_recorder.dart';
 import 'package:pomodoist/data/services/voice/voice_recording_store.dart';
+import 'package:pomodoist/data/services/voice/voice_transcription_policy.dart';
+import 'package:pomodoist/domain/models/voice/desktop_voice_model.dart';
 import 'package:pomodoist/domain/models/voice/voice_transcription_mode.dart';
+import 'package:pomodoist/domain/models/voice/whisper_model.dart';
 
 bool usesBackendVoice({
   required bool isWeb,
@@ -29,12 +31,31 @@ VoiceRecognitionController createPomodoistVoiceController({
   required String? Function() ownerId,
   required VoiceTranscriptionMode mode,
   WhisperModel Function()? selectedModel,
+  DesktopVoiceModel? external,
+  DesktopVoiceModels? files,
 }) {
   if (!usesBackendVoice(
     isWeb: kIsWeb,
     platform: defaultTargetPlatform,
     mode: mode,
   )) {
+    if (external != null && files != null) {
+      final recognizer = LocalVoiceRecognizer(
+        recorder: RecordVoiceRecorder(),
+        transcribe: (pcm, locale, cancellation) async {
+          try {
+            return await files.transcribe(external, pcm, locale, cancellation);
+          } on VoiceModelProblem catch (error) {
+            throw VoiceRecognitionException(switch (error) {
+              VoiceModelProblem.language => 'speech_locale_unsupported',
+              VoiceModelProblem.engine => 'voice_engine_failed',
+              _ => 'voice_file_unavailable',
+            }, 'Local model recognition failed.');
+          }
+        },
+      );
+      return ExternalVoiceController._(recognizer, external);
+    }
     if (usesDownloadableVoiceModel(
       isWeb: kIsWeb,
       platform: defaultTargetPlatform,
@@ -61,6 +82,13 @@ VoiceRecognitionController createPomodoistVoiceController({
       invoke: invoke,
     ),
   );
+}
+
+/// Retains the validated file for the lifetime of a recording.
+class ExternalVoiceController extends _MicrophoneVoiceController {
+  ExternalVoiceController._(LocalVoiceRecognizer recognizer, this.model)
+    : super(recognizer, recognizer.hasPermission);
+  final DesktopVoiceModel model;
 }
 
 /// Remote transcription needs microphone permission, not Apple Speech access.

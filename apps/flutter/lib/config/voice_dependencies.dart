@@ -27,7 +27,10 @@ final voiceRecognitionControllerProvider = Provider<VoiceRecognitionController>(
     final backend = AccountVoiceBackend(
       () => ref.read(managedVoiceAccessProvider) ? account : null,
     );
+    final external = ref.read(externalVoiceModelProvider);
     final controller = createPomodoistVoiceController(
+      external: external,
+      files: external == null ? null : ref.read(desktopVoiceFilesProvider),
       mode: effectiveVoiceTranscriptionMode(
         isWeb: kIsWeb,
         platform: defaultTargetPlatform,
@@ -51,7 +54,7 @@ final voiceRecognitionControllerProvider = Provider<VoiceRecognitionController>(
 
 final voiceCaptureRepositoryProvider = Provider.autoDispose
     .family<VoiceCaptureRepository, Object>((ref, session) {
-      final controller = ref.read(voiceRecognitionControllerProvider);
+      var controller = ref.read(voiceRecognitionControllerProvider);
       final repository = CapturedVoiceRepository(
         initialController: AppVoiceCaptureService(controller),
         initialMode:
@@ -71,11 +74,15 @@ final voiceCaptureRepositoryProvider = Provider.autoDispose
               ref.read(accountClientProvider)?.currentUserId != null &&
               ref.read(managedVoiceAccessProvider),
         ),
+        localModelChanged: () {
+          final current = controller;
+          return (current is ExternalVoiceController ? current.model : null) !=
+              ref.read(externalVoiceModelProvider);
+        },
         replaceController: () {
           ref.invalidate(voiceRecognitionControllerProvider);
-          return AppVoiceCaptureService(
-            ref.read(voiceRecognitionControllerProvider),
-          );
+          controller = ref.read(voiceRecognitionControllerProvider);
+          return AppVoiceCaptureService(controller);
         },
         setMode: (mode) => ref
             .read(voicePreferencesRepositoryProvider)

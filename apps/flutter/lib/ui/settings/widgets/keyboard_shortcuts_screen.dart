@@ -1,9 +1,7 @@
-import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
 // ignore_for_file: deprecated_member_use
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,13 +9,16 @@ import 'package:go_router/go_router.dart';
 import 'package:shadcn_ui/shadcn_ui.dart'
     show LucideIcons, ShadButton, ShadSwitch;
 
-import 'package:pomodoist/ui/core/localization/app_l10n.dart';
-import 'package:pomodoist/ui/core/widgets/compact_shell_layout.dart';
-import 'package:pomodoist/ui/settings/widgets/settings_components.dart';
 import 'package:pomodoist/domain/models/settings/app_shortcut.dart';
-import 'package:pomodoist/ui/settings/view_models/keyboard_shortcuts_view_model.dart';
+import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
+import 'package:pomodoist/ui/core/widgets/compact_shell_layout.dart';
+import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
+import 'package:pomodoist/ui/settings/view_models/keyboard_shortcuts_view_model.dart';
+import 'package:pomodoist/ui/settings/view_models/shortcut_directory.dart';
+import 'package:pomodoist/ui/settings/widgets/settings_components.dart';
+import 'package:pomodoist/ui/settings/widgets/shortcut_map.dart';
 
 class KeyboardShortcutsScreen extends ConsumerStatefulWidget {
   const KeyboardShortcutsScreen({super.key});
@@ -29,23 +30,15 @@ class KeyboardShortcutsScreen extends ConsumerStatefulWidget {
 
 class _KeyboardShortcutsScreenState
     extends ConsumerState<KeyboardShortcutsScreen> {
-  late final TargetPlatform _targetPlatform;
+  final _mapKey = GlobalKey();
+  AppShortcutCommand? _selection;
+  bool _showAll = false;
   bool _loadingGlobalShortcut = false;
-
-  TargetPlatform get _platform => _targetPlatform;
-  bool get _supportsGlobalShortcut =>
-      !kIsWeb &&
-      const {
-        TargetPlatform.macOS,
-        TargetPlatform.windows,
-        TargetPlatform.linux,
-      }.contains(_platform);
 
   @override
   void initState() {
     super.initState();
-    _targetPlatform = ref.read(keyboardShortcutsViewModelProvider).platform;
-    if (_supportsGlobalShortcut) {
+    if (ref.read(keyboardShortcutsViewModelProvider).supportsGlobal) {
       unawaited(_loadGlobalShortcut());
     }
   }
@@ -53,90 +46,147 @@ class _KeyboardShortcutsScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = context.appColors;
     final state = ref.watch(keyboardShortcutsViewModelProvider);
-    final bindings = state.bindings;
+    final directory = ShortcutDirectory(state.bindings, state.platform);
+    final compact = CompactShellHeading.isShown(context);
+    final text = Theme.of(context).textTheme;
     return SettingsSurface(
-      child: ListView(
+      child: SingleChildScrollView(
         key: const Key('keyboard-shortcuts-list'),
-        padding: EdgeInsets.zero,
-        children: [
-          Row(
-            children: [
-              IconButton(
-                tooltip: l10n.commonBack,
-                onPressed: () => _goBack(context),
-                icon: const Icon(LucideIcons.arrowLeft),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final scaledWidth =
+                    constraints.maxWidth /
+                    (MediaQuery.textScalerOf(context).scale(14) / 14);
+                return Row(
+                  children: [
+                    IconButton(
+                      tooltip: l10n.commonBack,
+                      onPressed: () => _goBack(context),
+                      icon: const Icon(LucideIcons.arrowLeft),
+                    ),
+                    const SizedBox(width: 4),
+                    if (!compact)
+                      Expanded(
+                        child: Text(
+                          l10n.settingsShortcutsTitle,
+                          style: text.headlineMedium,
+                        ),
+                      )
+                    else
+                      const Spacer(),
+                    if (scaledWidth < (compact ? 320 : 600))
+                      IconButton(
+                        key: const Key('shortcuts-reset-all'),
+                        tooltip: l10n.settingsShortcutsResetAll,
+                        onPressed: _resetAll,
+                        icon: const Icon(LucideIcons.rotateCcw),
+                      )
+                    else
+                      ShadButton.ghost(
+                        key: const Key('shortcuts-reset-all'),
+                        height: 48,
+                        onPressed: _resetAll,
+                        leading: const Icon(LucideIcons.rotateCcw),
+                        child: Text(l10n.settingsShortcutsResetAll),
+                      ),
+                  ],
+                );
+              },
+            ),
+            Padding(
+              padding: EdgeInsetsDirectional.only(start: compact ? 0 : 52),
+              child: Text(
+                l10n.settingsShortcutsSubtitle,
+                style: text.bodyMedium?.copyWith(
+                  color: context.appColors.secondaryText,
+                ),
               ),
-              if (!CompactShellHeading.isShown(context)) ...[
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    l10n.settingsShortcutsTitle,
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 54),
-            child: Text(
-              l10n.settingsShortcutsSubtitle,
-              style: Theme.of(
-                context,
-              ).textTheme.bodyMedium?.copyWith(color: colors.secondaryText),
             ),
-          ),
-          const SizedBox(height: 20),
-          SettingsGroup(
-            children: [
-              for (final command in AppShortcutCommand.values)
-                _ShortcutRow(
-                  key: Key('shortcut-row-${command.storageKey}'),
-                  title: appShortcutLabel(l10n, command),
-                  shortcut: bindings[command]!.labelFor(_platform),
-                  buttonKey: Key('shortcut-binding-${command.storageKey}'),
-                  onTap: () => _recordAppShortcut(command),
-                ),
-              if (_supportsGlobalShortcut)
-                _ShortcutRow(
-                  key: const Key('shortcut-row-global'),
-                  title: l10n.settingsShortcutsGlobalQuickAdd,
-                  subtitle: state.global.registrationError == null
-                      ? l10n.settingsShortcutsGlobalQuickAddSubtitle
-                      : l10n.settingsShortcutsGlobalError,
-                  shortcut: state.global.binding.labelFor(_platform),
-                  loading: _loadingGlobalShortcut,
-                  buttonKey: const Key('shortcut-binding-global'),
-                  leading: ShadSwitch(
-                    key: const Key('global-quick-add-enabled'),
-                    enabled: !_loadingGlobalShortcut,
-                    duration: AppMotion.duration(context, AppMotion.state),
-                    value: state.global.enabled,
-                    onChanged: _loadingGlobalShortcut
-                        ? null
-                        : _setGlobalQuickAddEnabled,
-                  ),
-                  onTap: !state.global.enabled ? null : _recordGlobalShortcut,
-                ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: ShadButton.ghost(
-              height: 48,
-              key: const Key('shortcuts-reset-all'),
-              onPressed: _resetAll,
-              leading: const Icon(LucideIcons.rotateCcw),
-              child: Text(l10n.settingsShortcutsResetAll),
+            const SizedBox(height: 24),
+            ShortcutMap(
+              key: _mapKey,
+              directory: directory,
+              platform: state.platform,
+              selected:
+                  _selection ??
+                  directory.initialCommand(directory.modifiers.first),
+              showAll: _showAll,
+              onToggleAll: () => setState(() => _showAll = !_showAll),
+              onSelect: _selectCommand,
+              onRecord: _recordAppShortcut,
             ),
-          ),
-        ],
+            if (state.supportsGlobal) ...[
+              const SizedBox(height: 20),
+              const Divider(),
+              SettingsRow(
+                key: const Key('shortcut-row-global'),
+                leading: const Icon(LucideIcons.globe, size: 24),
+                title: l10n.settingsShortcutsGlobalQuickAdd,
+                subtitle: state.global.registrationError == null
+                    ? l10n.settingsShortcutsGlobalQuickAddSubtitle
+                    : l10n.settingsShortcutsGlobalError,
+                control: Wrap(
+                  alignment: WrapAlignment.end,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 16,
+                  children: [
+                    if (_loadingGlobalShortcut)
+                      const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    else
+                      ShortcutBindingButton(
+                        key: const Key('shortcut-binding-global'),
+                        title: l10n.settingsShortcutsGlobalQuickAdd,
+                        keys: state.global.binding.keysFor(state.platform),
+                        label: state.global.binding.labelFor(state.platform),
+                        onPressed: state.global.enabled
+                            ? _recordGlobalShortcut
+                            : null,
+                      ),
+                    Semantics(
+                      label: l10n.settingsShortcutsGlobalQuickAdd,
+                      child: ShadSwitch(
+                        key: const Key('global-quick-add-enabled'),
+                        enabled: !_loadingGlobalShortcut,
+                        duration: AppMotion.duration(context, AppMotion.state),
+                        value: state.global.enabled,
+                        onChanged: _loadingGlobalShortcut
+                            ? null
+                            : _setGlobalQuickAddEnabled,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
+  }
+
+  void _selectCommand(AppShortcutCommand command) {
+    setState(() {
+      _selection = command;
+      _showAll = false;
+    });
+    // A command near the end of the list can be below the visible preview.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final map = _mapKey.currentContext;
+      if (map == null) return;
+      Scrollable.ensureVisible(
+        map,
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+        duration: AppMotion.duration(map, AppMotion.state),
+        curve: AppMotion.curve,
+      );
+    });
   }
 
   Future<void> _loadGlobalShortcut() async {
@@ -146,7 +196,7 @@ class _KeyboardShortcutsScreenState
           .read(keyboardShortcutsViewModelProvider.notifier)
           .waitUntilReady();
     } on Object {
-      // A missing native host leaves the macOS-only row unavailable.
+      // The global state reports registration failures from the native host.
     } finally {
       if (mounted) setState(() => _loadingGlobalShortcut = false);
     }
@@ -185,15 +235,23 @@ class _KeyboardShortcutsScreenState
           if (viewModel.conflictsWithGlobal(binding)) {
             return conflictMessage;
           }
-          final conflict = await viewModel.setBinding(command, binding);
-          return conflict == null ? null : conflictMessage;
+          final saveError = context.l10n.settingsSaveError;
+          try {
+            final conflict = await viewModel.setBinding(command, binding);
+            if (conflict != null) return conflictMessage;
+          } on Object {
+            return saveError;
+          }
+          if (mounted) setState(() => _selection = command);
+          return null;
         },
       ),
     );
   }
 
   Future<void> _recordGlobalShortcut() {
-    if (_platform != TargetPlatform.macOS) {
+    if (ref.read(keyboardShortcutsViewModelProvider).platform !=
+        TargetPlatform.macOS) {
       return showDialog<void>(
         context: context,
         animationStyle: AnimationStyle(
@@ -243,16 +301,14 @@ class _KeyboardShortcutsScreenState
     try {
       await ref.read(keyboardShortcutsViewModelProvider.notifier).resetAll();
     } on Object {
-      if (_supportsGlobalShortcut) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.settingsShortcutsGlobalError)),
-          );
-        }
-        return;
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(context.l10n.settingsSaveError)));
+      return;
     }
     if (mounted) {
+      setState(() => _selection = null);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.settingsShortcutsResetDone)),
       );
@@ -262,57 +318,6 @@ class _KeyboardShortcutsScreenState
   Future<void> _goBack(BuildContext context) async {
     final popped = await Navigator.of(context).maybePop();
     if (!popped && context.mounted) context.go('/settings?section=general');
-  }
-}
-
-class _ShortcutRow extends StatelessWidget {
-  const _ShortcutRow({
-    required this.title,
-    required this.shortcut,
-    required this.buttonKey,
-    required this.onTap,
-    this.subtitle,
-    this.leading,
-    this.loading = false,
-    super.key,
-  });
-
-  final String title;
-  final String? subtitle;
-  final String? shortcut;
-  final Widget? leading;
-  final Key buttonKey;
-  final VoidCallback? onTap;
-  final bool loading;
-
-  @override
-  Widget build(BuildContext context) {
-    return SettingsRow(
-      title: title,
-      subtitle: subtitle,
-      control: Wrap(
-        alignment: WrapAlignment.end,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 12,
-        runSpacing: 8,
-        children: [
-          ?leading,
-          if (loading)
-            const SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else
-            ShadButton.outline(
-              key: buttonKey,
-              height: 48,
-              enabled: onTap != null,
-              onPressed: onTap,
-              child: Text(shortcut ?? '—', style: AppTheme.monoTextStyle),
-            ),
-        ],
-      ),
-    );
   }
 }
 

@@ -12,6 +12,35 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test(
+    'a different local model replaces the controller only on the next recording',
+    () async {
+      final original = _Voice();
+      final replacement = _Voice();
+      var changed = false;
+      final repository = CapturedVoiceRepository(
+        initialController: AppVoiceCaptureService(original),
+        waitForMode: () async {},
+        effectiveMode: () => VoiceTranscriptionMode.system,
+        localModelChanged: () => changed,
+        replaceController: () => AppVoiceCaptureService(replacement),
+        setMode: (_) async {},
+        signedIn: () => false,
+      );
+      addTearDown(repository.dispose);
+      (await repository.restore()).getOrThrow();
+      (await repository.start('ru')).getOrThrow();
+      changed = true;
+      original.events.add(VoiceRecognitionEvent.completed(text: 'First'));
+      await pumpEventQueue();
+      expect(repository.currentState.transcript, 'First');
+      expect(original.cancels, 0);
+      (await repository.start('ru')).getOrThrow();
+      expect(original.cancels, 1);
+      expect(replacement.starts, 1);
+    },
+  );
+
+  test(
     'restore waits for saved mode and replaces without discarding audio',
     () async {
       debugDefaultTargetPlatformOverride = TargetPlatform.iOS;

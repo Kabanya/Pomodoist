@@ -9,6 +9,46 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get localModelFound => 'En este equipo';
+
+  @override
+  String get localModelPick => 'Elegir archivo GGUF…';
+
+  @override
+  String get localModelRefresh => 'Actualizar lista';
+
+  @override
+  String get localModelFolder => 'Permitir acceso a carpeta…';
+
+  @override
+  String get localModelFile => 'Archivo local';
+
+  @override
+  String get localModelRemove => 'Quitar de la lista';
+
+  @override
+  String get localModelApple => 'Dictado de Apple';
+
+  @override
+  String get localModelChecking => 'Verificando modelos…';
+
+  @override
+  String get localModelInvalid =>
+      'Elige un modelo GGUF de reconocimiento de voz compatible.';
+
+  @override
+  String get localModelUnavailable =>
+      'Modelo no disponible. Vuelve a elegir el archivo en Ajustes.';
+
+  @override
+  String get localModelEngineError =>
+      'No se pudo iniciar el reconocimiento local. Inténtalo de nuevo.';
+
+  @override
+  String get localModelActivate =>
+      'Selecciona el reconocimiento integrado para usar este modelo.';
+
+  @override
   String get whisperDefault => 'Predeterminado (Tiny)';
 
   @override
@@ -1077,6 +1117,23 @@ class AppLocalizationsEs extends AppLocalizations {
       'Personaliza los comandos disponibles con un teclado físico.';
 
   @override
+  String get settingsShortcutsModifier => 'Modificador';
+
+  @override
+  String get settingsShortcutsAllCommands => 'Todos los comandos';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return 'Atajos con $modifier';
+  }
+
+  @override
+  String get settingsShortcutsEdit => 'Editar atajo';
+
+  @override
+  String get settingsShortcutsOr => 'o';
+
+  @override
   String get settingsShortcutsToggleSidebar =>
       'Mostrar u ocultar la barra lateral';
 
@@ -1582,6 +1639,14 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => 'No importante';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return 'Mostrar las $count tareas';
+  }
+
+  @override
+  String get priorityMatrixCollapse => 'Contraer';
 
   @override
   String get timelineSubtitle =>

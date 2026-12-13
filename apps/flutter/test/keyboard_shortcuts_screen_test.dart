@@ -53,45 +53,49 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  testWidgets('screen follows sidebar order and shows the global shortcut', (
+  testWidgets('map filters shortcuts and all commands exposes every binding', (
     tester,
   ) async {
     await _pumpScreen(tester);
+    expect(find.byKey(const Key('shortcut-preview-focus')), findsOneWidget);
+    expect(
+      find.byKey(const Key('shortcut-preview-focusAlternate')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const Key('shortcut-row-reports')), findsNothing);
+    final zero = find.byKey(const Key('shortcut-digit-0'));
+    expect(tester.widget<OutlinedButton>(zero).onPressed, isNull);
 
-    const commandKeys = [
-      'toggleSidebar',
-      'quickAdd',
-      'browse',
-      'search',
-      'today',
-      'upcoming',
-      'focus',
-      'inbox',
-      'priorityMatrix',
-      'timeline',
-      'kanban',
-      'reports',
-      'settings',
-    ];
-    for (final commandKey in commandKeys) {
-      final row = find.byKey(Key('shortcut-row-$commandKey'));
-      await tester.scrollUntilVisible(
-        row,
-        240,
-        scrollable: find.byType(Scrollable).first,
+    await tester.tap(find.text('⇧ + ⌘'));
+    await tester.pumpAndSettle();
+    await tester.tap(zero);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('shortcut-preview-reports')), findsOneWidget);
+    expect(
+      find.byKey(const Key('shortcut-binding-toggleTaskDetailsAlternate')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('shortcut-binding-toggleTaskDetails')),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const Key('shortcut-edit-selected')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('shortcut-recorder-dialog')), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('shortcuts-all-commands')));
+    await tester.pumpAndSettle();
+    for (final command in AppShortcutCommand.values) {
+      expect(
+        find.byKey(Key('shortcut-binding-${command.storageKey}')),
+        findsOneWidget,
       );
-      expect(row, findsOneWidget);
     }
     final globalRow = find.byKey(const Key('shortcut-row-global'));
     expect(globalRow, kIsWeb ? findsNothing : findsOneWidget);
-    if (!kIsWeb) {
-      await tester.scrollUntilVisible(
-        globalRow,
-        240,
-        scrollable: find.byType(Scrollable).first,
-      );
-    }
-    expect(find.text('⌥Space'), kIsWeb ? findsNothing : findsOneWidget);
+    if (!kIsWeb) _expectKeys('global', ['⌥', 'Space']);
   });
 
   testWidgets('global quick add can be disabled from desktop settings', (
@@ -141,7 +145,7 @@ void main() {
   ) async {
     await _pumpScreen(tester);
 
-    await tester.tap(find.byKey(const Key('shortcut-binding-quickAdd')));
+    await _tapQuickAdd(tester);
     await tester.pumpAndSettle();
     await _pressShortcut(
       tester,
@@ -149,27 +153,27 @@ void main() {
       LogicalKeyboardKey.keyJ,
     );
     await tester.pumpAndSettle();
-    expect(find.text('⌘J'), findsOneWidget);
+    _expectKeys('quickAdd', ['⌘', 'J']);
 
-    await tester.tap(find.byKey(const Key('shortcut-binding-quickAdd')));
+    await _tapQuickAdd(tester);
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('shortcut-recorder-dialog')), findsNothing);
-    expect(find.text('⌘J'), findsOneWidget);
+    _expectKeys('quickAdd', ['⌘', 'J']);
   });
 
   testWidgets('recorder uses macOS modifier flags', (tester) async {
     await _pumpScreen(tester);
 
-    await tester.tap(find.byKey(const Key('shortcut-binding-quickAdd')));
+    await _tapQuickAdd(tester);
     await tester.pumpAndSettle();
     _sendRawMacShortcut(keyCode: 38, character: 'j');
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('shortcut-recorder-dialog')), findsNothing);
-    expect(find.text('⌘J'), findsOneWidget);
+    _expectKeys('quickAdd', ['⌘', 'J']);
   });
 
   testWidgets('Windows global shortcut uses the Flutter recorder', (
@@ -195,7 +199,7 @@ void main() {
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
     await tester.pumpAndSettle();
 
-    expect(find.text('Ctrl+Alt+J'), findsOneWidget);
+    _expectKeys('global', ['Ctrl', 'Alt', 'J']);
   });
 
   testWidgets(
@@ -203,7 +207,7 @@ void main() {
     (tester) async {
       await _pumpScreen(tester);
 
-      await tester.tap(find.byKey(const Key('shortcut-binding-quickAdd')));
+      await _tapQuickAdd(tester);
       await tester.pumpAndSettle();
       await _pressShortcut(
         tester,
@@ -217,7 +221,7 @@ void main() {
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('shortcut-binding-quickAdd')));
+      await _tapQuickAdd(tester);
       await tester.pumpAndSettle();
       await _pressShortcut(
         tester,
@@ -238,8 +242,26 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
 
-      expect(find.text('⌘N'), findsOneWidget);
+      _expectKeys('quickAdd', ['⌘', 'N']);
     },
+  );
+}
+
+Future<void> _tapQuickAdd(WidgetTester tester) async {
+  final button = find.byKey(const Key('shortcut-binding-quickAdd'));
+  await tester.ensureVisible(button);
+  await tester.pumpAndSettle();
+  await tester.tap(button);
+}
+
+void _expectKeys(String command, List<String> expected) {
+  final keycaps = find.descendant(
+    of: find.byKey(Key('shortcut-binding-$command')),
+    matching: find.byType(Text),
+  );
+  expect(
+    keycaps.evaluate().map((element) => (element.widget as Text).data),
+    expected,
   );
 }
 

@@ -190,11 +190,11 @@ struct PomodoistFocusWidgetView: View {
   @ViewBuilder
   private var timer: some View {
     if let interval = focus.interval,
-      let end = PomodoistFocusDisplay.intervalEndDate(now: entry.date, interval: interval),
+      let end = PomodoistFocusDisplay.intervalEndDate(interval: interval),
       end > entry.date
     {
       if #available(iOS 16.0, macOS 13.0, watchOS 9.0, *) {
-        Text(timerInterval: entry.date...end, countsDown: true, showsHours: false)
+        Text(timerInterval: entry.date...end, pauseTime: end, countsDown: true, showsHours: false)
       } else {
         Text(PomodoistFocusDisplay.timerText(now: entry.date, focus: focus))
       }
@@ -620,7 +620,7 @@ private struct ActivityTimer: View {
     let now = Date()
     Group {
       if let end = state.end, end > now {
-        Text(timerInterval: now...end, countsDown: true, showsHours: false)
+        Text(timerInterval: now...end, pauseTime: end, countsDown: true, showsHours: false)
       } else {
         Text(PomodoistFocusDisplay.format(seconds: state.end == nil ? state.seconds : 0))
       }

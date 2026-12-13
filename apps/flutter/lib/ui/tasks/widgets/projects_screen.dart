@@ -25,6 +25,7 @@ import 'package:pomodoist/ui/tasks/view_models/project_diagram_view_model.dart';
 import 'package:pomodoist/domain/models/settings/task_preferences.dart';
 import 'package:pomodoist/ui/core/widgets/action_feedback.dart';
 import 'project_diagram.dart';
+import 'project_map_desktop.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/ui/collaboration/widgets/shared_project_badge.dart';
@@ -90,6 +91,163 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     final diagram = ref.watch(projectDiagramViewModelProvider(null));
     final compactHeader = CompactShellHeading.menuActionOf(context) != null;
     if (projectMode) _visitedViews.add(catalogMode);
+    final desktopMap =
+        projectMode &&
+        catalogMode == ProjectViewMode.map &&
+        usesDesktopProjectMap(context);
+    void setArchive(bool value) {
+      _viewModel.setArchivedOnly(value);
+      _diagramModel.setCatalogFilter(archivedOnly: value);
+    }
+
+    final search = ShadInput(
+      key: const Key('projects-search-field'),
+      controller: _searchController,
+      placeholder: Text(
+        projectMode
+            ? (catalogMode == ProjectViewMode.list
+                  ? l10n.searchProjects
+                  : l10n.projectCatalogSearch)
+            : l10n.searchLabels,
+      ),
+      leading: const Icon(LucideIcons.search),
+    );
+
+    final header = desktopMap
+        ? Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 12,
+                ),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      children: [
+                        Text(
+                          l10n.navProjects,
+                          style: Theme.of(context).textTheme.headlineMedium,
+                        ),
+                        _addButton(true),
+                        ShadButton.ghost(
+                          onPressed: () =>
+                              setState(() => _mode = _ProjectsMode.labels),
+                          leading: const Icon(LucideIcons.tag, size: 18),
+                          child: Text(l10n.labelsTitle),
+                        ),
+                      ],
+                    ),
+                    SizedBox(width: 352, child: search),
+                  ],
+                ),
+              ),
+              Divider(height: 1, color: colors.border),
+              Padding(
+                padding: const EdgeInsetsDirectional.fromSTEB(20, 6, 12, 6),
+                child: DesktopMapToolbar(
+                  tabs: _viewTabs(catalogMode, desktopMap: true),
+                  showCompleted: diagram.showCompleted,
+                  onCompleted: _diagramModel.showCompleted,
+                  archivedOnly: archivedOnly,
+                  onArchive: setArchive,
+                  fullscreenButton: const ProjectMapFullscreenButton(),
+                ),
+              ),
+              Divider(height: 1, color: colors.border),
+            ],
+          )
+        : Padding(
+            padding: EdgeInsets.fromLTRB(20, compactHeader ? 12 : 22, 20, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!compactHeader)
+                  Wrap(
+                    spacing: 10,
+                    runSpacing: 8,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(
+                        l10n.navProjects,
+                        style: Theme.of(context).textTheme.headlineMedium,
+                      ),
+                      _modeTabs(),
+                      _addButton(projectMode),
+                    ],
+                  ),
+                if (projectMode) ...[
+                  if (!compactHeader) ...[
+                    const SizedBox(height: 12),
+                    _viewTabs(catalogMode),
+                  ],
+                  if (catalogMode != ProjectViewMode.list)
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 12,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => _diagramModel.showCompleted(
+                            !diagram.showCompleted,
+                          ),
+                          icon: Icon(
+                            diagram.showCompleted
+                                ? LucideIcons.circleCheck
+                                : LucideIcons.circle,
+                            size: 16,
+                          ),
+                          label: Text(l10n.projectShowCompleted),
+                        ),
+                        if (!diagram.loading &&
+                            !diagram.hasError &&
+                            diagram.tree.nodes[diagram.tree.rootKey] != null)
+                          Text(
+                            diagram
+                                .tree
+                                .nodes[diagram.tree.rootKey]!
+                                .progress
+                                .label,
+                            style: Theme.of(context).textTheme.labelSmall,
+                          ),
+                      ],
+                    ),
+                ],
+                if (!compactHeader ||
+                    (projectMode && catalogMode != ProjectViewMode.list))
+                  const SizedBox(height: 18),
+                search,
+                if (projectMode) ...[
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.archivedProjectsOnly,
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
+                                color: colors.secondaryText,
+                                fontWeight: FontWeight.w500,
+                              ),
+                        ),
+                      ),
+                      ShadSwitch(
+                        key: const Key('projects-archived-switch'),
+                        value: archivedOnly,
+                        onChanged: setArchive,
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          );
 
     return SafeArea(
       child: LayoutBuilder(
@@ -103,119 +261,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                 constraints: BoxConstraints(
                   maxHeight: constraints.maxHeight * .55,
                 ),
-                child: SingleChildScrollView(
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      20,
-                      compactHeader ? 12 : 22,
-                      20,
-                      10,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (!compactHeader)
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 8,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              Text(
-                                l10n.navProjects,
-                                style: Theme.of(
-                                  context,
-                                ).textTheme.headlineMedium,
-                              ),
-                              _modeTabs(),
-                              _addButton(projectMode),
-                            ],
-                          ),
-                        if (projectMode) ...[
-                          if (!compactHeader) ...[
-                            const SizedBox(height: 12),
-                            _viewTabs(catalogMode),
-                          ],
-                          if (catalogMode != ProjectViewMode.list)
-                            Wrap(
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              spacing: 12,
-                              children: [
-                                TextButton.icon(
-                                  onPressed: () => _diagramModel.showCompleted(
-                                    !diagram.showCompleted,
-                                  ),
-                                  icon: Icon(
-                                    diagram.showCompleted
-                                        ? LucideIcons.circleCheck
-                                        : LucideIcons.circle,
-                                    size: 16,
-                                  ),
-                                  label: Text(l10n.projectShowCompleted),
-                                ),
-                                if (!diagram.loading &&
-                                    !diagram.hasError &&
-                                    diagram.tree.nodes[diagram.tree.rootKey] !=
-                                        null)
-                                  Text(
-                                    diagram
-                                        .tree
-                                        .nodes[diagram.tree.rootKey]!
-                                        .progress
-                                        .label,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.labelSmall,
-                                  ),
-                              ],
-                            ),
-                        ],
-                        if (!compactHeader ||
-                            (projectMode &&
-                                catalogMode != ProjectViewMode.list))
-                          const SizedBox(height: 18),
-                        ShadInput(
-                          key: const Key('projects-search-field'),
-                          controller: _searchController,
-                          placeholder: Text(
-                            projectMode
-                                ? (catalogMode == ProjectViewMode.list
-                                      ? l10n.searchProjects
-                                      : l10n.projectCatalogSearch)
-                                : l10n.searchLabels,
-                          ),
-                          leading: const Icon(LucideIcons.search),
-                        ),
-                        if (projectMode) ...[
-                          const SizedBox(height: 14),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  l10n.archivedProjectsOnly,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(
-                                        color: colors.secondaryText,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                ),
-                              ),
-                              ShadSwitch(
-                                key: const Key('projects-archived-switch'),
-                                value: archivedOnly,
-                                onChanged: (value) {
-                                  _viewModel.setArchivedOnly(value);
-                                  _diagramModel.setCatalogFilter(
-                                    archivedOnly: value,
-                                  );
-                                },
-                              ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
+                child: SingleChildScrollView(child: header),
               ),
             ),
             Expanded(
@@ -426,7 +472,11 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     ),
   );
 
-  Widget _viewTabs(ProjectViewMode mode, {bool iconOnly = false}) => SizedBox(
+  Widget _viewTabs(
+    ProjectViewMode mode, {
+    bool iconOnly = false,
+    bool desktopMap = false,
+  }) => SizedBox(
     width: iconOnly ? 88 : null,
     child: ShadTabs<ProjectViewMode>(
       key: const Key('projects-view-segmented-button'),
@@ -440,13 +490,15 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
           LucideIcons.list,
           context.l10n.projectViewList,
           iconOnly: iconOnly,
+          desktopMap: desktopMap,
           selected: mode == ProjectViewMode.list,
         ),
         _tab(
           ProjectViewMode.map,
-          LucideIcons.map,
+          desktopMap ? LucideIcons.share2 : LucideIcons.map,
           context.l10n.projectViewMap,
           iconOnly: iconOnly,
+          desktopMap: desktopMap,
           selected: mode == ProjectViewMode.map,
         ),
       ],
@@ -459,7 +511,10 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
     String label, {
     required bool iconOnly,
     required bool selected,
+    bool desktopMap = false,
   }) => ShadTab<T>(
+    selectedBackgroundColor: desktopMap ? context.appColors.accentTint : null,
+    selectedForegroundColor: desktopMap ? context.appColors.accent : null,
     value: value,
     height: iconOnly
         ? 44
@@ -483,8 +538,8 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (value is _ProjectsMode) ...[
-                Icon(icon),
+              if (value is _ProjectsMode || desktopMap) ...[
+                Icon(icon, size: desktopMap ? 18 : null),
                 const SizedBox(width: 8),
               ],
               Text(label),

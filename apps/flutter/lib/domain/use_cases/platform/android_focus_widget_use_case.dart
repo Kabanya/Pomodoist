@@ -4,7 +4,7 @@ import 'package:pomodoist/domain/models/focus/focus_models.dart';
 import 'package:pomodoist/domain/use_cases/focus/complete_expired_focus_interval_use_case.dart';
 import 'package:pomodoist/utils/timer_engine.dart';
 
-/// No per-second messages. The launcher counts down to [end] locally.
+/// The native widget handles ticks locally without polling Dart.
 class AndroidFocusSnapshot {
   const AndroidFocusSnapshot(this.run, this.interval, this.preset, this.title);
 

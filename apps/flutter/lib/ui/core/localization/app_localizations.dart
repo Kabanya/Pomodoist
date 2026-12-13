@@ -115,6 +115,78 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @localModelFound.
+  ///
+  /// In en, this message translates to:
+  /// **'On this computer'**
+  String get localModelFound;
+
+  /// No description provided for @localModelPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose GGUF file…'**
+  String get localModelPick;
+
+  /// No description provided for @localModelRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh list'**
+  String get localModelRefresh;
+
+  /// No description provided for @localModelFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access to folder…'**
+  String get localModelFolder;
+
+  /// No description provided for @localModelFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Local file'**
+  String get localModelFile;
+
+  /// No description provided for @localModelRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from list'**
+  String get localModelRemove;
+
+  /// No description provided for @localModelApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Dictation'**
+  String get localModelApple;
+
+  /// No description provided for @localModelChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking models…'**
+  String get localModelChecking;
+
+  /// No description provided for @localModelInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a compatible GGUF speech recognition model.'**
+  String get localModelInvalid;
+
+  /// No description provided for @localModelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Model unavailable. Choose the file again in Settings.'**
+  String get localModelUnavailable;
+
+  /// No description provided for @localModelEngineError.
+  ///
+  /// In en, this message translates to:
+  /// **'The local speech engine could not run. Try again.'**
+  String get localModelEngineError;
+
+  /// No description provided for @localModelActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Built-in to use this model.'**
+  String get localModelActivate;
+
   /// No description provided for @whisperDefault.
   ///
   /// In en, this message translates to:
@@ -1963,6 +2035,36 @@ abstract class AppLocalizations {
   /// **'Customize commands available from a hardware keyboard.'**
   String get settingsShortcutsSubtitle;
 
+  /// No description provided for @settingsShortcutsModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Modifier'**
+  String get settingsShortcutsModifier;
+
+  /// No description provided for @settingsShortcutsAllCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'All commands'**
+  String get settingsShortcutsAllCommands;
+
+  /// No description provided for @settingsShortcutsByModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'{modifier} shortcuts'**
+  String settingsShortcutsByModifier(String modifier);
+
+  /// No description provided for @settingsShortcutsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit shortcut'**
+  String get settingsShortcutsEdit;
+
+  /// No description provided for @settingsShortcutsOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get settingsShortcutsOr;
+
   /// No description provided for @settingsShortcutsToggleSidebar.
   ///
   /// In en, this message translates to:
@@ -2850,6 +2952,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not important'**
   String get priorityMatrixAxisNotImportant;
+
+  /// No description provided for @priorityMatrixShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String priorityMatrixShowAll(int count);
+
+  /// No description provided for @priorityMatrixCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get priorityMatrixCollapse;
 
   /// No description provided for @timelineSubtitle.
   ///

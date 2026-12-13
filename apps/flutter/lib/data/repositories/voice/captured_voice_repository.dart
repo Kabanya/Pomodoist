@@ -21,11 +21,13 @@ final class CapturedVoiceRepository implements VoiceCaptureRepository {
     VoiceTranscriptionMode initialMode = VoiceTranscriptionMode.system,
     required Future<void> Function() waitForMode,
     required VoiceTranscriptionMode Function() effectiveMode,
+    bool Function()? localModelChanged,
     required VoiceCaptureService Function() replaceController,
     required Future<void> Function(VoiceTranscriptionMode) setMode,
     required bool Function() signedIn,
   }) : _waitForMode = waitForMode,
        _effectiveMode = effectiveMode,
+       _localModelChanged = localModelChanged,
        _replaceController = replaceController,
        _setMode = setMode,
        _signedIn = signedIn,
@@ -34,7 +36,13 @@ final class CapturedVoiceRepository implements VoiceCaptureRepository {
 
   final Future<void> Function() _waitForMode;
   final VoiceTranscriptionMode Function() _effectiveMode;
+  final bool Function()? _localModelChanged;
   final VoiceCaptureService Function() _replaceController;
+
+  bool _matchesController(VoiceTranscriptionMode mode) =>
+      mode == _voiceMode &&
+      (mode == VoiceTranscriptionMode.cloud ||
+          _localModelChanged?.call() != true);
   final Future<void> Function(VoiceTranscriptionMode) _setMode;
   final bool Function() _signedIn;
 
@@ -298,7 +306,7 @@ final class CapturedVoiceRepository implements VoiceCaptureRepository {
       await _waitForMode();
       if (!_isActive) return;
       final mode = _effectiveMode();
-      if (mode != _voiceMode) {
+      if (!_matchesController(mode)) {
         // Select the saved mode before restoring; opening must not discard audio.
         _replaceVoiceController(mode);
       }
@@ -357,7 +365,7 @@ final class CapturedVoiceRepository implements VoiceCaptureRepository {
   Future<void> _syncVoiceControllerForNewRecording() async {
     await _waitForMode();
     final mode = _effectiveMode();
-    if (mode == _voiceMode) return;
+    if (_matchesController(mode)) return;
     await _voiceController.cancel();
     if (!_isActive) return;
     _replaceVoiceController(mode);

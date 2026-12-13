@@ -9,6 +9,45 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get localModelFound => 'On this computer';
+
+  @override
+  String get localModelPick => 'Choose GGUF file…';
+
+  @override
+  String get localModelRefresh => 'Refresh list';
+
+  @override
+  String get localModelFolder => 'Allow access to folder…';
+
+  @override
+  String get localModelFile => 'Local file';
+
+  @override
+  String get localModelRemove => 'Remove from list';
+
+  @override
+  String get localModelApple => 'Apple Dictation';
+
+  @override
+  String get localModelChecking => 'Checking models…';
+
+  @override
+  String get localModelInvalid =>
+      'Choose a compatible GGUF speech recognition model.';
+
+  @override
+  String get localModelUnavailable =>
+      'Model unavailable. Choose the file again in Settings.';
+
+  @override
+  String get localModelEngineError =>
+      'The local speech engine could not run. Try again.';
+
+  @override
+  String get localModelActivate => 'Select Built-in to use this model.';
+
+  @override
   String get whisperDefault => 'Default (Tiny)';
 
   @override
@@ -1069,6 +1108,23 @@ class AppLocalizationsEn extends AppLocalizations {
       'Customize commands available from a hardware keyboard.';
 
   @override
+  String get settingsShortcutsModifier => 'Modifier';
+
+  @override
+  String get settingsShortcutsAllCommands => 'All commands';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return '$modifier shortcuts';
+  }
+
+  @override
+  String get settingsShortcutsEdit => 'Edit shortcut';
+
+  @override
+  String get settingsShortcutsOr => 'or';
+
+  @override
   String get settingsShortcutsToggleSidebar => 'Toggle sidebar';
 
   @override
@@ -1566,6 +1622,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => 'Not important';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return 'Show all $count';
+  }
+
+  @override
+  String get priorityMatrixCollapse => 'Collapse';
 
   @override
   String get timelineSubtitle => 'Plan one day on a time grid.';

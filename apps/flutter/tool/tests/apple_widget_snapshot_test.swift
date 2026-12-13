@@ -54,11 +54,28 @@ struct AppleWidgetSnapshotCheck {
       pausedTotalSeconds: 0, sequenceNumber: 1)
     let working = PomodoistWidgetPomoState(focus: focus)
     precondition(working.pose == .focus)
+    let deadline = PomodoistDateCoding.date(from: "2026-05-01T00:25:00Z")!
+    let justBefore = deadline.addingTimeInterval(-0.25)
+    precondition(PomodoistFocusDisplay.timerText(now: justBefore, focus: focus) == "00:01")
+    precondition(PomodoistFocusDisplay.timelineDates(now: justBefore, focus: focus).last == deadline)
+    for delay in [0.0, 61.0, 62.0, 3600.0] {
+      let late = deadline.addingTimeInterval(delay)
+      precondition(PomodoistFocusDisplay.timerText(now: late, focus: focus) == "00:00")
+      precondition(PomodoistFocusDisplay.timelineDates(now: late, focus: focus) == [late])
+    }
     focus.interval!.status = "paused"
+    focus.interval!.pausedAt = PomodoistDateCoding.string(from: justBefore)
+    precondition(PomodoistFocusDisplay.intervalEndDate(interval: focus.interval!) == nil)
+    precondition(PomodoistFocusDisplay.timerText(now: deadline, focus: focus) == "00:01")
     precondition(PomodoistWidgetPomoState(focus: focus).pose == .calm)
     precondition(PomodoistWidgetPomoState(focus: focus) != working)
     focus.interval!.status = "running"
+    focus.interval!.pausedAt = nil
+    focus.interval!.pausedTotalSeconds = 12
     focus.interval!.type = "short_break"
+    let resumedEnd = deadline.addingTimeInterval(12)
+    precondition(PomodoistFocusDisplay.intervalEndDate(interval: focus.interval!) == resumedEnd)
+    precondition(PomodoistFocusDisplay.timerText(now: resumedEnd, focus: focus) == "00:00")
     precondition(PomodoistWidgetPomoState(focus: focus).pose == .rest)
     var overview = snapshot.widgets!
     let tasks = PomodoistWidgetPomoState(kind: .tasks, data: overview)

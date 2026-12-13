@@ -167,6 +167,7 @@ extension _VoiceQuickAddHostPanel on _VoiceQuickAddHostState {
     final route = mode == VoiceTranscriptionMode.cloud
         ? l10n.customRouteCloud(host)
         : !kIsWeb &&
+              !_voice.usesLocalVoiceModel &&
               (defaultTargetPlatform == TargetPlatform.iOS ||
                   defaultTargetPlatform == TargetPlatform.macOS)
         ? l10n.customRouteApple(host)
@@ -217,7 +218,9 @@ extension _VoiceQuickAddHostPanel on _VoiceQuickAddHostState {
         ),
         if (_voice.taskRouteReady)
           Text(route, style: Theme.of(context).textTheme.bodySmall),
-        if (_voice.usesDownloadableVoiceModel &&
+        if (_voice.usesLocalVoiceModel &&
+            _voice.error != VoiceQuickAddError.modelUnavailable &&
+            _voice.error != VoiceQuickAddError.localEngine &&
             mode == VoiceTranscriptionMode.system &&
             !_voice.motionActive)
           const WhisperModelStatus(),

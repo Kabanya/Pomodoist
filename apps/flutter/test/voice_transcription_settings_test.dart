@@ -80,9 +80,9 @@ void main() {
     expect(find.text('Voice transcription'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Built-in'), findsOneWidget);
     expect(find.widgetWithText(ChoiceChip, 'Cloud'), findsOneWidget);
-    final picker = find.byType(DropdownButton<WhisperPreference>);
+    final picker = find.byKey(const ValueKey("voice-model-picker"));
     expect(
-      tester.widget<DropdownButton<WhisperPreference>>(picker).value,
+      tester.widget<DropdownButton<Object>>(picker).value,
       WhisperPreference.automatic,
     );
     for (final choice in [

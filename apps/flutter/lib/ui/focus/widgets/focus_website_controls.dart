@@ -7,6 +7,7 @@ import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/focus/view_models/focus_website_view_model.dart';
+import 'package:pomodoist/ui/focus/widgets/focus_blocking_details.dart';
 import 'package:shadcn_ui/shadcn_ui.dart'
     show
         LucideIcons,
@@ -17,7 +18,9 @@ import 'package:shadcn_ui/shadcn_ui.dart'
         showShadDialog;
 
 class FocusWebsiteControls extends ConsumerStatefulWidget {
-  const FocusWebsiteControls({super.key});
+  const FocusWebsiteControls({this.minimal = false, super.key});
+
+  final bool minimal;
 
   @override
   ConsumerState<FocusWebsiteControls> createState() =>
@@ -38,8 +41,8 @@ class _FocusWebsiteControlsState extends ConsumerState<FocusWebsiteControls> {
     return Center(
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: FocusBlockingDetails(
+          minimal: widget.minimal,
           children: [
             Wrap(
               alignment: WrapAlignment.center,

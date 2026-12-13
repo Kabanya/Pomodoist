@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'package:pomodoist/ui/tasks/widgets/project_map_desktop.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/domain/models/tasks/project_hierarchy.dart';
@@ -317,6 +318,94 @@ void main() {
           rtl.rects[key]!.left,
           closeTo(layout.size.width - layout.rects[key]!.right, .01),
         );
+      }
+    },
+  );
+
+  test(
+    'desktop catalog fans out around a central hub and preserves sides on collapse',
+    () {
+      final projects = [
+        for (var i = 0; i < 4; i++) buildProject(id: 'p$i', orderKey: '$i'),
+        buildProject(id: 'inner', parentId: 'p1'),
+      ];
+      final tasks = [
+        buildTask(id: 'a', projectId: 'inner'),
+        buildTask(id: 'b', projectId: 'inner', parentId: 'a'),
+      ];
+      const viewport = Size(1700, 760);
+      for (final expanded in [true, false]) {
+        final tree = projectTreeData(
+          null,
+          projects,
+          tasks,
+          expansion: {'p:p1': expanded},
+        );
+        final sizes = {
+          for (final k in tree.visibleKeys) k: const Size(190, 64),
+        };
+        final layout = layoutProjectTree(tree, sizes, viewport: viewport);
+        final r = layout.rects;
+        final center = r[tree.rootKey]!;
+        expect(center.center, viewport.center(Offset.zero));
+        expect(r['p:p0']!.left, greaterThan(center.right));
+        expect(r['p:p1']!.right, lessThan(center.left));
+        expect(r['p:p2']!.top, greaterThan(r['p:p0']!.bottom));
+        expect(r['p:p3']!.top, greaterThan(r['p:p1']!.bottom));
+        expect(layout.edges.length, tree.visibleKeys.length - 1);
+        expect(r.containsKey('p:inner'), expanded);
+        if (expanded) {
+          expect(r['p:inner']!.right, lessThan(r['p:p1']!.left));
+          expect(r['t:a']!.right, lessThan(r['p:inner']!.left));
+          expect(r['t:b']!.right, lessThan(r['t:a']!.right));
+          expect(r['t:b']!.top, greaterThan(r['t:a']!.bottom));
+          final colors = projectMapColors(tree);
+          expect(colors['t:b'], colors['p:p1']);
+          expect(colors['p:inner'], colors['p:p1']);
+        }
+        final mobile = layoutProjectTree(tree, sizes, desktop: false);
+        for (final child in tree.visibleChildren(tree.rootKey)) {
+          expect(
+            mobile.rects[child]!.left,
+            greaterThan(mobile.rects[tree.rootKey]!.right),
+          );
+        }
+      }
+    },
+  );
+
+  test(
+    'asymmetric catalog stays within the canvas at narrow and wide sizes',
+    () {
+      final tree = data();
+      final sizes = {
+        for (final key in tree.visibleKeys)
+          key: Size(key.length * 38, key.length * 13),
+      };
+      for (final viewport in [const Size(540, 320), const Size(1880, 1200)]) {
+        final normal = layoutProjectTree(tree, sizes, viewport: viewport);
+        final mirrored = layoutProjectTree(
+          tree,
+          sizes,
+          viewport: viewport,
+          rtl: true,
+        );
+        expect(normal.size.width, greaterThanOrEqualTo(viewport.width));
+        expect(normal.size.height, greaterThanOrEqualTo(viewport.height));
+        for (final entry in normal.rects.entries) {
+          final r = entry.value;
+          expect((Offset.zero & normal.size).contains(r.topLeft), isTrue);
+          expect((Offset.zero & normal.size).contains(r.bottomRight), isTrue);
+          expect(
+            mirrored.rects[entry.key]!.right,
+            closeTo(normal.size.width - r.left, .001),
+          );
+          for (final other in normal.rects.entries) {
+            if (other.key != entry.key) {
+              expect(r.overlaps(other.value), isFalse);
+            }
+          }
+        }
       }
     },
   );

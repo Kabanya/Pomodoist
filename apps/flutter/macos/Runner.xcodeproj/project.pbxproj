@@ -52,6 +52,7 @@
 		B50000000000000000000001 /* SystemSpeechTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = B50000000000000000000002 /* SystemSpeechTranscriber.swift */; };
 		B60000000000000000000001 /* StoreKitHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60000000000000000000002 /* StoreKitHost.swift */; };
 		C60000000000000000000001 /* MacosGlassController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C60000000000000000000002 /* MacosGlassController.swift */; };
+		CE1000000000000000000001 /* VoiceModelFiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE1000000000000000000002 /* VoiceModelFiles.swift */; };
 		EC94E618B3B8A02CFA518BBB /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 25778229D0DA21714F8F106D /* InfoPlist.strings */; };
 		D80000000000000000000001 /* Pomo in Resources */ = {isa = PBXBuildFile; fileRef = D80000000000000000000002 /* Pomo */; };
 		D90000000000000000000001 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = D90000000000000000000003 /* SafariWebExtensionHandler.swift */; };
@@ -192,6 +193,7 @@
 		BFF636523402AAA133B7646E /* Pods-Runner.release-direct-staging.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release-direct-staging.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release-direct-staging.xcconfig"; sourceTree = "<group>"; };
 		C2DC36E7B3E2E69C13D1B110 /* Pods-Runner.profile-development.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile-development.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile-development.xcconfig"; sourceTree = "<group>"; };
 		C60000000000000000000002 /* MacosGlassController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacosGlassController.swift; sourceTree = "<group>"; };
+		CE1000000000000000000002 /* VoiceModelFiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceModelFiles.swift; sourceTree = "<group>"; };
 		C7BEB58B18678328BAAC8D80 /* Pods-Runner.profile-production.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.profile-production.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.profile-production.xcconfig"; sourceTree = "<group>"; };
 		CBB44B83016A573A23A2C21C /* Pods-RunnerTests.release-direct-production.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RunnerTests.release-direct-production.xcconfig"; path = "Target Support Files/Pods-RunnerTests/Pods-RunnerTests.release-direct-production.xcconfig"; sourceTree = "<group>"; };
 		CE03FC25738C76444CDDB25C /* Pods-Runner.release-development.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Runner.release-development.xcconfig"; path = "Target Support Files/Pods-Runner/Pods-Runner.release-development.xcconfig"; sourceTree = "<group>"; };
@@ -318,6 +320,7 @@
 				4C5155414448444B45594346 /* QuickAddHotKeyController.swift */,
 				A90000030000000000000003 /* AppMenuController.swift */,
 				C60000000000000000000002 /* MacosGlassController.swift */,
+				CE1000000000000000000002 /* VoiceModelFiles.swift */,
 				D70000000000000000000002 /* DistractionProtectionController.swift */,
 				A80000020000000000000002 /* PrivacyInfo.xcprivacy */,
 				7D0000120000000000000002 /* FocusStatusItemController.swift */,
@@ -444,6 +447,7 @@
 				33CC110E2044A8840003C045 /* Bundle Framework */,
 				3399D490228B24CF009A79C7 /* ShellScript */,
 				CAFD812D639553F84101002F /* [CP] Embed Pods Frameworks */,
+				CE1000000000000000000003 /* Bundle voice helper */,
 			);
 			buildRules = (
 			);
@@ -618,6 +622,17 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
+		CE1000000000000000000003 /* Bundle voice helper */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(SRCROOT)/build_voice_helper.sh", "$(SRCROOT)/../desktop/gguf/main.cc", "$(SRCROOT)/../desktop/gguf/bookmark.mm", "$(SRCROOT)/../desktop/gguf/CMakeLists.txt", "$(SRCROOT)/Runner/VoiceModelHelper.entitlements");
+			name = "Bundle voice helper";
+			outputPaths = ("$(TARGET_BUILD_DIR)/$(EXECUTABLE_FOLDER_PATH)/pomodoist_gguf", "$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/licenses/transcribe.cpp/LICENSE");
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "/bin/bash \"$SRCROOT/build_voice_helper.sh\"";
+		};
 		3399D490228B24CF009A79C7 /* ShellScript */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
@@ -759,6 +774,7 @@
 				B50000000000000000000001 /* SystemSpeechTranscriber.swift in Sources */,
 				B60000000000000000000001 /* StoreKitHost.swift in Sources */,
 				C60000000000000000000001 /* MacosGlassController.swift in Sources */,
+				CE1000000000000000000001 /* VoiceModelFiles.swift in Sources */,
 				D70000000000000000000001 /* DistractionProtectionController.swift in Sources */,
 				7D0000070000000000000007 /* FlutterControllerResolver.swift in Sources */,
 				4C5155414448444B45594246 /* QuickAddHotKeyController.swift in Sources */,

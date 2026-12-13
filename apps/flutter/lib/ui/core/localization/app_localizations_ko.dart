@@ -9,6 +9,42 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get localModelFound => '이 컴퓨터';
+
+  @override
+  String get localModelPick => 'GGUF 파일 선택…';
+
+  @override
+  String get localModelRefresh => '목록 새로 고침';
+
+  @override
+  String get localModelFolder => '폴더 접근 허용…';
+
+  @override
+  String get localModelFile => '로컬 파일';
+
+  @override
+  String get localModelRemove => '목록에서 제거';
+
+  @override
+  String get localModelApple => 'Apple 받아쓰기';
+
+  @override
+  String get localModelChecking => '모델 확인 중…';
+
+  @override
+  String get localModelInvalid => '호환되는 GGUF 음성 인식 모델을 선택하세요.';
+
+  @override
+  String get localModelUnavailable => '모델을 사용할 수 없습니다. 설정에서 파일을 다시 선택하세요.';
+
+  @override
+  String get localModelEngineError => '로컬 음성 인식에 실패했습니다. 다시 시도하세요.';
+
+  @override
+  String get localModelActivate => '이 모델을 사용하려면 내장 음성 인식을 선택하세요.';
+
+  @override
   String get whisperDefault => '기본값 (Tiny)';
 
   @override
@@ -1021,6 +1057,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsShortcutsSubtitle => '하드웨어 키보드에서 사용할 명령을 사용자화하세요.';
 
   @override
+  String get settingsShortcutsModifier => '보조 키';
+
+  @override
+  String get settingsShortcutsAllCommands => '모든 명령';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return '$modifier 단축키';
+  }
+
+  @override
+  String get settingsShortcutsEdit => '단축키 편집';
+
+  @override
+  String get settingsShortcutsOr => '또는';
+
+  @override
   String get settingsShortcutsToggleSidebar => '사이드바 전환';
 
   @override
@@ -1506,6 +1559,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => '중요하지 않음';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return '$count개 모두 보기';
+  }
+
+  @override
+  String get priorityMatrixCollapse => '접기';
 
   @override
   String get timelineSubtitle => '시간 격자에서 하루를 계획하세요.';

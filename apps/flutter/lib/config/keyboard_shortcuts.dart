@@ -34,6 +34,20 @@ const _newAppShortcutCommands = [
   AppShortcutCommand.settings,
 ];
 
+typedef ShortcutModifiers = ({bool control, bool alt, bool shift, bool meta});
+
+extension ShortcutModifierLabels on ShortcutModifiers {
+  List<String> labelsFor(TargetPlatform platform) {
+    final apple = _isApplePlatform(platform);
+    return [
+      if (control) apple ? '⌃' : 'Ctrl',
+      if (alt) apple ? '⌥' : 'Alt',
+      if (shift) apple ? '⇧' : 'Shift',
+      if (meta) apple ? '⌘' : 'Meta',
+    ];
+  }
+}
+
 @immutable
 class AppShortcutBinding implements ShortcutActivator {
   const AppShortcutBinding({
@@ -121,24 +135,16 @@ class AppShortcutBinding implements ShortcutActivator {
         shift == event.data.isModifierPressed(ModifierKey.shiftModifier);
   }
 
-  String labelFor(TargetPlatform platform) {
-    if (_isApplePlatform(platform)) {
-      return [
-        if (control) '⌃',
-        if (alt) '⌥',
-        if (shift) '⇧',
-        if (meta) '⌘',
-        keyLabel,
-      ].join();
-    }
-    return [
-      if (control) 'Ctrl',
-      if (alt) 'Alt',
-      if (shift) 'Shift',
-      if (meta) 'Meta',
-      keyLabel,
-    ].join('+');
-  }
+  ShortcutModifiers get modifiers =>
+      (control: control, alt: alt, shift: shift, meta: meta);
+
+  List<String> keysFor(TargetPlatform platform) => [
+    ...modifiers.labelsFor(platform),
+    keyLabel,
+  ];
+
+  String labelFor(TargetPlatform platform) =>
+      keysFor(platform).join(_isApplePlatform(platform) ? '' : '+');
 
   Map<String, Object> toJson() => {
     'physicalKeyId': physicalKeyId,

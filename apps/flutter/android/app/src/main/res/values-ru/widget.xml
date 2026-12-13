@@ -6,4 +6,5 @@
     <string name="widget_start">Начать фокус</string>
     <string name="widget_description">Таймер фокусировки, текущая задача и управление сессией</string>
     <string name="widget_phase">Фокус</string>
+    <string name="widget_ends_at">Завершится в %1$s</string>
 </resources>

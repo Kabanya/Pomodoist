@@ -35,25 +35,24 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(focusViewModelProvider);
+    final viewMode = widget.fixedViewMode ?? state.viewMode;
+    final minimal = viewMode == FocusViewMode.minimal;
     final websiteControls = !widget.embedded && widget.fixedViewMode == null
         ? ref.watch(androidProtectionAvailableProvider)
-              ? const FocusAndroidControls()
-              : const FocusWebsiteControls()
+              ? FocusAndroidControls(minimal: minimal)
+              : FocusWebsiteControls(minimal: minimal)
         : null;
     final run = state.run;
     final interval = state.interval;
     final presets = state.presets;
     final intervals = state.intervals;
     final remaining = state.remaining;
-    final viewMode = widget.fixedViewMode ?? state.viewMode;
     final menuAction = CompactShellHeading.menuActionOf(context);
     final compactHeader =
         !widget.embedded && widget.fixedViewMode == null && menuAction != null;
     final showTitle = widget.embedded || !CompactShellHeading.isShown(context);
     final showExpand =
-        viewMode == FocusViewMode.minimal &&
-        widget.fixedViewMode == null &&
-        !compactHeader;
+        minimal && widget.fixedViewMode == null && !compactHeader;
     final timerVisualStyle = state.timerVisualStyle;
     final effectivePreset = state.effectivePreset;
     final activePreset = state.activePreset;
@@ -61,7 +60,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
     final loadError = state.loadError;
     final showStatusTitle =
         showTitle &&
-        (viewMode == FocusViewMode.minimal ||
+        (minimal ||
             loading ||
             loadError != null ||
             (run == null) != (interval == null) ||
@@ -126,7 +125,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                         ),
                     ],
                   ),
-                if (viewMode == FocusViewMode.minimal && !compactHeader)
+                if (minimal && !compactHeader)
                   SizedBox(height: desktop ? 24 : 20),
                 loadError != null
                     ? _FocusLoadError(error: loadError)

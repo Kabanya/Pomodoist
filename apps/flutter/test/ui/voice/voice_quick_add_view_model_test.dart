@@ -2,23 +2,101 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:pomodoist/config/account_providers.dart';
 import 'package:pomodoist/config/voice_dependencies.dart';
-import 'package:pomodoist/config/voice_task_route.dart';
 import 'package:pomodoist/config/voice_preferences_dependencies.dart';
+import 'package:pomodoist/config/voice_task_route.dart';
 import 'package:pomodoist/data/repositories/planning/task_decomposition_repository.dart';
+import 'package:pomodoist/data/repositories/voice/desktop_voice_models_repository.dart';
 import 'package:pomodoist/data/repositories/voice/voice_capture_repository.dart';
 import 'package:pomodoist/data/repositories/voice/voice_preferences_repository_impl.dart';
 import 'package:pomodoist/data/services/local/preferences_service.dart';
 import 'package:pomodoist/domain/models/account/account_session.dart';
 import 'package:pomodoist/domain/models/planning/task_decomposition.dart';
+import 'package:pomodoist/domain/models/voice/desktop_voice_model.dart';
 import 'package:pomodoist/domain/models/voice/voice_capture_state.dart';
 import 'package:pomodoist/domain/models/voice/voice_quick_add_state.dart';
 import 'package:pomodoist/ui/voice/view_models/voice_quick_add_view_model.dart';
+import 'package:pomodoist/ui/voice/view_models/whisper_model_view_model.dart';
 import 'package:pomodoist/utils/result.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'cancelled and invalid file choices preserve the selected model',
+    () async {
+      final files = _Models();
+      final container = _container(
+        capture: _FakeCaptureRepository(),
+        models: files,
+      );
+      addTearDown(container.dispose);
+      final listener = container.listen(desktopModelActionsProvider, (_, _) {});
+      addTearDown(listener.close);
+      final actions = container.read(desktopModelActionsProvider.notifier);
+      final preferences = container.read(voicePreferencesRepositoryProvider);
+      const model = (
+        path: '/tmp/picked.gguf',
+        name: 'Whisper',
+        bytes: 100,
+        origin: VoiceModelOrigin.file,
+      );
+      files.picked = model;
+      await actions.select();
+      expect(preferences.state.external, model);
+      files.picked = null;
+      await actions.select();
+      expect(preferences.state.external, model);
+      await actions.select((
+        path: '/tmp/missing.gguf',
+        name: 'Other',
+        bytes: 120,
+        origin: VoiceModelOrigin.hex,
+      ));
+      expect(
+        container.read(desktopModelActionsProvider).error,
+        VoiceModelProblem.unavailable,
+      );
+      expect(preferences.state.external, model);
+      await actions.remove(model);
+      expect(preferences.state.external, isNull);
+      expect(preferences.state.addedModels, isEmpty);
+    },
+  );
+
+  test(
+    'missing GGUF blocks the microphone without offering a Whisper download',
+    () async {
+      final files = _Models();
+      final capture = _FakeCaptureRepository();
+      final container = _container(capture: capture, models: files);
+      addTearDown(container.dispose);
+      final session = Object();
+      final provider = voiceQuickAddViewModelProvider(session);
+      final listener = container.listen(provider, (_, _) {});
+      addTearDown(listener.close);
+      final actions = container.read(provider.notifier);
+      final preferences = container.read(voicePreferencesRepositoryProvider);
+      (await preferences.selectExternal((
+        path: '/tmp/model.gguf',
+        name: 'Nemotron',
+        bytes: 751,
+        origin: VoiceModelOrigin.hex,
+      ))).getOrThrow();
+      await actions.start(
+        offerDownload: (_) async => fail('Unexpected download'),
+      );
+      expect(capture.starts, isEmpty);
+      expect(actions.state.error, VoiceQuickAddError.modelUnavailable);
+      files.available = true;
+      await actions.start(
+        offerDownload: (_) async => fail('Unexpected download'),
+      );
+      expect(capture.starts, ['en']);
+    },
+  );
 
   test(
     'closing during capture cancels once and never publishes after close',
@@ -394,9 +472,14 @@ ProviderContainer _container({
   TaskDecomposer? decomposer,
   Stream<AccountSession>? sessions,
   SaveVoiceDrafts? save,
+  _Models? models,
 }) {
   return ProviderContainer(
     overrides: [
+      if (models != null) ...[
+        desktopVoiceModelsSupportedProvider.overrideWithValue(true),
+        desktopVoiceModelsProvider.overrideWithValue(models),
+      ],
       managedVoiceAccessProvider.overrideWithValue(true),
       voiceTaskTargetProvider.overrideWith(
         (ref, smart) async => managedVoiceTarget,
@@ -564,4 +647,22 @@ class _ControlledSave {
     pending = Completer<List<String>>();
     return pending.future;
   }
+}
+
+class _Models implements DesktopVoiceModelsRepository {
+  bool available = false;
+  DesktopVoiceModel? picked;
+  @override
+  Future<Result<DesktopVoiceModel?>> pick() async => Result.ok(picked);
+  @override
+  Future<Result<void>> forget(String path) async => const Result.ok(null);
+  @override
+  Future<Result<DesktopVoiceModel>> validate(
+    DesktopVoiceModel model, {
+    bool checkWeights = true,
+  }) async => available
+      ? Result.ok(model)
+      : Result.error(VoiceModelProblem.unavailable, StackTrace.current);
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

@@ -9,6 +9,46 @@ class AppLocalizationsRu extends AppLocalizations {
   AppLocalizationsRu([String locale = 'ru']) : super(locale);
 
   @override
+  String get localModelFound => 'На этом компьютере';
+
+  @override
+  String get localModelPick => 'Выбрать файл GGUF…';
+
+  @override
+  String get localModelRefresh => 'Обновить список';
+
+  @override
+  String get localModelFolder => 'Дать доступ к папке…';
+
+  @override
+  String get localModelFile => 'Локальный файл';
+
+  @override
+  String get localModelRemove => 'Убрать из списка';
+
+  @override
+  String get localModelApple => 'Диктовка Apple';
+
+  @override
+  String get localModelChecking => 'Проверка моделей…';
+
+  @override
+  String get localModelInvalid =>
+      'Выберите совместимую модель распознавания речи в формате GGUF.';
+
+  @override
+  String get localModelUnavailable =>
+      'Модель недоступна. Выберите файл заново в настройках.';
+
+  @override
+  String get localModelEngineError =>
+      'Не удалось запустить локальное распознавание. Попробуйте ещё раз.';
+
+  @override
+  String get localModelActivate =>
+      'Чтобы использовать модель, выберите «Встроенная».';
+
+  @override
   String get whisperDefault => 'По умолчанию (Tiny)';
 
   @override
@@ -1075,6 +1115,23 @@ class AppLocalizationsRu extends AppLocalizations {
       'Настройте команды для аппаратной клавиатуры.';
 
   @override
+  String get settingsShortcutsModifier => 'Модификатор';
+
+  @override
+  String get settingsShortcutsAllCommands => 'Все команды';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return 'Сочетания с $modifier';
+  }
+
+  @override
+  String get settingsShortcutsEdit => 'Изменить сочетание';
+
+  @override
+  String get settingsShortcutsOr => 'или';
+
+  @override
   String get settingsShortcutsToggleSidebar =>
       'Показать или скрыть боковую панель';
 
@@ -1579,6 +1636,14 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => 'Не важно';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return 'Показать все $count';
+  }
+
+  @override
+  String get priorityMatrixCollapse => 'Свернуть';
 
   @override
   String get timelineSubtitle => 'Планируйте один день на временной сетке.';

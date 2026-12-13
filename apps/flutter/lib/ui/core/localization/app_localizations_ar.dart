@@ -9,6 +9,45 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get localModelFound => 'على هذا الكمبيوتر';
+
+  @override
+  String get localModelPick => 'اختيار ملف GGUF…';
+
+  @override
+  String get localModelRefresh => 'تحديث القائمة';
+
+  @override
+  String get localModelFolder => 'السماح بالوصول إلى مجلد…';
+
+  @override
+  String get localModelFile => 'ملف محلي';
+
+  @override
+  String get localModelRemove => 'إزالة من القائمة';
+
+  @override
+  String get localModelApple => 'إملاء Apple';
+
+  @override
+  String get localModelChecking => 'جارٍ فحص النماذج…';
+
+  @override
+  String get localModelInvalid =>
+      'اختر نموذج GGUF متوافقًا للتعرّف على الكلام.';
+
+  @override
+  String get localModelUnavailable =>
+      'النموذج غير متاح. اختر الملف مجددًا في الإعدادات.';
+
+  @override
+  String get localModelEngineError =>
+      'تعذر تشغيل التعرّف المحلي على الكلام. حاول مجددًا.';
+
+  @override
+  String get localModelActivate => 'اختر التعرّف المدمج لاستخدام هذا النموذج.';
+
+  @override
   String get whisperDefault => 'الافتراضي (Tiny)';
 
   @override
@@ -1046,6 +1085,23 @@ class AppLocalizationsAr extends AppLocalizations {
       'خصّص الأوامر المتاحة من لوحة مفاتيح فعلية.';
 
   @override
+  String get settingsShortcutsModifier => 'مفتاح التعديل';
+
+  @override
+  String get settingsShortcutsAllCommands => 'كل الأوامر';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return 'اختصارات $modifier';
+  }
+
+  @override
+  String get settingsShortcutsEdit => 'تعديل الاختصار';
+
+  @override
+  String get settingsShortcutsOr => 'أو';
+
+  @override
   String get settingsShortcutsToggleSidebar => 'إظهار الشريط الجانبي أو إخفاؤه';
 
   @override
@@ -1541,6 +1597,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => 'غير مهم';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return 'إظهار الكل ($count)';
+  }
+
+  @override
+  String get priorityMatrixCollapse => 'طي القائمة';
 
   @override
   String get timelineSubtitle => 'خطط يوما واحدا على شبكة زمنية.';

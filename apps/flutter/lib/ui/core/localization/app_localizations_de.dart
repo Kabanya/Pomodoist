@@ -9,6 +9,46 @@ class AppLocalizationsDe extends AppLocalizations {
   AppLocalizationsDe([String locale = 'de']) : super(locale);
 
   @override
+  String get localModelFound => 'Auf diesem Computer';
+
+  @override
+  String get localModelPick => 'GGUF-Datei wählen…';
+
+  @override
+  String get localModelRefresh => 'Liste aktualisieren';
+
+  @override
+  String get localModelFolder => 'Ordnerzugriff erlauben…';
+
+  @override
+  String get localModelFile => 'Lokale Datei';
+
+  @override
+  String get localModelRemove => 'Aus Liste entfernen';
+
+  @override
+  String get localModelApple => 'Apple-Diktierfunktion';
+
+  @override
+  String get localModelChecking => 'Modelle werden geprüft…';
+
+  @override
+  String get localModelInvalid =>
+      'Wähle ein kompatibles GGUF-Spracherkennungsmodell.';
+
+  @override
+  String get localModelUnavailable =>
+      'Modell nicht verfügbar. Wähle die Datei in den Einstellungen erneut aus.';
+
+  @override
+  String get localModelEngineError =>
+      'Lokale Spracherkennung fehlgeschlagen. Versuche es erneut.';
+
+  @override
+  String get localModelActivate =>
+      'Wähle die integrierte Erkennung, um dieses Modell zu nutzen.';
+
+  @override
   String get whisperDefault => 'Standard (Tiny)';
 
   @override
@@ -1078,6 +1118,23 @@ class AppLocalizationsDe extends AppLocalizations {
       'Passe Befehle für eine Hardwaretastatur an.';
 
   @override
+  String get settingsShortcutsModifier => 'Modifikatortaste';
+
+  @override
+  String get settingsShortcutsAllCommands => 'Alle Befehle';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return 'Kurzbefehle mit $modifier';
+  }
+
+  @override
+  String get settingsShortcutsEdit => 'Kurzbefehl ändern';
+
+  @override
+  String get settingsShortcutsOr => 'oder';
+
+  @override
   String get settingsShortcutsToggleSidebar => 'Seitenleiste ein-/ausblenden';
 
   @override
@@ -1585,6 +1642,14 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => 'Nicht wichtig';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return 'Alle $count anzeigen';
+  }
+
+  @override
+  String get priorityMatrixCollapse => 'Einklappen';
 
   @override
   String get timelineSubtitle => 'Plane einen Tag auf einem Zeitraster.';

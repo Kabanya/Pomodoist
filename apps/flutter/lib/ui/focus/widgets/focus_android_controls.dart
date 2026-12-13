@@ -11,10 +11,13 @@ import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/focus/view_models/android_protection_view_model.dart';
+import 'package:pomodoist/ui/focus/widgets/focus_blocking_details.dart';
 
 /// Android-only Focus controls for native application and website blocking.
 class FocusAndroidControls extends ConsumerStatefulWidget {
-  const FocusAndroidControls({super.key});
+  const FocusAndroidControls({this.minimal = false, super.key});
+
+  final bool minimal;
 
   @override
   ConsumerState<FocusAndroidControls> createState() =>
@@ -38,8 +41,8 @@ class _FocusAndroidControlsState extends ConsumerState<FocusAndroidControls> {
     return Center(
       child: Padding(
         padding: const EdgeInsets.only(top: 12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+        child: FocusBlockingDetails(
+          minimal: widget.minimal,
           children: [
             Wrap(
               alignment: WrapAlignment.center,

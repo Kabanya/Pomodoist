@@ -47,9 +47,9 @@ final class CalendarSettings {
   }
 
   static final List<CalendarPeriod> defaultPeriods = List.unmodifiable([
-    CalendarPeriod(name: '', startMinutes: 540, endMinutes: 720),
-    CalendarPeriod(name: '', startMinutes: 720, endMinutes: 900),
-    CalendarPeriod(name: '', startMinutes: 900, endMinutes: 1140),
+    CalendarPeriod(name: '', startMinutes: 360, endMinutes: 720),
+    CalendarPeriod(name: '', startMinutes: 720, endMinutes: 1080),
+    CalendarPeriod(name: '', startMinutes: 1080, endMinutes: 1440),
   ]);
 
   static void validateRoutine(String name, List<CalendarPeriod> periods) {
@@ -112,6 +112,18 @@ final class CalendarSettings {
           );
         }
       }
+      // Switching views also saved the old defaults without naming a routine.
+      final legacyDefaults =
+          (decoded['routineName'] ?? '') == '' &&
+          switch (periods) {
+            [
+              CalendarPeriod(name: '', startMinutes: 540, endMinutes: 720),
+              CalendarPeriod(name: '', startMinutes: 720, endMinutes: 900),
+              CalendarPeriod(name: '', startMinutes: 900, endMinutes: 1140),
+            ] =>
+              true,
+            _ => false,
+          };
       return CalendarSettings(
         mode: mode ?? CalendarMode.routine,
         mobileMode:
@@ -122,7 +134,7 @@ final class CalendarSettings {
         routineName: decoded['routineName'] is String
             ? decoded['routineName'] as String
             : '',
-        periods: storedPeriods is List ? periods : null,
+        periods: storedPeriods is List && !legacyDefaults ? periods : null,
       );
     } catch (_) {
       return CalendarSettings();

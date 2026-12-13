@@ -10,9 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
-import android.os.SystemClock
 import android.util.TypedValue
-import android.view.View
 import android.widget.RemoteViews
 
 class CompactWidget : TimerWidget()
@@ -56,7 +54,10 @@ object FocusWidgets {
     }
 
     fun cancelIfUnused(context: Context) {
-        if (installed(context).isEmpty()) schedule(context, null)
+        if (installed(context).isEmpty()) {
+            FocusWidgetTimerService.stop(context)
+            schedule(context, null)
+        }
     }
 
     private fun schedule(context: Context, end: Long?) {
@@ -66,7 +67,7 @@ object FocusWidgets {
             alarm.cancel(refresh)
             return
         }
-        // One wake-up per transition. The launcher owns the intervening ticks.
+        // Keep the deadline alarm even if Android freezes or kills this process.
         if (Build.VERSION.SDK_INT < 31 || alarm.canScheduleExactAlarms()) {
             try {
                 alarm.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, refresh)
@@ -82,14 +83,22 @@ object FocusWidgets {
         val widgets = installed(context)
         if (widgets.isEmpty()) return
         val end = (state["end"] as? Number)?.toLong()
+        val now = System.currentTimeMillis()
+        val time = if (end == null) state["time"] as String else FocusWidgetTimerService.time(end, now)
         val manager = AppWidgetManager.getInstance(context)
         for ((component, layout) in widgets) {
-            manager.updateAppWidget(component, render(context, layout, state, end))
+            manager.updateAppWidget(component, render(context, layout, state, time))
         }
         schedule(context, end)
+        if (end != null && end > now) {
+            val ids = widgets.keys.flatMap { manager.getAppWidgetIds(it).toList() }.toIntArray()
+            FocusWidgetTimerService.start(context, ids, end, state["phase"] as String, state["link"] as String)
+        } else {
+            FocusWidgetTimerService.stop(context)
+        }
     }
 
-    private fun render(context: Context, layout: Int, state: Map<*, *>, end: Long?) =
+    private fun render(context: Context, layout: Int, state: Map<*, *>, time: String) =
         RemoteViews(context.packageName, layout).apply {
             val command = state["command"] as? String
             val paused = state["paused"] == true
@@ -98,7 +107,7 @@ object FocusWidgets {
             val total = state["total"] as Int
             val phase = state["phase"] as String
             val progress = "$ordinal/$total"
-            val running = end != null && end > System.currentTimeMillis()
+            val running = state["end"] != null
             val color = when {
                 paused -> R.color.widget_muted
                 rest -> R.color.widget_mint
@@ -116,16 +125,9 @@ object FocusWidgets {
                 }
             }
             tint(R.id.widget_phase)
-            setViewVisibility(R.id.widget_clock, if (running) View.VISIBLE else View.GONE)
-            setViewVisibility(R.id.widget_time, if (running) View.GONE else View.VISIBLE)
-            setTextViewText(R.id.widget_time, state["time"] as String)
-            setChronometerCountDown(R.id.widget_clock, true)
-            val delta = ((end ?: 0L) - System.currentTimeMillis()).coerceAtLeast(0L)
-            // Chronometer truncates fractional seconds. Focus rounds time left up.
-            setChronometer(R.id.widget_clock, SystemClock.elapsedRealtime() + delta + 999, null, running)
+            setTextViewText(R.id.widget_time, time)
             if (Build.VERSION.SDK_INT < 26) {
-                val size = if ((state["time"] as String).length > 5) 18f else 28f
-                setTextViewTextSize(R.id.widget_clock, TypedValue.COMPLEX_UNIT_SP, size)
+                val size = if (time.length > 5) 18f else 28f
                 setTextViewTextSize(R.id.widget_time, TypedValue.COMPLEX_UNIT_SP, size)
             }
 
@@ -155,7 +157,7 @@ object FocusWidgets {
             setOnClickPendingIntent(R.id.widget_root,
                 PendingIntent.getActivity(context, 0, launch, PendingIntent.FLAG_IMMUTABLE))
             setImageViewResource(R.id.widget_control,
-                if (end == null) R.drawable.widget_play else R.drawable.widget_pause)
+                if (running) R.drawable.widget_pause else R.drawable.widget_play)
             setContentDescription(R.id.widget_control, state["label"] as String)
             setBoolean(R.id.widget_control, "setEnabled", command != null)
             setInt(R.id.widget_control, "setImageAlpha", if (command == null) 100 else 255)
