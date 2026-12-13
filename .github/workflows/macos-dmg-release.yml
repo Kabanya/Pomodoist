@@ -2,6 +2,9 @@ name: macOS DMG
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*.*.*'
 
 concurrency:
   group: desktop-release-${{ github.workflow }}-${{ github.ref }}
@@ -30,7 +33,7 @@ jobs:
     needs: validate-ref
     # An arm64 runner builds the universal binary in one pass; the artifact is
     # checked for both architectures below.
-    runs-on: macos-14
+    runs-on: macos-15
     environment: macos-production
     permissions:
       contents: read

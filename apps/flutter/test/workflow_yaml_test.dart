@@ -512,6 +512,7 @@ void main() {
   test('one tag release waits for Linux, Windows and Android assets', () {
     for (final path in [
       '../../.github/workflows/linux-appimage-release.yml',
+      '../../.github/workflows/macos-dmg-release.yml',
       '../../.github/workflows/windows-exe-preview.yml',
       '../../.github/workflows/android-release.yml',
     ]) {
