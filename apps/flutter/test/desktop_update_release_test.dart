@@ -128,11 +128,19 @@ void main() {
   for (final (target, name) in [
     (linuxTarget, 'Pomodoist-x86_64.AppImage'),
     (
+      const UpdateTarget(UpdateOS.linux, UpdateArch.arm64),
+      'Pomodoist-aarch64.AppImage',
+    ),
+    (
+      const UpdateTarget(UpdateOS.windows, UpdateArch.arm64),
+      'Pomodoist-Setup-arm64.exe',
+    ),
+    (
       const UpdateTarget(UpdateOS.windows, UpdateArch.x64),
       'Pomodoist-Setup.exe',
     ),
   ]) {
-    test('${target.os.name} RC installation still requires the RC channel', () {
+    test('$name RC installation still requires the RC channel', () {
       final releases = [
         releaseFixture('v1.1.0-rc.5', name: name, prerelease: true),
       ];

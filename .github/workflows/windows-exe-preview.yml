@@ -2,6 +2,11 @@ name: Windows EXE
 
 on:
   workflow_dispatch:
+    inputs:
+      arm64:
+        description: Build an ARM64 Actions artifact only on main (no public preview)
+        type: boolean
+        default: false
   push:
     tags:
       - 'v*.*.*'
@@ -29,6 +34,7 @@ jobs:
           fi
 
   build-test:
+    if: github.ref_type == 'tag' || !inputs.arm64
     name: Build and verify unsigned EXE
     needs: validate-ref
     runs-on: windows-2022
@@ -40,7 +46,7 @@ jobs:
     defaults:
       run:
         shell: pwsh
-    steps:
+    steps: &windows-build
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           lfs: true
@@ -80,8 +86,32 @@ jobs:
           }
           Get-Command unzip.exe -ErrorAction Stop
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        if: runner.arch == 'X64'
         with:
           flutter-version-file: .fvmrc
+      - name: Bootstrap native Flutter and select the Windows ARM64 Pomo fallback
+        if: runner.arch == 'ARM64'
+        run: |
+          if ($env:PROCESSOR_ARCHITECTURE -ne 'ARM64') { throw 'Native ARM64 PowerShell required.' }
+          $version = (Get-Content .fvmrc -Raw | ConvertFrom-Json).flutter
+          git clone --depth 1 --branch $version https://github.com/flutter/flutter.git "$env:RUNNER_TEMP\flutter"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "$env:RUNNER_TEMP\flutter\bin" >> $env:GITHUB_PATH
+          # Only modify the disposable ARM runner checkout, before pub get.
+          $spec = 'apps/flutter/pubspec.yaml'
+          $lines = Get-Content $spec
+          if ($lines -notcontains '  thermion_flutter: 0.5.0') {
+            throw 'Recheck Windows ARM64 support in the new Thermion version.'
+          }
+          $lines | Where-Object { $_ -ne '  thermion_flutter: 0.5.0' } | Set-Content $spec
+          Copy-Item tool/windows/pomo_model.dart.in apps/flutter/lib/ui/pomo/widgets/pomo_model.dart
+      - name: Select native output paths
+        run: |
+          $arch = $env:RUNNER_ARCH.ToLowerInvariant()
+          $suffix = if ($arch -eq 'arm64') { '-arm64' } else { '' }
+          "BUILD_ARCH=$arch" >> $env:GITHUB_ENV
+          "SETUP_NAME=Pomodoist-Setup$suffix.exe" >> $env:GITHUB_ENV
+          "BUNDLE_DIR=build\flutter\windows\$arch\production\runner\Release" >> $env:GITHUB_ENV
       - name: Link Flutter build output into build/
         run: >-
           powershell.exe -NoProfile -ExecutionPolicy Bypass
@@ -158,14 +188,18 @@ jobs:
           -LiteralPath "$env:RUNNER_TEMP\windows-production.json"
           -Force
           -ErrorAction SilentlyContinue
+      - name: Check native runner, engine, libraries and AOT snapshot
+        run: python tool/verify_desktop_arch.py windows $env:BUILD_ARCH $env:BUNDLE_DIR
       - name: Compile installer and checksum with pinned compiler
         run: |
           $compiler = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
           powershell.exe -NoProfile -ExecutionPolicy Bypass `
             -File .\tool\windows\installer\build.ps1 `
             -Flavor production `
+            -Architecture $env:BUILD_ARCH `
             -CompilerPath $compiler
       - name: Compile a non-production flavor with pinned compiler
+        if: runner.arch == 'X64'
         run: |
           # The three flavors share one installer source, and a display name with
           # a space is the part of the parameterization the packaging test cannot
@@ -191,9 +225,9 @@ jobs:
           }
       - name: Verify versions, unsigned boundary, and checksum
         run: |
-          $installer = Resolve-Path build\flutter\windows\installer\Pomodoist-Setup.exe
+          $installer = Resolve-Path "build\flutter\windows\installer\$env:SETUP_NAME"
           $installerInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($installer)
-          $appPath = (Resolve-Path build\flutter\windows\x64\production\runner\Release\pomodoist.exe).Path
+          $appPath = (Resolve-Path "$env:BUNDLE_DIR\pomodoist.exe").Path
           $appInfo = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($appPath)
           if ($installerInfo.ProductVersion.Trim() -cne $env:POMODOIST_VERSION -or
               $appInfo.ProductVersion.Split('+')[0] -cne $env:POMODOIST_VERSION) {
@@ -210,17 +244,50 @@ jobs:
           }
           $expectedHash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash
           $checksum = (Get-Content -Raw "$installer.sha256").Trim()
-          if ($checksum -cne "$expectedHash *Pomodoist-Setup.exe") {
+          if ($checksum -cne "$expectedHash *$env:SETUP_NAME") {
             throw 'Installer checksum file does not match the release artifact.'
           }
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: pomodoist-windows-exe
+          name: ${{ runner.arch == 'ARM64' && 'pomodoist-windows-exe-arm64' || 'pomodoist-windows-exe' }}
           path: |
-            build/flutter/windows/installer/Pomodoist-Setup.exe
-            build/flutter/windows/installer/Pomodoist-Setup.exe.sha256
+            build/flutter/windows/installer/${{ env.SETUP_NAME }}
+            build/flutter/windows/installer/${{ env.SETUP_NAME }}.sha256
           if-no-files-found: error
           retention-days: 14
+
+  build-arm64:
+    if: github.ref_type == 'tag' || inputs.arm64
+    needs: validate-ref
+    runs-on: windows-11-arm
+    environment: windows-production
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: pwsh
+    steps: *windows-build
+
+  publish-arm64:
+    if: github.ref_type == 'tag'
+    needs: [build-arm64, publish]
+    runs-on: ubuntu-latest
+    environment: windows-production
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: pomodoist-windows-exe-arm64
+          path: release
+      - name: Attach verified ARM64 installer to the existing release
+        env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        working-directory: release
+        run: |
+          sha256sum --check Pomodoist-Setup-arm64.exe.sha256
+          gh release upload "$GITHUB_REF_NAME" Pomodoist-Setup-arm64.exe Pomodoist-Setup-arm64.exe.sha256 --clobber
 
   publish:
     name: Publish Windows EXE
@@ -248,7 +315,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RELEASE_NOTES_API_KEY: ${{ secrets.RELEASE_NOTES_API_KEY }}
         run: |
-          release_notes='Official Pomodoist desktop release. Linux is distributed as a portable x86_64 AppImage. The Windows installer is unsigned, so Microsoft Defender SmartScreen may warn about an unknown publisher.'
+          release_notes='Official Pomodoist desktop release. Linux is distributed as a portable AppImage. The Windows installer is unsigned, so Microsoft Defender SmartScreen may warn about an unknown publisher.'
           prerelease=false
           latest=true
           if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then

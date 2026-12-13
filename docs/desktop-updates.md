@@ -21,16 +21,30 @@ stable never downgrades an installed newer RC.
 
 All release pages are read, with a bounded request deadline. A release must have
 an exact matching uploaded asset and SHA-256 metadata or checksum sidecar. The
-existing release workflows already publish the required files:
+updater recognizes these release assets:
 
 | Process architecture | Windows | Linux |
 | --- | --- | --- |
 | x64 | `Pomodoist-Setup-x64.exe` or existing `Pomodoist-Setup.exe` | `Pomodoist-x86_64.AppImage` |
 | arm64 | `Pomodoist-Setup-arm64.exe` | `Pomodoist-aarch64.AppImage` |
 
-Only x64 assets are currently produced. The updater never mislabels an x64 asset
-as native arm64. An x64 process under Windows ARM emulation requests the x64
-installer. Native arm64 builds need the explicit arm64 release assets above.
+Release tags start native x64 and ARM64 jobs. Each architecture has a separate
+SHA-256 sidecar. ARM64 assets can arrive after the initial release because the
+existing publication check still requires the x64 and Android packages. The
+updater skips versions missing the matching asset. An emulated x64 process on
+Windows ARM requests the x64 installer. Install the ARM64 package manually once
+to switch architectures.
+
+To test without publishing, run **Linux AppImage release** or **Windows EXE**
+on the main branch with `arm64` enabled. Download the Actions artifact and
+verify the checksum. Selecting a release tag instead runs both architectures
+and enables publication.
+
+The ARM runners bootstrap Flutter from the Git tag in `.fvmrc` so Dart runs
+natively. The Windows ARM64 job uses Pomo's still images for each emotion
+because Thermion 0.5.0 only provides Windows x64 libraries. The fallback is
+applied in that job's disposable checkout before dependency resolution. Linux
+ARM64 retains the 3D renderer.
 
 Linux in-place updates apply to the official writable AppImage distribution.
 Non-AppImage packages stay under their package manager's control. macOS, iOS,

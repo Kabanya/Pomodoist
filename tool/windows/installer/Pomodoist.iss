@@ -57,8 +57,13 @@ UsePreviousAppDir=no
 PrivilegesRequired=lowest
 PrivilegesRequiredOverridesAllowed=
 MinVersion=10.0.19041
+#ifdef NativeArm64
+ArchitecturesAllowed=arm64
+ArchitecturesInstallIn64BitMode=arm64
+#else
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
+#endif
 OutputDir={#OutputDir}
 OutputBaseFilename={#SetupBaseFilename}
 SetupIconFile={#SetupIcon}

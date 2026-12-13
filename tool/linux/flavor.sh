@@ -16,9 +16,9 @@
 # "production" cannot select a flavor.
 pomodoist_flavor_from_bundle_dir() {
   case "${1:-}" in
-    */linux/x64/development/release/bundle) printf '%s' 'development' ;;
-    */linux/x64/staging/release/bundle) printf '%s' 'staging' ;;
-    */linux/x64/production/release/bundle) printf '%s' 'production' ;;
+    */linux/x64/development/release/bundle | */linux/arm64/development/release/bundle) printf '%s' 'development' ;;
+    */linux/x64/staging/release/bundle | */linux/arm64/staging/release/bundle) printf '%s' 'staging' ;;
+    */linux/x64/production/release/bundle | */linux/arm64/production/release/bundle) printf '%s' 'production' ;;
     *) return 1 ;;
   esac
 }
@@ -110,10 +110,16 @@ pomodoist_flavor_install_name() {
 # Prints the AppImage file name of a flavor. Production keeps the published
 # name; the other flavors are suffixed so both can sit next to it.
 pomodoist_flavor_artifact_name() {
+  local arch
+  arch="$(uname -m)"
+  case "$arch" in
+    x86_64 | aarch64) ;;
+    *) echo "Unsupported AppImage architecture: $arch" >&2; return 69 ;;
+  esac
   case "$1" in
-    development) printf '%s' 'Pomodoist-Dev-x86_64.AppImage' ;;
-    staging) printf '%s' 'Pomodoist-Stg-x86_64.AppImage' ;;
-    production) printf '%s' 'Pomodoist-x86_64.AppImage' ;;
+    development) printf '%s' "Pomodoist-Dev-$arch.AppImage" ;;
+    staging) printf '%s' "Pomodoist-Stg-$arch.AppImage" ;;
+    production) printf '%s' "Pomodoist-$arch.AppImage" ;;
     *)
       printf 'Unknown Pomodoist flavor: %s\n' "$1" >&2
       return 64
@@ -130,8 +136,10 @@ pomodoist_flavor_artifact_name() {
 pomodoist_flavor_bundle_dir() {
   local flavor="$1"
   local app_root="$2"
-  local flavored="$app_root/build/linux/x64/$flavor/release/bundle"
-  local unflavored="$app_root/build/linux/x64/release/bundle"
+  local arch=x64
+  if [[ "$(uname -m)" == aarch64 ]]; then arch=arm64; fi
+  local flavored="$app_root/build/linux/$arch/$flavor/release/bundle"
+  local unflavored="$app_root/build/linux/$arch/release/bundle"
   if [[ -d "$flavored" ]]; then
     printf '%s' "$flavored"
   elif [[ "$flavor" == production && -d "$unflavored" ]]; then

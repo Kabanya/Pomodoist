@@ -224,7 +224,8 @@ LINUX_PRODUCTION_FLAVOR  ?= $(call flavor_of,$(LINUX_PRODUCTION_TARGET))
 # packaged, so linux-staging-appimage picks the staging segment instead of
 # reusing a production path. Override LINUX_BUNDLE_DIR to point at a bundle
 # Flutter wrote somewhere else.
-LINUX_BUNDLE_DIR ?= $(FLUTTER_BUILD)/linux/x64/$(LINUX_RELEASE_FLAVOR)/release/bundle
+LINUX_BUILD_ARCH = $(if $(filter aarch64,$(shell uname -m)),arm64,x64)
+LINUX_BUNDLE_DIR ?= $(FLUTTER_BUILD)/linux/$(LINUX_BUILD_ARCH)/$(LINUX_RELEASE_FLAVOR)/release/bundle
 TESTFLIGHT_PRODUCT_NAME ?= $(if $(filter $(FLAVOR_STAGING),$(TESTFLIGHT_FLAVOR)),Pomodoist-Stg,Pomodoist)
 
 # TestFlight credentials stay in the private env and are never Dart defines.
@@ -443,6 +444,7 @@ test-linux-flavor-identity:
 	./tool/linux/test_flavor_identity.sh
 
 test-linux-packaging: test-linux-installer test-linux-appimage test-linux-build-network test-linux-flavor-identity
+	python3 -m unittest tool.test_desktop_arch
 	python3 -m unittest discover -s tool/linux -p 'test_*.py' -v
 
 test-make-environments:

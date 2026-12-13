@@ -1,0 +1,18 @@
+// Thermion 0.5.0 has no Windows ARM64 libraries. Use the same still images
+// as PomoModel's renderer fallback, retaining the window and emotion updates.
+import 'package:flutter/widgets.dart';
+import 'package:pomodoist/domain/models/pomo/pomo_models.dart';
+
+class PomoModel extends StatelessWidget {
+  const PomoModel({required this.emotion, required bool animated, super.key});
+
+  final PomoEmotion emotion;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: Image.asset(
+      'assets/pomo/${emotion.name}-still.webp',
+      fit: BoxFit.contain,
+    ),
+  );
+}

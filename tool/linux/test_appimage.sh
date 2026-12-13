@@ -3,6 +3,7 @@
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+machine="$(uname -m)"
 test_root="$(mktemp -d)"
 trap 'rm -rf -- "$test_root"' EXIT
 
@@ -16,9 +17,9 @@ source "$script_dir/flavor.sh"
 bundle="$test_root/release bundle"
 appdir="$test_root/Pomodoist AppDir"
 plugin_search_root="$test_root/plugin root"
-plugin_dir="$plugin_search_root/usr/lib/x86_64-linux-gnu/gstreamer-1.0"
+plugin_dir="$plugin_search_root/usr/lib/$machine-linux-gnu/gstreamer-1.0"
 scanner_search_root="$test_root/scanner root"
-scanner_dir="$scanner_search_root/usr/lib/x86_64-linux-gnu/gstreamer1.0"
+scanner_dir="$scanner_search_root/usr/lib/$machine-linux-gnu/gstreamer1.0"
 fake_bin="$test_root/fake bin"
 
 mkdir -p -- "$bundle/data" "$bundle/lib" "$plugin_dir" "$scanner_dir" "$fake_bin"
@@ -214,6 +215,7 @@ test ! -e "$invalid_appdir"
 printf '#!/usr/bin/env bash\nexit 128\n' > "$fake_bin/git"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$fake_bin/linuxdeploy"
 printf '#!/usr/bin/env bash\n' > "$fake_bin/appimagetool"
+printf 'test "$ARCH" = "$(uname -m)" || exit 1\n' >> "$fake_bin/appimagetool"
 printf 'test -z "${VERSION+x}" || exit 1\n' >> "$fake_bin/appimagetool"
 printf 'test "${SOURCE_DATE_EPOCH:-}" = "1786924800"\n' >> "$fake_bin/appimagetool"
 printf 'case " $* " in *" --no-appstream "*) ;; *) exit 2 ;; esac\n' \
@@ -221,7 +223,7 @@ printf 'case " $* " in *" --no-appstream "*) ;; *) exit 2 ;; esac\n' \
 printf 'output="${@: -1}"\n: > "$output"\nchmod 755 "$output"\n' \
   >> "$fake_bin/appimagetool"
 chmod 755 "$fake_bin/git" "$fake_bin/linuxdeploy" "$fake_bin/appimagetool"
-printf 'runtime\n' > "$test_root/runtime-x86_64"
+printf 'runtime\n' > "$test_root/runtime-$machine"
 
 source_archive_output="$test_root/source archive output"
 env -u SOURCE_DATE_EPOCH \
@@ -235,12 +237,12 @@ POMODOIST_GSTREAMER_PLUGIN_DIR="$plugin_dir" \
 POMODOIST_GSTREAMER_SCANNER="$scanner_dir/gst-plugin-scanner" \
 POMODOIST_LINUXDEPLOY="$fake_bin/linuxdeploy" \
 POMODOIST_APPIMAGETOOL="$fake_bin/appimagetool" \
-POMODOIST_APPIMAGE_RUNTIME="$test_root/runtime-x86_64" \
+POMODOIST_APPIMAGE_RUNTIME="$test_root/runtime-$machine" \
   "$script_dir/build_appimage.sh"
-test -x "$source_archive_output/Pomodoist-x86_64.AppImage"
+test -x "$source_archive_output/Pomodoist-$machine.AppImage"
 (
   cd -- "$source_archive_output"
-  sha256sum --check Pomodoist-x86_64.AppImage.sha256
+  sha256sum --check Pomodoist-$machine.AppImage.sha256
 )
 
 # A flavored build writes the flavor's file name into the same output directory,
@@ -259,13 +261,13 @@ POMODOIST_GSTREAMER_PLUGIN_DIR="$plugin_dir" \
 POMODOIST_GSTREAMER_SCANNER="$scanner_dir/gst-plugin-scanner" \
 POMODOIST_LINUXDEPLOY="$fake_bin/linuxdeploy" \
 POMODOIST_APPIMAGETOOL="$fake_bin/appimagetool" \
-POMODOIST_APPIMAGE_RUNTIME="$test_root/runtime-x86_64" \
+POMODOIST_APPIMAGE_RUNTIME="$test_root/runtime-$machine" \
   "$script_dir/build_appimage.sh"
-test -x "$development_output/Pomodoist-Dev-x86_64.AppImage"
-test ! -e "$development_output/Pomodoist-x86_64.AppImage"
+test -x "$development_output/Pomodoist-Dev-$machine.AppImage"
+test ! -e "$development_output/Pomodoist-$machine.AppImage"
 (
   cd -- "$development_output"
-  sha256sum --check Pomodoist-Dev-x86_64.AppImage.sha256
+  sha256sum --check Pomodoist-Dev-$machine.AppImage.sha256
 )
 
 # A flavor that disagrees with the bundle it is handed would name the artifact
