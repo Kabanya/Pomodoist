@@ -117,7 +117,9 @@ class PomoTimerControl extends ConsumerWidget {
   const PomoTimerControl({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = ref.watch(pomoControllerProvider);
+    final showTimer = ref.watch(
+      pomoControllerProvider.select((c) => c.prefs.showTimer),
+    );
     final label = context.l10n.pomoShowTimer;
     return SettingsRow(
       title: label,
@@ -125,9 +127,11 @@ class PomoTimerControl extends ConsumerWidget {
       control: Semantics(
         label: label,
         child: ShadSwitch(
-          value: c.prefs.showTimer,
+          value: showTimer,
           onChanged: (value) => unawaited(
-            c.updatePreferences((p) => p.copyWith(showTimer: value)),
+            ref
+                .read(pomoControllerProvider)
+                .updatePreferences((p) => p.copyWith(showTimer: value)),
           ),
         ),
       ),

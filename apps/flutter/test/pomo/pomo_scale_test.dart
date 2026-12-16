@@ -188,4 +188,25 @@ void main() {
       const Offset(-320, 447),
     );
   });
+
+  test('a constrained native frame becomes the next resize anchor', () {
+    const area = Rect.fromLTWH(0, 0, 1440, 900);
+    final initial = PomoFrame.place(
+      PomoLayout(1),
+      area,
+      saved: const Offset(450, 180),
+      gtk: true,
+    );
+    final moved = initial.window.shift(const Offset(-40, 20));
+    final confirmed = initial.confirmed(moved);
+    expect(confirmed.content, moved);
+    final resized = PomoFrame.place(
+      PomoLayout(1.25),
+      area,
+      center: confirmed.anchor,
+      gtk: true,
+    );
+    expect(resized.window.topLeft + resized.layout.pet.center, moved.center);
+    expect(resized.window, resized.content);
+  });
 }

@@ -276,10 +276,34 @@ void main() {
       expect(notifications, 1);
       c.appliedScale(1.25);
       expect(notifications, 1);
+      c.appliedScale(1.25, originChanged: true);
+      expect(notifications, 2);
       c.dispose();
       prefs.dispose();
     },
   );
+
+  test('only an actual screen limit is shown during rapid resizing', () async {
+    final prefs = LocalPomoPreferencesRepository(MemoryPreferences());
+    final c = PomoController(prefs, Host());
+    addTearDown(prefs.dispose);
+    addTearDown(c.dispose);
+    await c.initialize();
+    await c.restore();
+    c.previewScale(1.05);
+    c.previewScale(1.15);
+    c.appliedScale(1.05, requested: 1.05);
+    expect(c.limitedScale, isNull);
+    c.previewScale(2.5);
+    c.appliedScale(2.2, requested: 2.5);
+    expect(c.limitedScale, 2.2);
+    c.previewScale(2.35);
+    expect(c.limitedScale, 2.2);
+    c.previewScale(1);
+    c.appliedScale(2.2, requested: 2.35);
+    expect(c.limitedScale, isNull);
+    await c.commitScale();
+  });
 
   test(
     'returning to saved scale queues behind an unfinished earlier write',

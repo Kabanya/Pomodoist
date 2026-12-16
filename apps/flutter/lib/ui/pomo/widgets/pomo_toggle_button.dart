@@ -78,15 +78,15 @@ class _PomoToggleButtonState extends ConsumerState<PomoToggleButton> {
                     color: colors.secondaryText,
                   ),
                 )
-              : const ExcludeSemantics(child: _TomatoIcon()),
+              : const ExcludeSemantics(child: PomoTomatoIcon()),
         ),
       ),
     );
   }
 }
 
-class _TomatoIcon extends StatelessWidget {
-  const _TomatoIcon();
+class PomoTomatoIcon extends StatelessWidget {
+  const PomoTomatoIcon({super.key});
 
   @override
   Widget build(BuildContext context) => CustomPaint(

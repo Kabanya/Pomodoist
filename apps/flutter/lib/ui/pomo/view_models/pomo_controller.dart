@@ -40,13 +40,29 @@ class PomoController extends ChangeNotifier {
   PomoPreferences get prefs => preferences.state;
   double? _draftScale;
   double _effectiveScale = 1;
+  double? _screenLimit;
   int _scaleRevision = 0;
   bool settingsOpen = false;
   Future<void>? _openingSettings;
   double get scale => _draftScale ?? prefs.scale;
   double get effectiveScale => visible ? _effectiveScale : scale;
-  void appliedScale(double value) {
-    if (_effectiveScale == value) return;
+  // A pending native resize is not a screen limit. Compare each reply with
+  // its own request, even if the slider has already advanced several steps.
+  double? get limitedScale =>
+      visible && _screenLimit != null && scale > _screenLimit!
+      ? _screenLimit
+      : null;
+
+  void appliedScale(
+    double value, {
+    double? requested,
+    bool originChanged = false,
+  }) {
+    final limit = requested != null && value < requested ? value : null;
+    if (!originChanged && _effectiveScale == value && _screenLimit == limit) {
+      return;
+    }
+    _screenLimit = limit;
     _effectiveScale = value;
     _notify();
   }

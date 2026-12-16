@@ -42,7 +42,8 @@ class PomoWindowHost implements PomoHost {
   final Widget Function(BuildContext, int) builder, settingsBuilder;
   final Future<void> Function(Offset, String) savePosition;
   final void Function(Object) onError;
-  final void Function(double) onLayout;
+  final void Function(double scale, double requested, bool originChanged)
+  onLayout;
   static const _channel = MethodChannel('pomodoist/pomo_window');
   static const panelSize = Size(320, 256);
   int? id, settingsId;
@@ -53,9 +54,9 @@ class PomoWindowHost implements PomoHost {
   double _wantedScale = 1;
   PomoLayout layout = PomoLayout(1);
   PomoPreferences? _placement;
-  Rect? _appliedBounds;
+  PomoFrame? _frame;
   Rect? _contextMenu;
-  (int, double, bool, bool, double, Rect?)? _configured;
+  (int, double, Offset, bool, bool, double, Rect?)? _configured;
   late final _updates = PomoLayoutUpdates(_applyLayout);
   Future<int>? _openingPanel;
   Timer? _screens, _saveTimer;
@@ -212,7 +213,7 @@ class PomoWindowHost implements PomoHost {
     if (!isLinux || !_shown || _dragging || _endingDrag != null) return;
     _displayPolicy.cancelFollow();
     _dragging = true;
-    _dragPosition = _appliedBounds?.topLeft;
+    _dragPosition = _frame?.window.topLeft;
     _startingDrag = _beginNativeDrag();
     await _startingDrag;
   }
@@ -222,7 +223,7 @@ class PomoWindowHost implements PomoHost {
       // Cancelled follow/resize work must settle before capturing the drag origin.
       await _updates.settled;
       if (!_shown || _endingDrag != null) return;
-      _dragPosition = _appliedBounds?.topLeft;
+      _dragPosition = _frame?.window.topLeft;
       final started = await _channel.invokeMethod<bool>('dragBegin', {
         'viewId': window!.nativeViewId,
         'displayId': _displayPolicy.currentDisplayId,
@@ -375,9 +376,8 @@ class PomoWindowHost implements PomoHost {
         final remembered = prefs.displayPositions[selected];
         if (remembered != null) {
           saved = targetArea.topLeft + Offset(remembered.x, remembered.y);
-        } else if (_displayArea case final previousArea?
-            when _appliedBounds != null) {
-          final previous = _appliedBounds!;
+        } else if (_displayArea case final previousArea? when _frame != null) {
+          final previous = _frame!.content;
           double ratio(double offset, double extent) =>
               extent <= 0 ? 0 : (offset / extent).clamp(0, 1);
           final fitting = PomoLayout.fitting(_wantedScale, targetArea.size);
@@ -403,16 +403,31 @@ class PomoWindowHost implements PomoHost {
         petCenter = null;
       }
     }
-    final area =
-        (display.visiblePosition ?? Offset.zero) &
-        (display.visibleSize ?? display.size);
-    final next = PomoLayout.fitting(_wantedScale, area.size);
-    final position = next.position(
+    final area = _area(display);
+    final previous = _frame;
+    // Do not feed pixel rounding or work-area clamping back into the slider.
+    // A real drag, a restored position or a new work area sets a new anchor.
+    if (petCenter != null &&
+        previous != null &&
+        _displayArea == area &&
+        PomoLayout.matchesWindowBounds(
+          previous.window.topLeft & Size.zero,
+          bounds!.topLeft & Size.zero,
+          pixelRatio: geometry!.$2,
+        )) {
+      petCenter = previous.anchor;
+    }
+    final requestedScale = _wantedScale;
+    final frame = PomoFrame.place(
+      PomoLayout.fitting(requestedScale, area.size),
       area,
-      saved: petCenter == null ? saved : petCenter - next.pet.center,
+      saved: saved,
+      center: petCenter,
+      gtk: isLinux,
+      reserveSpace: _isWayland && _panelVisible,
     );
-    final requested = position & next.size;
-    final desired = isLinux ? PomoLayout.gtkBounds(requested, area) : requested;
+    final next = frame.layout;
+    final desired = frame.window;
     final resize =
         bounds == null ||
         !PomoLayout.matchesWindowBounds(
@@ -436,13 +451,6 @@ class PomoWindowHost implements PomoHost {
       unawaited(_requestLayout());
       return;
     }
-    final changed =
-        _appliedBounds == null ||
-        !PomoLayout.matchesWindowBounds(
-          desired,
-          _appliedBounds!,
-          pixelRatio: geometry?.$2 ?? 1,
-        );
     // A size change can shift the native frame; restore the pet's center once.
     if (!_dragging &&
         (resize ||
@@ -462,15 +470,16 @@ class PomoWindowHost implements PomoHost {
     // GNOME owns placement in stage coordinates. A pending registration has no
     // confirmed frame yet; never save a requested/GDK frame as Shell geometry.
     final applied = usesGnomeShell ? (await _bounds())?.$1 : desired;
-    _appliedBounds = applied;
-    if (isLinux) {
-      _displayPolicy.placed(display.id);
-      _displayArea = area;
-    }
+    _frame = applied == null ? null : frame.confirmed(applied);
+    final areaChanged = _displayArea != area;
+    _displayArea = area;
+    if (isLinux) _displayPolicy.placed(display.id);
+    final originChanged = layout.origin != next.origin;
     layout = next;
     final configuration = (
       w.nativeViewId,
       next.scale,
+      next.origin,
       _expanded,
       _capsuleVisible,
       (display.scaleFactor ?? 1).toDouble(),
@@ -480,18 +489,25 @@ class PomoWindowHost implements PomoHost {
       await _configure();
       _configured = configuration;
     }
-    onLayout(next.scale);
-    if (changed && applied != null) {
+    onLayout(next.scale, requestedScale, originChanged);
+    final content = _frame?.content;
+    if (content == null) return;
+    if (previous == null ||
+        !PomoLayout.matchesWindowBounds(
+          content,
+          previous.content,
+          pixelRatio: geometry?.$2 ?? 1,
+        )) {
       _saveTimer?.cancel();
       _saveTimer = Timer(const Duration(milliseconds: 350), () {
         unawaited(
-          savePosition(applied.topLeft, display!.id).catchError((Object e) {
+          savePosition(content.topLeft, display!.id).catchError((Object e) {
             onError(e);
           }),
         );
       });
-      if (_panelVisible) await _positionPanel(area, applied);
     }
+    if (_panelVisible && areaChanged) await _positionPanel(area, content);
   }
 
   Future<void> _configure() => _channel.invokeMethod<void>('configure', {
@@ -552,9 +568,9 @@ class PomoWindowHost implements PomoHost {
     try {
       final geometry = await _bounds();
       if (geometry == null ||
-          (_appliedBounds != null &&
+          (_frame != null &&
               PomoLayout.matchesWindowBounds(
-                _appliedBounds!,
+                _frame!.window,
                 geometry.$1,
                 pixelRatio: geometry.$2,
               ))) {
@@ -591,7 +607,7 @@ class PomoWindowHost implements PomoHost {
   Future<void> resetPosition() {
     _placement = _preferences.copyWith(resetPosition: true);
     _displayArea = null;
-    _appliedBounds = null;
+    _frame = null;
     return _requestLayout();
   }
 
@@ -623,6 +639,7 @@ class PomoWindowHost implements PomoHost {
             linuxDesktopOverlay: isLinux,
             linuxDesktopOverlayRole: 'settings',
             size: panelSize,
+            backgroundColor: const Color(0x00000000),
             minimumSize: panelSize,
             maximumSize: panelSize,
             title: 'Pomo settings',
@@ -642,7 +659,12 @@ class PomoWindowHost implements PomoHost {
       final panel = _panel!;
       await panel.setResizable(false);
       await panel.setPreventClose(true);
-      final bounds = (await _bounds())!.$1;
+      _panelPosition = null;
+      _panelVisible = true;
+      // GTK anchors a popup relative to its parent at map time. Finish moving
+      // the layer surface first, then place the panel beside the visible pet.
+      if (_isWayland) await _requestLayout();
+      final bounds = _isWayland ? _frame!.content : (await _bounds())!.$1;
       final displays = await _displays();
       final display =
           displays
@@ -656,13 +678,10 @@ class PomoWindowHost implements PomoHost {
       final area =
           (display.visiblePosition ?? Offset.zero) &
           (display.visibleSize ?? display.size);
-      _panelPosition = null;
       await _positionPanel(area, bounds);
-      _panelVisible = true;
       await panel.show();
       await panel.focus();
     } catch (_) {
-      _panelVisible = false;
       // A compositor can reject the popup if its initiating interaction expired.
       // Release a partially shown panel before permitting tracking or a retry.
       try {
@@ -670,6 +689,7 @@ class PomoWindowHost implements PomoHost {
       } catch (_) {
         // Preserve the original opening error for the shared error handler.
       }
+      await _releasePanel();
       rethrow;
     } finally {
       _panelTransition = false;
@@ -683,9 +703,8 @@ class PomoWindowHost implements PomoHost {
       panelSize,
       saved: _panelPosition,
     );
-    if (!isLinux && position == _panelPosition) return;
+    if (position == _panelPosition) return;
     if (isLinux) {
-      // A child popup needs a fresh parent-relative anchor even at a fixed position.
       await _channel.invokeMethod<void>('move', {
         'viewId': _panel!.nativeViewId,
         'x': position.dx,
@@ -697,6 +716,13 @@ class PomoWindowHost implements PomoHost {
       await _panel!.setPosition(position);
     }
     _panelPosition = position;
+  }
+
+  Future<void> _releasePanel() async {
+    final shrink = _panelVisible && _isWayland && _shown;
+    _panelVisible = false;
+    _panelPosition = null;
+    if (shrink) await _requestLayout();
   }
 
   @override
@@ -714,8 +740,8 @@ class PomoWindowHost implements PomoHost {
         await _panel!.hide();
       }
     } finally {
-      _panelVisible = false;
       _panelTransition = false;
+      await _releasePanel();
     }
   }
 

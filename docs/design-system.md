@@ -2347,6 +2347,16 @@ close and blur dismiss only the panel; hiding/disabling Pomo dismisses both.
 Keep the open panel at its screen position while resizing Pomo so the size
 control stays under the pointer. Only clamp it if the display work area changes;
 choose a new adjacent position on the next opening.
+On native Wayland, reserve the largest fitting transparent companion window
+before mapping the child popup. Resize the visible content and its input regions
+inside that window. Save only the visible layout's position and release the
+extra space on dismissal. Keep the original center through rounding and edge
+clamping so reversing a resize restores the previous position.
+
+Show the chosen percentage in a stable, tabular readout beside Size. If the
+display limits it, show the applied percentage inline with a monitor icon and
+a localized explanation on hover. Pending resize requests must not flash an
+extra label or move the slider, reset action or timer switch.
 
 The main settings and compact gear panel share a device-local Show timer switch,
 enabled by default. Turning it off hides the entire capsule, including Start

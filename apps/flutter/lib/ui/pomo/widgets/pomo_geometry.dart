@@ -4,8 +4,9 @@ import 'package:pomodoist/domain/models/pomo/pomo_models.dart';
 
 /// The single logical-pixel layout used by Flutter and native input regions.
 class PomoLayout {
-  PomoLayout(this.scale);
+  PomoLayout(this.scale, {this.origin = Offset.zero});
   final double scale;
+  final Offset origin;
 
   /// GTK windows use integer logical sizes even on a HiDPI output. Keep the
   /// full fractional Flutter layout inside the native canvas and compare the
@@ -46,13 +47,13 @@ class PomoLayout {
       math.max(_diameter + 2 * (button + gap), 3 * button + 2 * gap) +
       2 * padding;
   Rect get pet => Rect.fromLTWH(
-    (_width - _diameter) / 2,
-    padding + button + gap,
+    origin.dx + (_width - _diameter) / 2,
+    origin.dy + padding + button + gap,
     _diameter,
     _diameter,
   );
   Rect get capsule => Rect.fromLTWH(
-    (_width - math.max(112, 148 * scale)) / 2,
+    origin.dx + (_width - math.max(112, 148 * scale)) / 2,
     math.max(pet.bottom, add.bottom) + gap,
     math.max(112, 148 * scale),
     button,
@@ -64,11 +65,15 @@ class PomoLayout {
     button,
   );
   Rect get toggle => Rect.fromLTWH(pet.right + gap, add.top, button, button);
-  Rect get complete =>
-      Rect.fromLTWH((_width - button) / 2, padding, button, button);
+  Rect get complete => Rect.fromLTWH(
+    (_width - button) / 2,
+    padding,
+    button,
+    button,
+  ).shift(origin);
   Rect get settings => complete.shift(Offset(-button - gap, 0));
   Rect get hide => complete.shift(Offset(button + gap, 0));
-  Size get size => Size(_width, capsule.bottom + padding);
+  Size get size => Size(_width, capsule.bottom - origin.dy + padding);
   bool matchesWindowSize(Size actual, {double pixelRatio = 1}) =>
       (actual.width - size.width).abs() <= .5 / pixelRatio &&
       (actual.height - size.height).abs() <= .5 / pixelRatio;
@@ -148,4 +153,56 @@ class PomoLayout {
           pomo.center.dy - panel.height / 2,
         ),
   );
+}
+
+/// The saved companion footprint can be smaller than its native window.
+/// A mapped GTK3 Wayland popup follows its parent's origin, so reserve the
+/// largest fitting footprint once before showing it and resize inside it.
+class PomoFrame {
+  PomoFrame._(this.layout, this.window, this.content, this.anchor);
+
+  final PomoLayout layout;
+  final Rect window, content;
+  // Keep the original center even when a large preview touches a screen edge.
+  final Offset anchor;
+
+  /// GNOME can constrain the requested frame. Only its confirmed bounds are
+  /// authoritative for subsequent placement and persistence.
+  PomoFrame confirmed(Rect bounds) => bounds == window
+      ? this
+      : PomoFrame._(layout, bounds, bounds, bounds.topLeft + layout.pet.center);
+
+  factory PomoFrame.place(
+    PomoLayout layout,
+    Rect area, {
+    Offset? center,
+    Offset? saved,
+    required bool gtk,
+    bool reserveSpace = false,
+  }) {
+    Rect bounds(PomoLayout target, Offset? anchor) {
+      final position = target.position(
+        area,
+        saved: anchor == null ? saved : anchor - target.pet.center,
+      );
+      final requested = position & target.size;
+      return gtk ? PomoLayout.gtkBounds(requested, area) : requested;
+    }
+
+    final content = bounds(layout, center);
+    final anchor = center ?? content.topLeft + layout.pet.center;
+    if (!reserveSpace) return PomoFrame._(layout, content, content, anchor);
+    final window = bounds(PomoLayout.fitting(2.5, area.size), anchor);
+    // GTK rounds the window to whole pixels, but Flutter can keep the live
+    // preview centered exactly between pixels as the diameter changes.
+    final offset =
+        layout.position(window, saved: anchor - layout.pet.center) -
+        window.topLeft;
+    return PomoFrame._(
+      PomoLayout(layout.scale, origin: offset),
+      window,
+      content,
+      anchor,
+    );
+  }
 }
