@@ -14,13 +14,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const file = (
-    path: '/home/test/речь 1.gguf',
+    path: '/fixtures/voice/речь 1.gguf',
     name: 'Whisper',
     bytes: 100,
     origin: VoiceModelOrigin.file,
   );
   const hex = (
-    path: '/home/test/hex/models/model.gguf',
+    path: '/fixtures/voice/hex/models/model.gguf',
     name: 'Nemotron',
     bytes: 101,
     origin: VoiceModelOrigin.hex,
@@ -65,13 +65,13 @@ void main() {
   test('model search respects desktop-specific directories', () {
     expect(
       modelDirectories({
-        'HOME': '/home/u',
+        'HOME': '/fixtures/user',
         'XDG_DATA_HOME': '/media/apps',
       }, windows: false),
       {
         '/media/apps/hex/models': VoiceModelOrigin.hex,
         '/media/apps/com.pais.handy/models': VoiceModelOrigin.handy,
-        '/home/u/.config/com.pais.handy/models': VoiceModelOrigin.handy,
+        '/fixtures/user/.config/com.pais.handy/models': VoiceModelOrigin.handy,
       },
     );
     expect(
