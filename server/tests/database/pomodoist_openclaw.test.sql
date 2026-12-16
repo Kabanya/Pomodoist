@@ -64,7 +64,7 @@ select set_config('request.jwt.claim.sub','11111111-1111-4111-8111-111111111111'
 select public.push_changes('pomodoist','flutter-device',jsonb_build_array(pg_temp.op('from-device')));
 reset role;
 select throws_ok($$select pg_temp.action('55555555-5555-4555-8555-555555555555',jsonb_build_array(pg_temp.op('stale')),
- (select (value ->> 'revision')::bigint from stale_prepare))$$,'40001','OpenClaw snapshot changed','device changes invalidate action snapshot');
+ (select (value ->> 'revision')::bigint from stale_prepare))$$,'PT409','OpenClaw snapshot changed','stale actions return a conflict without triggering PostgREST retries');
 select ok(not exists(select 1 from public.sync_entities where entity_id='stale')
  and not exists(select 1 from private.pomodoist_openclaw_receipts where request_id='55555555-5555-4555-8555-555555555555'),
  'conflicting action writes neither entity nor receipt');

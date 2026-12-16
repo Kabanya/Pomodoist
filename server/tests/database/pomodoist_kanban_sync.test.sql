@@ -89,6 +89,14 @@ select is(pg_temp.entity('task','estimate')->>'isFocusEstimateManual','true','le
 select throws_ok($$select pg_temp.apply('task','estimate','{"isFocusEstimateManual":"true"}')$$,
   '22023','Invalid Pomodoist manual focus estimate','shared tasks reject invalid source types');
 
+select is(pg_temp.apply('task','next',
+  '{"content":"Next","projectId":"project","recurrenceSourceId":"completed","occurrenceKey":"2026-09-16"}')->>'status',
+  'applied','the first successor of a recurring task is accepted');
+select throws_ok($$select pg_temp.apply('task','duplicate',
+  '{"content":"Duplicate","projectId":"project","recurrenceSourceId":"completed","occurrenceKey":"2026-09-16"}')$$,
+  'PT409','A successor already exists for this recurrence source','a competing successor returns a conflict');
+select ok(pg_temp.entity('task','duplicate') is null, 'the conflict leaves no duplicate task');
+
 -- Ordinary user labels reuse their task:label identity after removal.
 select pg_temp.put('task','relation-task','{"content":"Task","projectId":"project","status":"open"}');
 select pg_temp.put('label','user-label','{"name":"User label","kind":"user"}');
