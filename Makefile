@@ -5,7 +5,18 @@
 # intentionally uses POSIX recipes. Git for Windows provides the shell.
 ifeq ($(OS),Windows_NT)
 SHELL := C:/Program Files/Git/bin/bash.exe
+PLATFORM := windows
+else
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Linux)
+PLATFORM := linux
+else ifeq ($(UNAME_S),Darwin)
+PLATFORM := macos
+else ifneq ($(filter MINGW% MSYS% CYGWIN%,$(UNAME_S)),)
+PLATFORM := windows
 endif
+endif
+DEVICE ?= $(PLATFORM)
 
 REPO_ROOT := $(CURDIR)
 # Make abspath splits paths at spaces; configuration paths are single values.
@@ -245,12 +256,12 @@ COMPANION_RELEASE_CONFIG ?= $(TESTFLIGHT_CONFIG)
 .PHONY: telegram-debug telegram-local telegram-release chrome-debug chrome-run chrome-release
 .PHONY: architecture analyze test test-linux-installer test-linux-appimage test-linux-build-network test-linux-flavor-identity test-linux-packaging check format app-icons app-icons-check
 .PHONY: android web-debug web-profile web-release test-make-environments
-.PHONY: linux-pub-get linux-debug linux-profile linux-release linux-appimage linux-install
+.PHONY: linux linux-pub-get linux-debug linux-profile linux-release linux-appimage linux-install
 .PHONY: linux-run
 .PHONY: linux-development-debug linux-staging-debug linux-production-debug
 .PHONY: linux-development-profile linux-staging-profile linux-production-profile
 .PHONY: linux-development-release linux-staging-release linux-production-release
-.PHONY: windows-debug windows-profile windows-release windows-installer
+.PHONY: windows windows-debug windows-profile windows-release windows-installer
 .PHONY: macos macos-debug macos-run macos-profile macos-release macos-reset
 .PHONY: macos-development-debug macos-staging-debug macos-production-debug
 .PHONY: macos-development-profile macos-staging-profile macos-production-profile
@@ -260,6 +271,24 @@ COMPANION_RELEASE_CONFIG ?= $(TESTFLIGHT_CONFIG)
 .PHONY: ios-debug ios-profile ipad-debug ipad-profile watch-debug watch-profile ios-flavor-settings testflight-preflight testflight-auth testflight-ios testflight-macos testflight
 .PHONY: deploy-staging deploy-production deploy-all telegram-staging-deploy telegram-production-deploy
 .PHONY: help devices clean
+
+# Reuse the platform recipes, including their flavor and configuration defaults.
+BUILD_ENVIRONMENTS := development staging production
+DESKTOP_MODES := debug profile release
+DESKTOP_BUILDS := $(DESKTOP_MODES) \
+	$(foreach env,$(BUILD_ENVIRONMENTS),$(addprefix $(env)-,$(DESKTOP_MODES)))
+DESKTOP_PLATFORM := $(filter linux macos windows,$(PLATFORM))
+.PHONY: build $(DESKTOP_BUILDS)
+build: debug
+linux: linux-debug
+windows: windows-debug
+
+ifneq ($(DESKTOP_PLATFORM),)
+$(DESKTOP_BUILDS): %: $(DESKTOP_PLATFORM)-%
+else
+$(DESKTOP_BUILDS):
+	$(error Unsupported desktop platform. Set PLATFORM=linux, PLATFORM=macos or PLATFORM=windows)
+endif
 
 help:
 	@if [ -t 1 ] && [ -z "$${NO_COLOR:-}" ]; then \
@@ -283,13 +312,19 @@ help:
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make setup-env' "$${reset}" 'Create the .env.setup template'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make setup-flutter' "$${reset}" 'Generate env files and resolve Flutter dependencies'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make setup-linux' "$${reset}" 'Prepare an Arch Linux workstation'; \
-	printf '  %s%-27s%s %s\n' "$${bold}" 'make run' "$${reset}" 'Run Pomodoist on a connected device'; \
+	printf '  %s%-27s%s %s\n' "$${bold}" 'make run' "$${reset}" 'Run on this desktop or set DEVICE=<id> to select a device'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make run-linux' "$${reset}" 'Run the native Linux desktop app'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make web' "$${reset}" 'Run Pomodoist in Chrome'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make telegram-debug' "$${reset}" 'Local Mini App through HTTPS, using the staging bot'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make telegram-local' "$${reset}" 'Mini App preview in Chrome, no tunnel or bot changes'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make chrome-debug' "$${reset}" 'Build the staging extension and open Chrome'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make chrome-run' "$${reset}" 'Load the built extension and check the popup renders'; \
+	printf '\n%s%sDesktop builds (%s)%s\n' "$${red}" "$${bold}" '$(or $(DESKTOP_PLATFORM),set PLATFORM)' "$${reset}"; \
+	printf '  %s%-27s%s %s\n' "$${bold}" 'make debug' "$${reset}" 'Debug build for this OS'; \
+	printf '  %s%-27s%s %s\n' "$${bold}" 'make build' "$${reset}" 'Alias of debug'; \
+	printf '  %s%-27s%s %s\n' "$${bold}" 'make profile' "$${reset}" 'Profile build for this OS'; \
+	printf '  %s%-27s%s %s\n' "$${bold}" 'make release' "$${reset}" 'Release build for this OS'; \
+	printf '  %s%-27s%s %s\n' "$${bold}" 'make staging-debug' "$${reset}" 'Prefix a mode with development-, staging- or production-'; \
 	printf '\n%s%sQuality%s\n' "$${red}" "$${bold}" "$${reset}"; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make analyze' "$${reset}" 'Analyze Dart code'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make test' "$${reset}" 'Run Flutter tests'; \
@@ -337,12 +372,14 @@ help:
 	show_command 'Telegram' 'telegram-release' 'Production Mini App files and ZIP'; \
 	show_command 'Chrome' 'chrome-run' 'Debug extension in a stable local profile'; \
 	show_command 'Chrome' 'chrome-release' 'Production extension files and ZIP'; \
+	show_command 'Linux' 'linux' 'Debug app (alias of linux-debug)'; \
 	show_command 'Linux' 'linux-debug' 'Debug app (development)'; \
 	show_command 'Linux' 'linux-profile' 'Profile app'; \
 	show_command 'Linux' 'linux-release' 'Raw developer bundle'; \
 	show_command 'Linux' 'linux-appimage' 'Distributable AppImage'; \
 	show_command 'Linux' 'linux-install' 'Install for current user'; \
 	show_command 'Linux' 'linux-run' 'Debug app with hot reload'; \
+	show_command 'Windows' 'windows' 'Debug app (alias of windows-debug)'; \
 	show_command 'Windows' 'windows-debug' 'Debug app'; \
 	show_command 'Windows' 'windows-profile' 'Profile app'; \
 	show_command 'Windows' 'windows-release' 'Release app'; \
@@ -413,11 +450,14 @@ chrome-run: chrome-debug
 chrome-release:
 	node tool/web-companions.mjs chrome release --config "$(COMPANION_RELEASE_CONFIG)"
 
-run: flutter-build-link
-	cd "$(FLUTTER_ROOT)" && "$(FLUTTER)" run --flavor "$(LOCAL_FLAVOR)" --target "$(LOCAL_TARGET)" --dart-define-from-file="$(call repo_path,$(LOCAL_CONFIG))" --dart-define=POMODOIST_RELEASE="$(POMODOIST_RELEASE)" --dart-define=POMODOIST_BILLING_CHANNEL="$(POMODOIST_BILLING_CHANNEL)"
-
-run-linux: flutter-build-link
-	cd "$(FLUTTER_ROOT)" && "$(FLUTTER)" run -d linux --flavor "$(LOCAL_FLAVOR)" --target "$(LOCAL_TARGET)" --dart-define-from-file="$(call repo_path,$(LOCAL_CONFIG))" --dart-define=POMODOIST_RELEASE="$(POMODOIST_RELEASE)" --dart-define=POMODOIST_BILLING_CHANNEL="$(POMODOIST_BILLING_CHANNEL)"
+run-linux: override DEVICE := linux
+run run-linux: flutter-build-link
+	cd "$(FLUTTER_ROOT)" && $(if $(filter linux,$(DEVICE)),$(LINUX_BUILD_ENV)) \
+		"$(FLUTTER)" run $(if $(DEVICE),-d "$(DEVICE)") \
+		--flavor "$(LOCAL_FLAVOR)" --target "$(LOCAL_TARGET)" \
+		--dart-define-from-file="$(call repo_path,$(LOCAL_CONFIG))" \
+		--dart-define=POMODOIST_RELEASE="$(POMODOIST_RELEASE)" \
+		--dart-define=POMODOIST_BILLING_CHANNEL="$(POMODOIST_BILLING_CHANNEL)"
 
 # Web picks its environment from config.js at runtime and Flutter ignores
 # --flavor on this platform, so the web targets pass only the entry point.
@@ -999,7 +1039,6 @@ clean:
 	@$(LINK_FLUTTER_BUILD)
 
 # Explicit commands always name platform, environment, then mode/action.
-BUILD_ENVIRONMENTS := development staging production
 client_config = $(if $(filter development,$1),$(LOCAL_CONFIG),$(if $(filter staging,$1),$(STAGING_CONFIG),$(TESTFLIGHT_CONFIG)))
 client_target = $(if $(filter development,$1),$(LOCAL_TARGET),$(if $(filter staging,$1),$(STAGING_TARGET),$(PRODUCTION_TARGET)))
 
@@ -1008,7 +1047,7 @@ define windows_environment_target
 windows-$1-$2:
 	@$$(MAKE) windows-$2 WINDOWS_$(if $(filter debug,$2),DEBUG,$(if $(filter profile,$2),PROFILE,RELEASE))_CONFIG="$$(if $$(filter production,$1),$$(WINDOWS_CONFIG),$$(call client_config,$1))" WINDOWS_$(if $(filter debug,$2),DEBUG,$(if $(filter profile,$2),PROFILE,RELEASE))_TARGET="$$(call client_target,$1)"
 endef
-$(foreach environment,$(BUILD_ENVIRONMENTS),$(foreach mode,debug profile release,$(eval $(call windows_environment_target,$(environment),$(mode)))))
+$(foreach environment,$(BUILD_ENVIRONMENTS),$(foreach mode,$(DESKTOP_MODES),$(eval $(call windows_environment_target,$(environment),$(mode)))))
 
 define environment_target
 .PHONY: android-$1-debug web-$1-debug web-$1-profile web-$1-release ios-$1-debug ios-$1-profile ipad-$1-debug ipad-$1-profile watch-$1-debug watch-$1-profile windows-$1-installer

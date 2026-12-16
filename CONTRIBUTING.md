@@ -47,6 +47,22 @@ Application names use `Pomodoist-Dev` for development, `Pomodoist-Stg` for
 staging, and `Pomodoist` for production, independently of the build mode.
 Application IDs, callback schemes and user-data locations remain unchanged.
 
+On Linux, macOS and Windows, `make debug`, `make profile` and `make release`
+select the desktop platform automatically. `make build` is an alias for
+`make debug`. You can specify the environment with `make staging-debug` or
+`make production-release`. For example, on Linux `make staging-debug` runs
+`linux-staging-debug`. Use `PLATFORM=linux`, `PLATFORM=macos` or
+`PLATFORM=windows` to override detection. The selected platform still requires
+its native toolchain.
+
+`make linux` and `make windows` use `linux-debug` and `windows-debug`.
+`make macos` keeps its staging default, while `make debug` on macOS builds
+the development app.
+
+`make run` starts the local app on the current desktop. Use
+`make run DEVICE=emulator-5554` to target a device from `make devices`, or
+`make run DEVICE=` to let Flutter choose.
+
 Explicit Make commands use `<platform>-<environment>-<mode-or-action>`:
 
 ```sh

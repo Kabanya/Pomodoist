@@ -243,10 +243,9 @@ extension _VoiceQuickAddHostPanel on _VoiceQuickAddHostState {
           Text(
             _recordingTimeLabel,
             key: const Key('voice-recording-countdown'),
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontFamily: AppTheme.monoTextStyle.fontFamily,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.merge(AppTheme.monoTextStyle),
           ),
       ],
     );

@@ -690,7 +690,7 @@ class TaskListItem extends ConsumerWidget {
             task.content,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: text.bodyLarge?.copyWith(fontWeight: FontWeight.w500),
+            style: _taskTitleStyle(context, task, modern: isModern),
           ),
           ?statusLabel,
         ],
@@ -1616,6 +1616,22 @@ class TaskListDivider extends ConsumerWidget {
   }
 }
 
+TextStyle _taskTitleStyle(
+  BuildContext context,
+  TaskItem task, {
+  required bool modern,
+}) {
+  final colors = context.appColors;
+  final style = Theme.of(context).textTheme.titleMedium!;
+  return style.copyWith(
+    height: style.height ?? 1.5,
+    fontWeight: modern ? FontWeight.w600 : null,
+    color: task.isCompleted ? colors.mutedText : colors.primaryText,
+    decoration: task.isCompleted ? TextDecoration.lineThrough : null,
+    decorationColor: colors.mutedText,
+  );
+}
+
 TaskRowGeometry _mobileGeometry(BuildContext context) {
   final style = Theme.of(context).textTheme.titleMedium!;
   final scaler = MediaQuery.textScalerOf(context);
@@ -1920,12 +1936,7 @@ class _MobileTaskContent extends StatelessWidget {
     final colors = context.appColors;
     final geometry = _mobileGeometry(context);
     final blockGap = TaskRowGeometry.mobileBlockGap(rowSpacing);
-    final titleStyle = Theme.of(context).textTheme.titleMedium!.copyWith(
-      height: Theme.of(context).textTheme.titleMedium!.height ?? 1.5,
-      fontWeight: modern ? FontWeight.w600 : null,
-      color: task.isCompleted ? colors.mutedText : colors.primaryText,
-      decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-    );
+    final titleStyle = _taskTitleStyle(context, task, modern: modern);
     final schedule = _TaskScheduleBlock.buildIfPresent(
       context,
       task: task,
@@ -2183,13 +2194,7 @@ class _AgendaTaskContent extends StatelessWidget {
           children: [
             Text(
               task.content,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: modern ? FontWeight.w600 : null,
-                color: task.isCompleted ? colors.mutedText : colors.primaryText,
-                decoration: task.isCompleted
-                    ? TextDecoration.lineThrough
-                    : null,
-              ),
+              style: _taskTitleStyle(context, task, modern: modern),
             ),
             if (statusLabel != null) ...[
               SizedBox(height: TaskRowGeometry.blockGap(rowSpacing, 2)),
@@ -2251,12 +2256,7 @@ class _AgendaTaskContent extends StatelessWidget {
           ? Duration.zero
           : const Duration(milliseconds: 340),
       curve: modern ? AppMotion.curve : Curves.linear,
-      style: Theme.of(context).textTheme.titleMedium!.copyWith(
-        fontWeight: modern ? FontWeight.w600 : null,
-        color: task.isCompleted ? colors.mutedText : colors.primaryText,
-        decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-        decorationColor: colors.mutedText,
-      ),
+      style: _taskTitleStyle(context, task, modern: modern),
       child: Text(
         task.content,
         maxLines: modern && !withinDate ? 2 : 1,
@@ -2455,11 +2455,7 @@ class _TaskContent extends StatelessWidget {
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 340),
-          style: Theme.of(context).textTheme.titleMedium!.copyWith(
-            color: task.isCompleted ? colors.mutedText : colors.primaryText,
-            decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-            decorationColor: colors.mutedText,
-          ),
+          style: _taskTitleStyle(context, task, modern: false),
           child: Text(
             task.content,
             maxLines: 2,

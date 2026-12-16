@@ -59,9 +59,13 @@ including during theme transitions.
   indicators share the urgent `overdue` color, retaining their red meaning in
   the built-in blue and green themes.
 - Use Geist for the interface and GeistMono with tabular figures for timers and
-  numeric metrics. Both fonts are bundled locally in `shadcn_ui`.
+  numeric metrics. Both fonts are bundled locally in `shadcn_ui`. Define font
+  families only in `AppTheme`. Screens and components inherit the shared theme
+  and merge `AppTheme.monoTextStyle` into the relevant role for numeric text.
 - Use the existing `textTheme` roles instead of a separate size scale for each
-  screen. Build hierarchy through weight, color, and spacing.
+  screen. Build hierarchy through weight, color, and spacing. Task titles in
+  the Priority Matrix and regular lists share the selected Modern or Classic
+  title style, even when the available line count differs.
 - Use Lucide icons exported by `shadcn_ui` for the shared interface. Preserve
   action meanings, icon sizes, and accessible labels.
 - Corner radii: controls **8 px**, cards **10 px**, dialogs **12 px**. Circular

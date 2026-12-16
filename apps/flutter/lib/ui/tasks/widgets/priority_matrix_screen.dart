@@ -216,10 +216,9 @@ class _PriorityMatrixState extends ConsumerState<_PriorityMatrix> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final axisStyle = Theme.of(context).textTheme.labelMedium?.copyWith(
-      color: context.appColors.secondaryText,
-      fontWeight: FontWeight.w600,
-    );
+    final axisStyle = Theme.of(
+      context,
+    ).textTheme.labelMedium?.copyWith(color: context.appColors.secondaryText);
     final scaler = MediaQuery.textScalerOf(context);
     final axisWidth = math.max(36.0, scaler.scale(20) + 8);
     final axisHeight = scaler.scale(20) + 8;
@@ -433,9 +432,7 @@ class _CompactPriorityOverview extends StatelessWidget {
               Expanded(
                 child: Text(
                   _title(context, selected),
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.headlineSmall,
                 ),
               ),
               const SizedBox(width: 8),
@@ -503,10 +500,7 @@ class _PriorityTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
-          _title(context, priority),
-          style: theme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
-        ),
+        Text(_title(context, priority), style: theme.titleSmall),
         const SizedBox(height: 2),
         Text(
           _meaning(context, priority),
@@ -574,10 +568,7 @@ class _PriorityBadge extends StatelessWidget {
       ),
       child: Text(
         'P$priority',
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: color,
-          fontWeight: FontWeight.w700,
-        ),
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(color: color),
       ),
     );
   }
@@ -671,7 +662,6 @@ class _PriorityQuadrant extends StatelessWidget {
                           'P$priority',
                           style: text.labelLarge?.copyWith(
                             color: priorityColor,
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
@@ -681,9 +671,7 @@ class _PriorityQuadrant extends StatelessWidget {
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: text.titleMedium,
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -700,7 +688,6 @@ class _PriorityQuadrant extends StatelessWidget {
                           '${tasks.length}',
                           style: text.labelMedium?.copyWith(
                             color: colors.mutedText,
-                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),

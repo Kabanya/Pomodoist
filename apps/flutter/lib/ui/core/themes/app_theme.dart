@@ -306,6 +306,9 @@ extension AppThemePaletteContext on BuildContext {
 }
 
 class AppTheme {
+  static const _fontFamily = 'Geist';
+  static const _fontPackage = 'shadcn_ui';
+
   static const classicLight = AppThemePalette(
     canvas: Color(0xFFFAFAFA),
     surface: Color(0xFFFFFFFF),
@@ -356,7 +359,7 @@ class AppTheme {
 
   static const monoTextStyle = TextStyle(
     fontFamily: 'GeistMono',
-    package: 'shadcn_ui',
+    package: _fontPackage,
     fontFeatures: [FontFeature.tabularFigures()],
   );
 
@@ -425,8 +428,8 @@ class AppTheme {
         selection: colors.accentTint,
       ),
       textTheme: shad.ShadTextTheme(
-        family: 'Geist',
-        package: 'shadcn_ui',
+        family: _fontFamily,
+        package: _fontPackage,
         h1Large: theme.textTheme.displayLarge,
         h1: theme.textTheme.headlineLarge,
         h2: theme.textTheme.headlineMedium,
@@ -566,8 +569,8 @@ class AppTheme {
     final textTheme = Typography.material2021().englishLike
         .merge(ThemeData(useMaterial3: true, brightness: brightness).textTheme)
         .apply(
-          fontFamily: 'Geist',
-          package: 'shadcn_ui',
+          fontFamily: _fontFamily,
+          package: _fontPackage,
           bodyColor: colors.primaryText,
           displayColor: colors.primaryText,
         );
@@ -580,8 +583,8 @@ class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      fontFamily: 'Geist',
-      package: 'shadcn_ui',
+      fontFamily: _fontFamily,
+      package: _fontPackage,
       splashFactory: NoSplash.splashFactory,
       hoverColor: colors.surfaceHover,
       focusColor: colors.accentTint,

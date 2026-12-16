@@ -1,4 +1,4 @@
-"""Public Make commands select the named environment without running builds."""
+"""Check Make's platform and environment selection without running builds."""
 from pathlib import Path
 import re
 import subprocess
@@ -8,11 +8,51 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class MakeEnvironmentsTest(unittest.TestCase):
-    def dry_run(self, target):
+    def dry_run(self, target, *variables):
         return subprocess.check_output(
             ['make', '--no-print-directory', '-n', target, 'DART=true',
-             'POMODOIST_RELEASE=test', 'ASC_KEY_ID=test', 'ASC_ISSUER_ID=test'],
+             'POMODOIST_RELEASE=test', 'ASC_KEY_ID=test', 'ASC_ISSUER_ID=test',
+             *variables],
             cwd=ROOT, text=True, stderr=subprocess.STDOUT)
+
+    def test_desktop_shortcuts(self):
+        for shortcut, target in [('linux', 'linux-debug'), ('windows', 'windows-debug'),
+                                 ('macos', 'macos-staging-debug')]:
+            with self.subTest(shortcut=shortcut):
+                self.assertEqual(self.dry_run(shortcut), self.dry_run(target))
+
+    def test_build_and_run_follow_the_host(self):
+        hosts = {
+            'linux': ['OS=', 'UNAME_S=Linux'],
+            'macos': ['OS=', 'UNAME_S=Darwin'],
+            'windows': ['OS=', 'UNAME_S=MINGW64_NT-10.0'],
+        }
+        for platform, host in hosts.items():
+            with self.subTest(platform=platform):
+                for mode in ['debug', 'profile', 'release', 'staging-debug']:
+                    self.assertEqual(self.dry_run(mode, *host),
+                                     self.dry_run(f'{platform}-{mode}', *host))
+                self.assertEqual(self.dry_run('build', *host),
+                                 self.dry_run(f'{platform}-debug', *host))
+                self.assertIn(f'run -d "{platform}"', self.dry_run('run', *host))
+
+    def test_native_windows_takes_precedence_over_uname(self):
+        host = ['OS=Windows_NT', 'UNAME_S=Linux']
+        self.assertEqual(self.dry_run('debug', *host), self.dry_run('windows-debug', *host))
+        self.assertIn('run -d "windows"', self.dry_run('run', *host))
+
+    def test_explicit_run_device(self):
+        self.assertIn('run -d "emulator-5554"', self.dry_run('run', 'DEVICE=emulator-5554'))
+        self.assertNotIn('run -d ', self.dry_run('run', 'DEVICE='))
+        self.assertIn('run -d "linux"', self.dry_run('run-linux', 'PLATFORM=macos'))
+
+    def test_unknown_host_only_blocks_implicit_builds(self):
+        host = ['OS=', 'UNAME_S=FreeBSD']
+        with self.assertRaises(subprocess.CalledProcessError) as error:
+            self.dry_run('debug', *host)
+        self.assertIn('PLATFORM=', error.exception.output)
+        self.assertEqual(self.dry_run('debug', *host, 'PLATFORM=linux'),
+                         self.dry_run('linux', *host))
 
     def test_environment_precedes_mode(self):
         for platform in ['macos', 'linux', 'windows', 'web', 'android', 'ios', 'ipad']:

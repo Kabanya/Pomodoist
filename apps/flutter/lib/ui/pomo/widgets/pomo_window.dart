@@ -400,10 +400,10 @@ class _SatellitesState extends ConsumerState<_Satellites> with WindowListener {
                                 f.hasRun ? time : l.startFocus,
                                 semanticsLabel: f.hasRun ? time : l.startFocus,
                                 style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      fontFamily: f.hasRun ? 'GeistMono' : null,
-                                      fontSize: g.timerFontSize,
-                                    ),
+                                    ?.merge(
+                                      f.hasRun ? AppTheme.monoTextStyle : null,
+                                    )
+                                    .copyWith(fontSize: g.timerFontSize),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),

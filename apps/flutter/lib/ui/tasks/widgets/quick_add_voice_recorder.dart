@@ -241,9 +241,7 @@ extension _MobileVoiceRecorder on _VoiceQuickAddHostState {
               Text(l10n.voiceRecorderActive),
               Text(
                 '${twoDigits(elapsed.inMinutes)}:${twoDigits(elapsed.inSeconds % 60)}',
-                style: theme.titleMedium?.copyWith(
-                  fontFeatures: const [FontFeature.tabularFigures()],
-                ),
+                style: theme.titleMedium?.merge(AppTheme.monoTextStyle),
               ),
               _VoiceAmplitudeBars(level: _voice.amplitudeLevel),
             ],

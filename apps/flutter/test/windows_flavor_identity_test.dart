@@ -417,12 +417,30 @@ void main() {
         r'/DAppDisplayName=$($flavorConfig.DisplayName)',
         r'/DAppUrlScheme=$($flavorConfig.UrlScheme)',
         r'/DAppToastGuid=$($flavorConfig.ToastGuid)',
-        r'/DSetupBaseFilename=$($flavorConfig.SetupBaseName)',
+        r'/DSetupBaseFilename=$setupName',
       ]) {
         expect(script, contains(argument), reason: argument);
       }
-      expect(script, contains(r'$flavorConfig.BuildDirectory'));
+      expect(script, contains(r'$setupName = $flavorConfig.SetupBaseName'));
       expect(script, contains(r'$flavorConfig.IconFileName'));
+    });
+
+    test('selects the bundle and installer name by architecture', () {
+      expect(script, contains(r"[string]$Architecture = 'x64'"));
+      expect(
+        script,
+        contains(
+          r'$BuildDirectory = "build\flutter\windows\$Architecture\$Flavor\runner\Release"',
+        ),
+      );
+      expect(
+        script,
+        matches(
+          RegExp(
+            r"if \(\$Architecture -eq 'arm64'\) \{\s*\$setupName \+= '-arm64'\s*\}",
+          ),
+        ),
+      );
     });
   });
 

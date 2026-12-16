@@ -97,11 +97,9 @@ class _TrendState extends State<_Trend> {
             tween: Tween(begin: 0.0, end: report.duration.toDouble()),
             builder: (context, value, _) => Text(
               _durationLabel(context, value),
-              style: text.displayMedium?.copyWith(
-                fontWeight: FontWeight.w600,
-                letterSpacing: -1.6,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: text.displayMedium
+                  ?.merge(AppTheme.monoTextStyle)
+                  .copyWith(fontWeight: FontWeight.w600),
             ),
           ),
         ),

@@ -133,8 +133,13 @@ supabase/.temp/
 server/supabase/.temp/
 design/
 output/
+
+# Local HTML mockups and their supporting assets.
+/*.html
+/design-exploration/
+/prototypes/
+
 docs/*
-!docs/apple-widget-studies/
 !docs/releases/
 !docs/performance/
 !docs/localization/
