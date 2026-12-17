@@ -725,10 +725,7 @@ extension SharedAccountSync on AccountSyncEngine {
           ...interval.toJson(),
           'scopeId': scopeId,
           'userId': _account.currentUserId,
-          'durationSeconds':
-              ((interval.completedAt!.difference(interval.startedAt).inSeconds -
-                      interval.pausedTotalSeconds)
-                  .clamp(0, 2147483647)),
+          'durationSeconds': interval.creditedSeconds,
         },
       );
     }

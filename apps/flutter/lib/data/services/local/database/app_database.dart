@@ -342,6 +342,16 @@ class FocusIntervals extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+extension FocusIntervalCredit on FocusIntervalRow {
+  /// Older clients recorded when they woke up as the end of expired timers.
+  int get creditedSeconds {
+    final end = completedAt ?? stoppedAt;
+    if (end == null || plannedSeconds <= 0) return 0;
+    final elapsed = end.difference(startedAt).inSeconds - pausedTotalSeconds;
+    return elapsed.clamp(0, plannedSeconds);
+  }
+}
+
 @DataClassName('FocusEventRow')
 class FocusEvents extends Table {
   TextColumn get id => text()();
@@ -853,8 +863,39 @@ class AppDatabase extends _$AppDatabase {
     }
 
     await backfillTaskCreators();
+    await repairOverdueFocusTotals();
     await _ensureSeedFocusPresets(now);
     await ensureKanbanData(now: now);
+  }
+
+  /// Repair only private caches that match the old calculation exactly.
+  /// Preserve the source intervals, partial sync snapshots and task revisions.
+  Future<void> repairOverdueFocusTotals({Set<String>? taskIds}) async {
+    final filter = taskIds == null
+        ? ''
+        : 'AND task_id IN (${List.filled(taskIds.length, '?').join(',')})';
+    final changed = await customUpdate('''
+      WITH work AS (
+        SELECT task_id, planned_seconds,
+               MAX(0, COALESCE(completed_at, stopped_at) - started_at - paused_total_seconds) AS elapsed
+        FROM focus_intervals
+        WHERE type = 'work' AND status = 'completed' AND is_deleted = 0
+          AND task_id IS NOT NULL $filter
+      ), totals AS (
+        SELECT task_id, COUNT(*) AS intervals, SUM(elapsed) AS previous,
+               SUM(MIN(elapsed, planned_seconds)) AS corrected
+        FROM work
+        GROUP BY task_id
+        HAVING COUNT(elapsed) = COUNT(*) AND MIN(planned_seconds) > 0
+          AND corrected < previous
+      )
+      UPDATE tasks SET total_focus_seconds = totals.corrected
+      FROM totals
+      WHERE tasks.id = totals.task_id AND tasks.scope_id IS NULL
+        AND tasks.completed_focus_intervals = totals.intervals
+        AND tasks.total_focus_seconds = totals.previous
+    ''', variables: taskIds?.map(Variable.withString).toList() ?? const []);
+    if (changed > 0) notifyUpdates({TableUpdate.onTable(tasks)});
   }
 
   Future<void> backfillTaskCreators({String? accountUserId}) async {

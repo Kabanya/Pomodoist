@@ -115,7 +115,7 @@ class DriftFocusRepository implements FocusRepository {
         completedFocusIntervals: completedWork.length,
         totalFocusSeconds: completedWork.fold<int>(
           0,
-          (sum, row) => sum + _actualSeconds(row),
+          (sum, row) => sum + row.creditedSeconds,
         ),
         interruptedIntervals: dayRows
             .where((row) => row.status == 'stopped')
@@ -550,38 +550,31 @@ class DriftFocusRepository implements FocusRepository {
     }
     final timestamp = (now ?? DateTime.now()).toUtc();
     final preset = await _presetForRun(run);
-    if (preset.strictMode &&
-        !isIntervalExpired(
-          now: timestamp,
-          startedAt: interval.startedAt,
-          plannedSeconds: interval.plannedSeconds,
-          pausedTotalSeconds: interval.pausedTotalSeconds,
-          pausedAt: interval.pausedAt,
-        )) {
-      return;
-    }
     final completedWorkIntervals =
         run.completedWorkIntervals + (interval.type == 'work' ? 1 : 0);
     final completesRun =
         interval.type != 'work' &&
         completedWorkIntervals >= run.targetWorkIntervals;
 
-    final completed = await ownerBoundTransaction(_db, _syncQueue, () async {
-      if (expiredIntervalId != null) {
-        final current = await _activeIntervalRow();
-        if (current == null ||
-            current.id != expiredIntervalId ||
-            current.status != 'running' ||
-            !isIntervalExpired(
-              now: timestamp,
-              startedAt: current.startedAt,
-              plannedSeconds: current.plannedSeconds,
-              pausedTotalSeconds: current.pausedTotalSeconds,
-            )) {
-          return false;
-        }
+    final finishedAt = await ownerBoundTransaction(_db, _syncQueue, () async {
+      final current = await _activeIntervalRow();
+      if (current == null ||
+          current.id != interval.id ||
+          current.status == 'ready' ||
+          (expiredIntervalId != null && current.status != 'running')) {
+        return null;
       }
-      await _focus.completeInterval(interval.id, timestamp);
+      if ((expiredIntervalId != null || preset.strictMode) &&
+          !isIntervalExpired(
+            now: timestamp,
+            startedAt: current.startedAt,
+            plannedSeconds: current.plannedSeconds,
+            pausedTotalSeconds: current.pausedTotalSeconds,
+            pausedAt: current.pausedAt,
+          )) {
+        return null;
+      }
+      final completedAt = await _focus.completeInterval(current, timestamp);
       if (interval.type == 'work') {
         afterLocalCommit(
           () => onIntervalCompleted?.call(
@@ -597,7 +590,7 @@ class DriftFocusRepository implements FocusRepository {
         interval.runId,
         interval.id,
         'intervalCompleted',
-        timestamp,
+        completedAt,
         {'type': interval.type},
       );
       if (interval.type == 'work' && interval.taskId != null) {
@@ -605,12 +598,17 @@ class DriftFocusRepository implements FocusRepository {
       }
 
       if (completesRun) {
-        await _focus.completeRun(run.id, completedWorkIntervals, timestamp);
+        await _focus.completeRun(
+          run.id,
+          completedWorkIntervals,
+          completedAt,
+          timestamp,
+        );
         await _insertEvent(
           run.id,
           interval.id,
           'runCompleted',
-          timestamp,
+          completedAt,
           null,
         );
       } else {
@@ -624,6 +622,7 @@ class DriftFocusRepository implements FocusRepository {
           completedWorkIntervals: completedWorkIntervals,
           preset: preset,
         );
+        // A late tick must not backdate the next interval and replay missed cycles.
         await _createNextInterval(
           run: run,
           type: next.type,
@@ -637,12 +636,12 @@ class DriftFocusRepository implements FocusRepository {
         await _syncQueue.enqueue(
           type: 'focus.run.complete',
           clientId: run.id,
-          payload: {'id': run.id, 'completedAt': timestamp.toIso8601String()},
+          payload: {'id': run.id, 'completedAt': completedAt.toIso8601String()},
         );
       }
-      return true;
+      return completedAt;
     });
-    if (!completed) return;
+    if (finishedAt == null) return;
     await _cancelFocusNotificationBestEffort();
     final nextInterval = await _activeIntervalRow();
     if (nextInterval != null && nextInterval.status == 'running') {
@@ -658,7 +657,7 @@ class DriftFocusRepository implements FocusRepository {
       await _publishRunCompletion(
         run: run,
         completedWorkIntervals: completedWorkIntervals,
-        completedAt: timestamp,
+        completedAt: finishedAt,
       );
     }
   });
@@ -1023,7 +1022,7 @@ class DriftFocusRepository implements FocusRepository {
     final intervals = await _focus.completedWorkIntervalsForTask(taskId);
     var seconds = intervals.fold<int>(
       0,
-      (sum, interval) => sum + _actualSeconds(interval),
+      (sum, interval) => sum + interval.creditedSeconds,
     );
     var count = intervals.length;
     final task = await _focus.findTask(taskId);
@@ -1079,13 +1078,6 @@ class DriftFocusRepository implements FocusRepository {
     if (soundPlayer != null) {
       unawaited(soundPlayer.play(cue).catchError((Object _) {}));
     }
-  }
-
-  int _actualSeconds(FocusIntervalRow row) {
-    final end = row.completedAt ?? row.stoppedAt ?? DateTime.now().toUtc();
-    final seconds =
-        end.difference(row.startedAt).inSeconds - row.pausedTotalSeconds;
-    return seconds < 0 ? 0 : seconds;
   }
 
   FocusRunItem _mapRun(FocusRunRow row) => FocusRunItem(

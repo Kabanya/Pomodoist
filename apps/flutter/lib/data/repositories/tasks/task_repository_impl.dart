@@ -1012,18 +1012,13 @@ class DriftTaskRepository implements TaskRepository {
       final intervals = await _tasks.completedWorkIntervals(id);
       final totalSeconds = intervals.fold<int>(
         0,
-        (total, interval) =>
-            total +
-            (interval.completedAt ?? interval.startedAt)
-                .difference(interval.startedAt)
-                .inSeconds -
-            interval.pausedTotalSeconds,
+        (total, interval) => total + interval.creditedSeconds,
       );
       await _tasks.updateTask(
         id,
         TasksCompanion(
           completedFocusIntervals: Value(intervals.length),
-          totalFocusSeconds: Value(totalSeconds < 0 ? 0 : totalSeconds),
+          totalFocusSeconds: Value(totalSeconds),
           updatedAt: Value(DateTime.now().toUtc()),
         ),
       );

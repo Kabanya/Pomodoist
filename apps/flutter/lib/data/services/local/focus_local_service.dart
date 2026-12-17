@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 import 'package:pomodoist/data/services/local/database/app_database.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart'
     show defaultPresetId;
+import 'package:pomodoist/utils/timer_engine.dart';
 
 class FocusLocalService {
   FocusLocalService(this._db, {Set<String>? serverOwnedRunIds})
@@ -376,34 +377,41 @@ class FocusLocalService {
     );
   }
 
-  Future<void> completeInterval(String intervalId, DateTime completedAt) async {
-    final interval = await (_db.select(
-      _db.focusIntervals,
-    )..where((row) => row.id.equals(intervalId))).getSingleOrNull();
-    if (interval == null) return;
+  Future<DateTime> completeInterval(
+    FocusIntervalRow interval,
+    DateTime observedAt,
+  ) async {
     final openPause = interval.pausedAt == null
         ? 0
-        : completedAt
-              .difference(interval.pausedAt!)
-              .inSeconds
-              .clamp(0, 1 << 31);
+        : observedAt.difference(interval.pausedAt!).inSeconds.clamp(0, 1 << 31);
+    final paused = interval.pausedTotalSeconds + openPause;
+    final deadline = calculateExpectedEndAt(
+      startedAt: interval.startedAt,
+      plannedSeconds: interval.plannedSeconds,
+      pausedTotalSeconds: paused,
+    ).toUtc();
+    // The timer may have expired while the app was suspended. Keep the
+    // observation time for sync, but only credit work through the deadline.
+    final completedAt = observedAt.isAfter(deadline) ? deadline : observedAt;
     await (_db.update(
       _db.focusIntervals,
-    )..where((row) => row.id.equals(intervalId))).write(
+    )..where((row) => row.id.equals(interval.id))).write(
       FocusIntervalsCompanion(
-        pausedTotalSeconds: Value(interval.pausedTotalSeconds + openPause),
+        pausedTotalSeconds: Value(paused),
         status: const Value('completed'),
         completedAt: Value(completedAt),
         pausedAt: const Value(null),
-        updatedAt: Value(completedAt),
+        updatedAt: Value(observedAt),
       ),
     );
+    return completedAt;
   }
 
   Future<void> completeRun(
     String runId,
     int completedWorkIntervals,
     DateTime completedAt,
+    DateTime observedAt,
   ) {
     return (_db.update(
       _db.focusRuns,
@@ -412,7 +420,7 @@ class FocusLocalService {
         status: const Value('completed'),
         endedAt: Value(completedAt),
         completedWorkIntervals: Value(completedWorkIntervals),
-        updatedAt: Value(completedAt),
+        updatedAt: Value(observedAt),
       ),
     );
   }

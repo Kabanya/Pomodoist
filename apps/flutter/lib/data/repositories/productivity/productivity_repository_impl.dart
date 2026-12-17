@@ -44,7 +44,6 @@ class DriftProductivityRepository implements ProductivityRepository {
         controller.add(
           evaluateProductivitySummary(
             reportDate: _clock.now().toLocal(),
-            now: _clock.now().toUtc(),
             tasks: tasks!,
             projects: projects!,
             intervals: intervals!,
@@ -129,13 +128,11 @@ ProductivitySummary evaluateProductivitySummary({
   required List<FocusIntervalRow> intervals,
   List<ProjectRow> projects = const [],
   DateTime Function(DateTime value)? localize,
-  DateTime? now,
 }) {
   final toLocal = localize ?? (DateTime value) => value.toLocal();
   final day = DateTime(reportDate.year, reportDate.month, reportDate.day);
   final activeTasks = tasks.where((task) => !task.isDeleted).toList();
   final days = lastSevenProductivityDays(day);
-  final timestamp = now ?? DateTime.now().toUtc();
   final sessions = <RecordedFocus>[];
   var completedCount = 0;
   for (final row in intervals) {
@@ -147,7 +144,7 @@ ProductivitySummary evaluateProductivitySummary({
     if (_dayOnly(start).isAfter(day)) continue;
     sessions.add((
       start: start,
-      seconds: _actualSeconds(row, timestamp),
+      seconds: row.creditedSeconds,
       projectId: row.projectId,
       taskId: row.taskId,
     ));
@@ -256,13 +253,6 @@ DateTime? _dueDate(
   return _dayOnly(
     schedule.isAllDay ? schedule.date! : localize(schedule.start!),
   );
-}
-
-int _actualSeconds(FocusIntervalRow row, DateTime now) {
-  final end = row.completedAt ?? row.stoppedAt ?? now;
-  final seconds =
-      end.difference(row.startedAt).inSeconds - row.pausedTotalSeconds;
-  return seconds < 0 ? 0 : seconds;
 }
 
 DateTime _dayOnly(DateTime date) {
