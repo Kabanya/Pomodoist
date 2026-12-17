@@ -172,7 +172,8 @@ jobs:
       ((needs.select.outputs.environment == 'staging' && vars.WEB_STAGING_IMAGE_DEPLOY_ENABLED == 'true') ||
        (needs.select.outputs.environment == 'production' && vars.WEB_PRODUCTION_IMAGE_DEPLOY_ENABLED == 'true'))
       && vars[format('WEB_{0}_DEPLOY_PLATFORM', needs.select.outputs.environment == 'staging' && 'STAGING' || 'PRODUCTION')] == 'stonode'
-    runs-on: ubuntu-24.04
+    # Stonode negotiates X25519MLKEM768 with the system OpenSSL 3.5 client.
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: ${{ needs.select.outputs.environment }}
     permissions:
@@ -201,7 +202,7 @@ jobs:
           ref: ${{ needs.select.outputs.sha }}
           persist-credentials: false
       - name: Deploy exact image digest and verify the release
-        run: python3 tool/deploy/web/stonode_ci.py --sha "$RELEASE_SHA" --branch "$RELEASE_BRANCH" --digest "$DIGEST"
+        run: /usr/bin/python3 tool/deploy/web/stonode_ci.py --sha "$RELEASE_SHA" --branch "$RELEASE_BRANCH" --digest "$DIGEST"
       - name: Preserve deployment evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

@@ -57,6 +57,12 @@ class NativeAssetsTests(unittest.TestCase):
                 # The plugin's stale install paths must not survive either.
                 install = (build / "cmake_install.cmake").read_text()
                 self.assertNotIn("runner/../../../native_assets", install)
+                # ggml's relative SDK destinations cannot use Flutter's
+                # generator expression as a literal Windows install prefix.
+                helper = (build / "gguf/cmake_install.cmake").read_text()
+                self.assertNotIn("transcribe_cpp-build/cmake_install.cmake", helper)
+                self.assertIn("pomodoist_gguf", helper)
+                self.assertIn("THIRD-PARTY-LICENSES.md", helper)
 
 
 if __name__ == "__main__":

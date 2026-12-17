@@ -15,6 +15,10 @@ set(TRANSCRIBE_INSTALL OFF)
 set(TRANSCRIBE_METAL OFF)
 set(TRANSCRIBE_X86_CONSERVATIVE ON)
 FetchContent_MakeAvailable(transcribe_cpp)
+# Vendored ggml registers its own SDK install rules even with TRANSCRIBE_INSTALL
+# off. Their relative paths use Flutter's literal $<TARGET_FILE_DIR:...> prefix
+# on Windows. Build the linked targets but install only our helper and licenses.
+set_property(DIRECTORY "${transcribe_cpp_SOURCE_DIR}" PROPERTY EXCLUDE_FROM_ALL TRUE)
 # Upstream assumes a standalone build for its public header path.
 target_include_directories(transcribe PUBLIC "${transcribe_cpp_SOURCE_DIR}/include")
 
