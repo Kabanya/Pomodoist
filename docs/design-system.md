@@ -2410,6 +2410,20 @@ the interval even after a task moves. Preserve distinct groups for missing,
 deleted and unlinked records. Unavailable tasks do not open. Zero-time
 distributions show no percentages or proportional ring.
 
+## Native Apple Watch app
+
+Use the system clock and navigation title, a black canvas, system text and
+rounded tabular digits. Use coral (`#FF6B5E`) for work and mint (`#6BE0BD`) for
+breaks. Pair color with a phase label or symbol. Keep primary controls in the
+same bottom position and move restart and stop into the timer actions menu.
+With reduced luminance, show remaining minutes and omit the task and controls.
+
+The open arc tracks elapsed interval time. The count shows the current work
+interval and goal, independent of breaks. Respect the preset's pause and
+early completion rules. Task rows separate completion from starting or
+returning to Focus. Quick Add saves a single entry directly. Analysis and
+draft review are optional. Distinguish queued changes from confirmed saves.
+
 ## Apple widget family
 
 The Quiet Typography family uses native SwiftUI system type, prominent monospaced

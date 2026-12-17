@@ -1,5 +1,53 @@
 import SwiftUI
 
+enum WatchPalette {
+  static let focus = Color(red: 1, green: 107 / 255, blue: 94 / 255)
+  static let rest = Color(red: 107 / 255, green: 224 / 255, blue: 189 / 255)
+  static let surface = Color(white: 0.13)
+  static let track = Color(white: 0.2)
+}
+
+struct WatchActionStyle: ButtonStyle {
+  var fill: Color? = nil
+  @Environment(\.isEnabled) private var isEnabled
+
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label
+      .font(.body.weight(.semibold))
+      .lineLimit(1)
+      .minimumScaleFactor(0.7)
+      .padding(.horizontal, 6)
+      .frame(maxWidth: .infinity, minHeight: 44)
+      .foregroundStyle(fill == nil ? Color.white : Color.black)
+      .background(fill ?? WatchPalette.surface, in: Capsule())
+      .contentShape(Capsule())
+      .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.65 : 1)
+  }
+}
+
+struct WatchConfirmationView: View {
+  let title: Text
+  let detail: Text
+  let button: LocalizedStringKey
+  let action: () -> Void
+
+  var body: some View {
+    VStack(spacing: 5) {
+      Spacer(minLength: 0)
+      Image(systemName: "checkmark.circle")
+        .font(.title)
+        .foregroundStyle(WatchPalette.rest)
+        .accessibilityHidden(true)
+      title.font(.headline)
+      detail.font(.caption).foregroundStyle(.secondary)
+      Spacer(minLength: 0)
+      Button(button, action: action).buttonStyle(WatchActionStyle())
+    }
+    .multilineTextAlignment(.center)
+    .padding(.horizontal, 8)
+  }
+}
+
 struct WatchRootView: View {
   @EnvironmentObject private var store: WatchCompanionStore
   @State private var widgetScreen: String?
@@ -7,15 +55,23 @@ struct WatchRootView: View {
   var body: some View {
     TabView(selection: $store.selectedTab) {
       FocusTabView()
-        .tag(0)
+        .tag(WatchTab.focus)
+      NavigationStack {
+        WatchTaskListView(title: Text("browse.today"), tasks: store.snapshot.tasks.today)
+      }
+      .tag(WatchTab.today)
       AddTaskTabView()
-        .tag(1)
+        .tag(WatchTab.add)
       BrowseTabView()
-        .tag(2)
+        .tag(WatchTab.browse)
     }
+    .tint(WatchPalette.focus)
     .onOpenURL { url in
       guard url.scheme == pomodoistFocusURLScheme else { return }
-      if url.host == "focus" { store.selectedTab = 0 }
+      if url.host == "focus" {
+        widgetScreen = nil
+        store.selectedTab = .focus
+      }
       if url.host == "widget", let screen = URLComponents(url: url, resolvingAgainstBaseURL: false)?
         .queryItems?.first(where: { $0.name == "screen" })?.value,
         ["tasks", "habits", "day", "progress"].contains(screen) {
@@ -24,7 +80,7 @@ struct WatchRootView: View {
     }
     .sheet(isPresented: Binding(get: { widgetScreen != nil }, set: { if !$0 { widgetScreen = nil } })) {
       NavigationStack {
-        WatchWidgetDetails(screen: widgetScreen ?? "tasks")
+        WatchWidgetDetails(screen: widgetScreen ?? "tasks") { widgetScreen = nil }
           .environmentObject(store)
       }
     }
@@ -34,6 +90,7 @@ struct WatchRootView: View {
 private struct WatchWidgetDetails: View {
   @EnvironmentObject private var store: WatchCompanionStore
   let screen: String
+  let onShowFocus: () -> Void
   private var data: PomodoistWidgetSnapshot? {
     let value = store.snapshot.widgets ?? PomodoistFocusSnapshotStore().load().widgets
     return value?.isCurrent(on: Date()) == true ? value : nil
@@ -45,8 +102,10 @@ private struct WatchWidgetDetails: View {
   var body: some View {
     List {
       if screen == "tasks" {
-        ForEach(store.snapshot.tasks.today.isEmpty ? store.snapshot.tasks.inbox : store.snapshot.tasks.today) { task in
-          WatchTaskRow(task: task)
+        let tasks = store.snapshot.tasks.today.isEmpty ? store.snapshot.tasks.inbox : store.snapshot.tasks.today
+        if tasks.isEmpty { Text("browse.empty").foregroundStyle(.secondary) }
+        ForEach(tasks) { task in
+          WatchTaskRow(task: task, onShowFocus: onShowFocus)
         }
       } else if let data {
         if screen == "habits" {
@@ -92,286 +151,20 @@ private struct WatchWidgetDetails: View {
   }
 }
 
-struct FocusTabView: View {
-  @EnvironmentObject private var store: WatchCompanionStore
-
-  var body: some View {
-    TimelineView(.periodic(from: .now, by: 1)) { timeline in
-      let focus = store.snapshot.focus
-      let interval = focus.interval
-
-      if focus.active, let interval {
-        activeTimer(focus: focus, interval: interval, now: timeline.date)
-      } else {
-        startOnly
-      }
-    }
-  }
-
-  @ViewBuilder
-  private var startOnly: some View {
-    VStack {
-      Spacer()
-      Button {
-        store.send(
-          WatchCommand.focusStartDefault(
-            presetId: store.snapshot.focus.presetId
-          )
-        )
-      } label: {
-        Text("focus.start")
-          .frame(maxWidth: .infinity)
-      }
-      .buttonStyle(.borderedProminent)
-      .tint(.red)
-      Spacer()
-    }
-    .padding(.horizontal, 24)
-  }
-
-  private func activeTimer(focus: WatchFocusSnapshot, interval: WatchFocusInterval, now: Date) -> some View {
-    let remaining = WatchTimerMath.remainingSeconds(now: now, interval: interval)
-    let progress = WatchTimerMath.progress(now: now, interval: interval)
-    let display = WatchFocusProgressDisplay.make(
-      completed: focus.run?.completedWorkIntervals ?? 0,
-      target: focus.run?.targetWorkIntervals ?? 1
-    )
-
-    return GeometryReader { geometry in
-      let circleSize = max(0, min(geometry.size.width, geometry.size.height) - 10)
-      let ringWidth: CGFloat = 15
-      ZStack {
-        ZStack {
-          Circle()
-            .inset(by: ringWidth / 2)
-            .stroke(.secondary.opacity(0.25), lineWidth: ringWidth)
-          Circle()
-            .inset(by: ringWidth / 2)
-            .trim(from: 0, to: max(0, min(1, progress)))
-            .stroke(.red, style: StrokeStyle(lineWidth: ringWidth, lineCap: .round))
-            .rotationEffect(.degrees(-90))
-          VStack(spacing: 9) {
-            Text(formatTime(remaining))
-              .font(.system(size: 38, weight: .semibold, design: .rounded))
-              .monospacedDigit()
-              .minimumScaleFactor(0.75)
-              .lineLimit(1)
-            focusProgress(display)
-          }
-          .frame(width: circleSize * 0.75)
-        }
-        .frame(width: circleSize, height: circleSize)
-        .offset(y: -18)
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      .overlay(alignment: .topLeading) {
-        iconButton("arrow.counterclockwise", "focus.restart", WatchCommand.focusRestartInterval())
-          .padding(.top, -26)
-          .padding(.leading, 6)
-      }
-      .overlay(alignment: .bottomLeading) {
-        playbackButton(interval)
-          .padding(.bottom, 6)
-          .padding(.leading, 6)
-      }
-      .overlay(alignment: .bottomTrailing) {
-        iconButton("checkmark", "focus.complete", WatchCommand.focusComplete())
-          .padding(.bottom, 6)
-          .padding(.trailing, 6)
-      }
-    }
-  }
-
-  @ViewBuilder
-  private func playbackButton(_ interval: WatchFocusInterval) -> some View {
-    if interval.status == "running" {
-      iconButton("pause.fill", "focus.pause", WatchCommand.focusPause())
-    } else if interval.status == "paused" {
-      iconButton("play.fill", "focus.resume", WatchCommand.focusResume())
-    } else {
-      iconButton("play.fill", "focus.start", WatchCommand.focusRestartInterval())
-    }
-  }
-
-  @ViewBuilder
-  private func focusProgress(_ display: WatchFocusProgressDisplay) -> some View {
-    switch display {
-    case let .dots(completed, target):
-      HStack(spacing: 5) {
-        ForEach(0..<target, id: \.self) { index in
-          Circle()
-            .fill(index < completed ? Color.red : Color.clear)
-            .overlay {
-              Circle().stroke(.red.opacity(index < completed ? 0 : 0.8), lineWidth: 1.3)
-            }
-            .frame(width: 8, height: 8)
-        }
-      }
-      .accessibilityElement()
-      .accessibilityLabel(Text("focus.progress"))
-      .accessibilityValue(Text("\(completed)/\(target)"))
-    case let .fraction(completed, target):
-      Text("\(completed)/\(target)")
-        .font(.caption2)
-        .monospacedDigit()
-        .foregroundStyle(.secondary)
-        .accessibilityLabel(Text("focus.progress"))
-    }
-  }
-
-  private func iconButton(_ systemName: String, _ titleKey: LocalizedStringKey, _ command: [String: Any]) -> some View {
-    Button {
-      store.send(command)
-    } label: {
-      Image(systemName: systemName)
-        .font(.system(size: 16, weight: .semibold))
-        .frame(width: 36, height: 36)
-        .background(.black.opacity(0.65), in: Circle())
-        .overlay {
-          Circle().stroke(.secondary.opacity(0.35), lineWidth: 1)
-        }
-    }
-    .buttonStyle(.plain)
-    .accessibilityLabel(Text(titleKey))
-  }
-
-  private func formatTime(_ seconds: Int) -> String {
-    String(format: "%02d:%02d", seconds / 60, seconds % 60)
-  }
-}
-
-struct AddTaskTabView: View {
-  @EnvironmentObject private var store: WatchCompanionStore
-  @State private var isProcessing = false
-  @State private var transcript = ""
-  @State private var drafts = [WatchTaskDraft]()
-  @State private var localErrorKey: String?
-  @State private var localErrorMessage: String?
-
-  var body: some View {
-    NavigationStack {
-      List {
-        transcriptInput
-
-        ForEach($drafts) { $draft in
-          VStack(alignment: .leading, spacing: 4) {
-            TextField("add.draft", text: $draft.quickAdd)
-            if let description = draft.description, !description.isEmpty {
-              Text(description)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-            }
-            Button(role: .destructive) {
-              drafts.removeAll { $0.id == draft.id }
-            } label: {
-              Label("add.remove", systemImage: "trash")
-            }
-          }
-        }
-
-        if !drafts.isEmpty {
-          Button {
-            commitDrafts()
-          } label: {
-            Label("add.addDrafts", systemImage: "checkmark")
-          }
-        }
-
-        Section("add.recent") {
-          ForEach(store.snapshot.tasks.recentAdded) { task in
-            WatchTaskRow(task: task)
-          }
-        }
-      }
-      .navigationTitle(Text("add.title"))
-    }
-  }
-
-  private var transcriptInput: some View {
-    VStack(spacing: 12) {
-      TextField("add.dictatePlaceholder", text: $transcript)
-
-      if isProcessing {
-        ProgressView()
-      }
-
-      Button {
-        analyzeTranscript()
-      } label: {
-        Label {
-          Text("add.analyze")
-            .frame(maxWidth: .infinity)
-        } icon: {
-          Image(systemName: "sparkles")
-        }
-      }
-      .buttonStyle(.borderedProminent)
-      .tint(.red)
-      .disabled(isProcessing || transcript.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-
-      if let message = localErrorMessage {
-        Text(message)
-          .font(.caption2)
-          .foregroundStyle(.red)
-          .multilineTextAlignment(.center)
-      } else if let key = localErrorKey {
-        Text(LocalizedStringKey(key))
-          .font(.caption2)
-          .foregroundStyle(.red)
-          .multilineTextAlignment(.center)
-      }
-    }
-    .listRowBackground(Color.clear)
-  }
-
-  private func analyzeTranscript() {
-    localErrorKey = nil
-    localErrorMessage = nil
-    let value = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !value.isEmpty else {
-      return
-    }
-    isProcessing = true
-    store.send(
-      WatchCommand.decomposeTranscript(value, locale: Locale.current.identifier),
-      queueIfOffline: false
-    ) { reply in
-      isProcessing = false
-      guard let values = reply["tasks"] as? [Any] else {
-        drafts = []
-        localErrorMessage = reply["error"] as? String
-        localErrorKey = localErrorMessage == nil ? "add.textUnavailable" : nil
-        return
-      }
-      drafts = values.compactMap(WatchTaskDraft.init(value:))
-      localErrorMessage = nil
-      localErrorKey = drafts.isEmpty ? "add.textUnavailable" : nil
-    }
-  }
-
-  private func commitDrafts() {
-    store.send(WatchCommand.commitDrafts(drafts)) { reply in
-      if (reply["ok"] as? Bool) == true {
-        drafts = []
-      }
-    }
-  }
-}
-
 struct BrowseTabView: View {
   @EnvironmentObject private var store: WatchCompanionStore
 
   var body: some View {
     NavigationStack {
       List {
-        Text(LocalizedStringKey(store.pendingCommands.isEmpty ? store.syncStatus : "sync.statusQueued"))
-          .font(.caption2)
-          .foregroundStyle(.secondary)
-
-        NavigationLink {
-          WatchTaskListView(title: Text("browse.today"), tasks: store.snapshot.tasks.today)
-        } label: {
-          BrowseRow(title: "browse.today", systemImage: "sun.max", count: store.snapshot.tasks.today.count)
+        if store.messageIsError, let message = store.errorMessage {
+          Label(message, systemImage: "exclamationmark.triangle")
+            .font(.caption)
+            .foregroundStyle(WatchPalette.focus)
+        } else if !store.pendingCommands.isEmpty {
+          Label("sync.statusQueued", systemImage: "clock")
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
         NavigationLink {
           WatchTaskListView(title: Text("browse.upcoming"), tasks: store.snapshot.tasks.upcoming)
@@ -409,7 +202,7 @@ struct BrowseRow: View {
       }
     } icon: {
       Image(systemName: systemImage)
-        .foregroundStyle(.red)
+        .foregroundStyle(WatchPalette.focus)
     }
   }
 }
@@ -447,7 +240,7 @@ struct ProjectListView: View {
       } label: {
         HStack {
           Image(systemName: "folder")
-            .foregroundStyle(.red)
+            .foregroundStyle(WatchPalette.focus)
           Text(project.displayName)
             .lineLimit(1)
           Spacer()
@@ -463,41 +256,65 @@ struct ProjectListView: View {
 struct WatchTaskRow: View {
   @EnvironmentObject private var store: WatchCompanionStore
   @State private var showingReplaceConfirmation = false
-  var task: WatchTask
+  let task: WatchTask
+  var onShowFocus: () -> Void = {}
+
+  private var focusAction: WatchTaskFocusAction {
+    WatchTaskFocusAction.resolve(focus: store.snapshot.focus, taskId: task.id)
+  }
+
+  private var activeLabel: LocalizedStringKey {
+    let interval = store.snapshot.focus.interval
+    if interval?.status == "paused" { return "focus.paused" }
+    if interval?.status == "ready" { return "focus.ready" }
+    return interval?.type == "work" ? "focus.inProgress" : "focus.break"
+  }
 
   var body: some View {
-    HStack(spacing: 8) {
+    HStack(spacing: 0) {
       Button {
         store.send(task.completed ? WatchCommand.uncompleteTask(task.id) : WatchCommand.completeTask(task.id))
       } label: {
         Image(systemName: task.completed ? "checkmark.circle.fill" : "circle")
-          .foregroundStyle(task.completed ? .green : .red)
+          .font(.title3)
+          .foregroundStyle(task.completed ? WatchPalette.rest : Color.secondary)
+          .frame(width: 40, height: 44)
+          .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
+      .accessibilityLabel(task.completed ? Text("task.reopen") : Text("Complete task"))
+      .accessibilityValue(Text(task.content))
 
-      Button {
-        handleTaskTap()
-      } label: {
-        VStack(alignment: .leading, spacing: 2) {
-          Text(task.content)
-            .lineLimit(2)
-            .strikethrough(task.completed)
-          HStack(spacing: 6) {
-            if let label = scheduleLabel(task.schedule) {
-              Text(label)
-            }
-            if let estimate = task.estimatedFocusIntervals {
-              Text("\(task.completedFocusIntervals)/\(estimate)")
-            }
-          }
+      VStack(alignment: .leading, spacing: 3) {
+        Text(task.content)
+          .font(.body.weight(.medium))
+          .lineLimit(2)
+          .strikethrough(task.completed)
+          .foregroundStyle(task.completed ? Color.secondary : Color.primary)
+          .privacySensitive()
+        details
           .font(.caption2)
+          .monospacedDigit()
           .foregroundStyle(.secondary)
-        }
       }
-      .buttonStyle(.plain)
-      .disabled(task.completed)
-      .accessibilityHint(Text("focus.startTask"))
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .accessibilityElement(children: .combine)
+
+      if !task.completed {
+        Button(action: handlePlay) {
+          Image(systemName: focusAction == .showCurrent ? "timer" : "play.fill")
+            .font(.body.weight(.semibold))
+            .foregroundStyle(WatchPalette.focus)
+            .frame(width: 40, height: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(focusAction == .showCurrent ? Text("focus.show") : Text("focus.startTask"))
+        .accessibilityValue(Text(task.content))
+      }
     }
+    .padding(.vertical, 4)
+    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
     .confirmationDialog(
       Text("focus.replaceTitle"),
       isPresented: $showingReplaceConfirmation,
@@ -510,43 +327,61 @@ struct WatchTaskRow: View {
     }
   }
 
-  private func handleTaskTap() {
-    switch WatchTaskFocusAction.resolve(
-      focus: store.snapshot.focus,
-      taskId: task.id
-    ) {
+  @ViewBuilder private var details: some View {
+    if task.completed {
+      Text("task.done")
+    } else if focusAction == .showCurrent {
+      Text(activeLabel).foregroundStyle(WatchPalette.focus)
+    } else {
+      HStack(spacing: 4) {
+        if let schedule = task.schedule {
+          if let start = schedule.start.flatMap(WatchDateCoding.date) {
+            if Calendar.current.isDateInToday(start) {
+              Text(start, style: .time)
+            } else {
+              Text(start, format: .dateTime.day().month(.abbreviated).hour().minute())
+            }
+          } else if let date = schedule.localDay {
+            if Calendar.current.isDateInToday(date) {
+              Text("All day")
+            } else {
+              Text(date, format: .dateTime.day().month(.abbreviated))
+            }
+          }
+        }
+        if let estimate = task.estimatedFocusIntervals {
+          Text(verbatim: "\(task.completedFocusIntervals)/\(estimate)")
+            .accessibilityLabel(Text("focus.progress"))
+            .accessibilityValue(Text(verbatim: "\(task.completedFocusIntervals)/\(estimate)"))
+        }
+      }
+    }
+  }
+
+  private func handlePlay() {
+    switch focusAction {
     case .start:
       startFocus(replaceActive: false)
     case .showCurrent:
-      store.selectedTab = 0
+      showFocus()
     case .confirmReplacement:
       showingReplaceConfirmation = true
     }
   }
 
   private func startFocus(replaceActive: Bool) {
-    store.send(
-      WatchCommand.focusStartDefault(
-        presetId: store.snapshot.focus.presetId,
-        taskId: task.id,
-        projectId: task.projectId,
-        targetWorkIntervals: task.estimatedFocusIntervals ?? 1,
-        replaceActive: replaceActive
-      )
-    )
-    store.selectedTab = 0
+    store.send(WatchCommand.focusStartDefault(
+      presetId: store.snapshot.focus.presetId,
+      taskId: task.id,
+      projectId: task.projectId,
+      targetWorkIntervals: task.estimatedFocusIntervals ?? 1,
+      replaceActive: replaceActive
+    ))
+    if store.snapshot.focus.run?.taskId == task.id { showFocus() }
   }
 
-  private func scheduleLabel(_ schedule: WatchTaskSchedule?) -> String? {
-    guard let schedule else {
-      return nil
-    }
-    if let date = schedule.date {
-      return date
-    }
-    if let start = schedule.start, let date = WatchTimerMath.parseDate(start) {
-      return DateFormatter.localizedString(from: date, dateStyle: .short, timeStyle: .short)
-    }
-    return nil
+  private func showFocus() {
+    onShowFocus()
+    store.selectedTab = .focus
   }
 }

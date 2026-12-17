@@ -1,5 +1,9 @@
 import Foundation
 
+enum WatchTab: Hashable {
+  case focus, today, add, browse
+}
+
 enum WatchDateCoding {
   static func string(from date: Date) -> String {
     let formatter = ISO8601DateFormatter()
@@ -26,6 +30,17 @@ struct WatchSnapshot: Codable, Equatable {
   var sync: WatchSyncSnapshot
   var locale: String?
   var widgets: PomodoistWidgetSnapshot?
+
+  var focusTaskTitle: String? {
+    guard focus.active, let id = focus.run?.taskId else { return nil }
+    for list in [tasks.today, tasks.upcoming, tasks.inbox, tasks.recentAdded] {
+      if let task = list.first(where: { $0.id == id }) { return task.content }
+    }
+    for list in tasks.byProject.values {
+      if let task = list.first(where: { $0.id == id }) { return task.content }
+    }
+    return widgets?.focusTaskTitle
+  }
 
   static let empty = WatchSnapshot(
     version: 1,
@@ -100,6 +115,9 @@ struct WatchFocusSnapshot: Codable, Equatable {
   var preset: WatchFocusPreset?
   var run: WatchFocusRun?
   var interval: WatchFocusInterval?
+
+  var workSeconds: Int { preset?.workSeconds ?? 25 * 60 }
+  var breakSeconds: Int { preset?.shortBreakSeconds ?? 5 * 60 }
 
   static let empty = WatchFocusSnapshot(
     active: false,
@@ -198,6 +216,16 @@ struct WatchTaskSchedule: Codable, Equatable {
   var start: String?
   var end: String?
   var durationSeconds: Int?
+
+  // An all-day date is a local calendar day, never a UTC instant.
+  var localDay: Date? {
+    guard let date else { return nil }
+    let formatter = DateFormatter()
+    formatter.locale = Locale(identifier: "en_US_POSIX")
+    formatter.calendar = Calendar(identifier: .gregorian)
+    formatter.dateFormat = "yyyy-MM-dd"
+    return formatter.date(from: date)
+  }
 }
 
 struct WatchProject: Codable, Equatable, Identifiable {
@@ -275,17 +303,45 @@ struct WatchTaskDraft: Identifiable, Equatable {
   }
 }
 
-enum WatchFocusProgressDisplay: Equatable {
-  case dots(completed: Int, target: Int)
-  case fraction(completed: Int, target: Int)
+struct WatchTimerDisplay {
+  enum Action { case start, pause, resume, complete }
+  enum Next { case work, rest, finish }
 
-  static func make(completed: Int, target: Int) -> WatchFocusProgressDisplay {
-    let safeTarget = max(1, target)
-    let safeCompleted = max(0, min(completed, safeTarget))
-    if safeTarget <= 8 {
-      return .dots(completed: safeCompleted, target: safeTarget)
+  let intervalID: String
+  let isBreak: Bool
+  let isLongBreak: Bool
+  let current: Int
+  let target: Int
+  let remaining: Int
+  let progress: Double
+  let primary: Action
+  let primaryEnabled: Bool
+  let canComplete: Bool
+  let next: Next
+
+  init?(focus: WatchFocusSnapshot, now: Date) {
+    guard focus.active, let interval = focus.interval else { return nil }
+    intervalID = interval.id
+    isBreak = interval.type != "work"
+    isLongBreak = interval.type == "longBreak"
+    target = max(1, focus.run?.targetWorkIntervals ?? 1)
+    let completed = min(target, max(0, focus.run?.completedWorkIntervals ?? 0))
+    // Breaks also advance sequenceNumber, but only work advances the goal.
+    current = isBreak ? completed : min(completed, target - 1) + 1
+    next = current >= target ? .finish : (isBreak ? .work : .rest)
+    remaining = WatchTimerMath.remainingSeconds(now: now, interval: interval)
+    progress = WatchTimerMath.progress(remaining: remaining, planned: interval.plannedSeconds)
+    canComplete = interval.status != "ready" && (remaining == 0 || focus.preset?.strictMode != true)
+    if remaining == 0 && canComplete {
+      primary = .complete
+    } else {
+      switch interval.status {
+      case "running": primary = .pause
+      case "paused": primary = .resume
+      default: primary = .start
+      }
     }
-    return .fraction(completed: safeCompleted, target: safeTarget)
+    primaryEnabled = primary != .pause || focus.preset?.allowPause != false
   }
 }
 
@@ -474,11 +530,12 @@ enum WatchTimerMath {
   }
 
   static func progress(now: Date, interval: WatchFocusInterval) -> Double {
-    guard interval.plannedSeconds > 0 else {
-      return 0
-    }
-    let remaining = remainingSeconds(now: now, interval: interval)
-    return 1 - (Double(remaining) / Double(interval.plannedSeconds))
+    progress(remaining: remainingSeconds(now: now, interval: interval), planned: interval.plannedSeconds)
+  }
+
+  static func progress(remaining: Int, planned: Int) -> Double {
+    guard planned > 0 else { return 0 }
+    return 1 - Double(remaining) / Double(planned)
   }
 
   static func parseDate(_ value: String) -> Date? {

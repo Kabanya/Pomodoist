@@ -72,19 +72,109 @@ final class PomodoistWatchTests: XCTestCase {
     XCTAssertEqual(tasks?.first?["description"] as? String, "Q2")
   }
 
-  func testFocusProgressDisplay() {
-    XCTAssertEqual(
-      WatchFocusProgressDisplay.make(completed: 3, target: 5),
-      .dots(completed: 3, target: 5)
+  func testTimerPresentationTracksTheWorkIntervalNotBreaks() throws {
+    let now = try XCTUnwrap(WatchDateCoding.date(from: "2026-05-01T10:05:00Z"))
+    var snapshot = try XCTUnwrap(WatchSnapshot.decode(from: sampleSnapshot()))
+    snapshot.focus.run = WatchFocusRun(
+      id: "run", status: "active", taskId: "t1", projectId: "p1",
+      startedAt: "2026-05-01T09:30:00Z", completedWorkIntervals: 1, targetWorkIntervals: 4
     )
-    XCTAssertEqual(
-      WatchFocusProgressDisplay.make(completed: 3, target: 12),
-      .fraction(completed: 3, target: 12)
+    snapshot.focus.interval?.sequenceNumber = 3
+    let work = try XCTUnwrap(WatchTimerDisplay(focus: snapshot.focus, now: now))
+    XCTAssertEqual(work.current, 2)
+    XCTAssertEqual(work.target, 4)
+    XCTAssertEqual(work.remaining, 1200)
+    XCTAssertEqual(work.primary, .pause)
+    XCTAssertEqual(work.next, .rest)
+    XCTAssertEqual(snapshot.focusTaskTitle, "Write")
+    snapshot.tasks.today = []
+    XCTAssertEqual(snapshot.focusTaskTitle, "Write")
+    snapshot.focus.run?.taskId = "missing"
+    XCTAssertNil(snapshot.focusTaskTitle)
+
+    snapshot.focus.interval?.type = "longBreak"
+    snapshot.focus.run?.completedWorkIntervals = 2
+    let rest = try XCTUnwrap(WatchTimerDisplay(focus: snapshot.focus, now: now))
+    XCTAssertTrue(rest.isBreak)
+    XCTAssertTrue(rest.isLongBreak)
+    XCTAssertEqual(rest.current, 2)
+    XCTAssertEqual(rest.next, .work)
+    snapshot.focus.run?.completedWorkIntervals = 4
+    snapshot.focus.interval?.type = "shortBreak"
+    XCTAssertEqual(WatchTimerDisplay(focus: snapshot.focus, now: now)?.isLongBreak, false)
+    XCTAssertEqual(WatchTimerDisplay(focus: snapshot.focus, now: now)?.next, .finish)
+  }
+
+  func testTaskDayKeepsLocalDate() throws {
+    let schedule = WatchTaskSchedule(kind: "allDay", date: "2026-03-08")
+    let date = try XCTUnwrap(schedule.localDay)
+    let parts = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+    XCTAssertEqual(parts.year, 2026)
+    XCTAssertEqual(parts.month, 3)
+    XCTAssertEqual(parts.day, 8)
+  }
+
+  func testTimerPresentationRespectsPresetAndClock() throws {
+    var focus = try XCTUnwrap(WatchSnapshot.decode(from: sampleSnapshot())).focus
+    let now = try XCTUnwrap(WatchDateCoding.date(from: "2026-05-01T10:05:00Z"))
+    let later = now.addingTimeInterval(1800)
+    XCTAssertNil(WatchTimerDisplay(focus: .empty, now: now))
+    XCTAssertEqual(WatchFocusSnapshot.empty.workSeconds, 1500)
+    XCTAssertEqual(WatchFocusSnapshot.empty.breakSeconds, 300)
+    focus.preset?.workSeconds = 2700
+    focus.preset?.shortBreakSeconds = 600
+    XCTAssertEqual(focus.workSeconds, 2700)
+    XCTAssertEqual(focus.breakSeconds, 600)
+    focus.preset?.strictMode = true
+    focus.preset?.allowPause = false
+    let running = try XCTUnwrap(WatchTimerDisplay(focus: focus, now: now))
+    XCTAssertFalse(running.canComplete)
+    XCTAssertFalse(running.primaryEnabled)
+    let expired = try XCTUnwrap(WatchTimerDisplay(focus: focus, now: later))
+    XCTAssertEqual(expired.primary, .complete)
+    XCTAssertTrue(expired.canComplete)
+    XCTAssertTrue(expired.primaryEnabled)
+    focus.interval?.status = "paused"
+    focus.interval?.pausedAt = WatchDateCoding.string(from: now)
+    let paused = try XCTUnwrap(WatchTimerDisplay(focus: focus, now: later))
+    XCTAssertEqual(paused.primary, .resume)
+    XCTAssertEqual(paused.remaining, 1200)
+    focus.interval?.status = "ready"
+    focus.preset?.strictMode = false
+    let ready = try XCTUnwrap(WatchTimerDisplay(focus: focus, now: later))
+    XCTAssertEqual(ready.primary, .start)
+    XCTAssertEqual(ready.remaining, 1500)
+    XCTAssertFalse(ready.canComplete)
+  }
+
+  @MainActor
+  func testOfflineDraftsRemainDistinctAfterRestore() {
+    let defaults = testDefaults("drafts")
+    let store = WatchCompanionStore(defaults: defaults, activateSession: false)
+    store.send(WatchCommand.commitDrafts([
+      WatchTaskDraft(quickAdd: "First", description: nil),
+      WatchTaskDraft(quickAdd: "Second", description: nil),
+    ]))
+    let restored = WatchCompanionStore(defaults: defaults, activateSession: false)
+    XCTAssertEqual(restored.pendingCommands.count, 1)
+    XCTAssertEqual(Set(restored.snapshot.tasks.inbox.map(\.content)), ["First", "Second"])
+    let ids = restored.snapshot.tasks.recentAdded.map(\.id)
+    XCTAssertEqual(Set(ids).count, 2)
+    restored.receiveReply(["ok": true, "snapshot": sampleSnapshot()])
+    XCTAssertEqual(restored.snapshot.tasks.recentAdded.map(\.id), ids)
+  }
+
+  @MainActor
+  func testReplacingTaskDoesNotReusePreviousWidgetTitle() {
+    let store = WatchCompanionStore(defaults: testDefaults("title"), activateSession: false)
+    store.send(WatchCommand.focusStartDefault(taskId: "previous"))
+    store.snapshot.widgets = PomodoistWidgetSnapshot(
+      day: "2026-05-01", focusTaskTitle: "Old title", tasks: [], agenda: [], habits: [],
+      totalHabits: 0, completedHabits: 0, completedTasks: 0, week: []
     )
-    XCTAssertEqual(
-      WatchFocusProgressDisplay.make(completed: 10, target: 3),
-      .dots(completed: 3, target: 3)
-    )
+    XCTAssertEqual(store.snapshot.focusTaskTitle, "Old title")
+    store.send(WatchCommand.focusStartDefault(taskId: "new", replaceActive: true))
+    XCTAssertNil(store.snapshot.focusTaskTitle)
   }
 
   func testTaskFocusAction() {
