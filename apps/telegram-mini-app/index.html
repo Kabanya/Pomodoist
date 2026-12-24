@@ -9,7 +9,7 @@
     <meta name="color-scheme" content="light dark">
     <title>Pomodoist</title>
     <link rel="stylesheet" href="/telegram/styles.css">
-    <script src="https://telegram.org/js/telegram-web-app.js?63"></script>
+    <link rel="preconnect" href="https://telegram.org">
     <script src="/config.js"></script>
   </head>
   <body>
@@ -337,6 +337,7 @@
       <button id="undo-button" type="button"></button>
     </div>
 
-    <script type="module" src="/telegram/app.js"></script>
+    <script type="module" src="/telegram/app.js"
+      data-telegram-sdk="https://telegram.org/js/telegram-web-app.js?63"></script>
   </body>
 </html>

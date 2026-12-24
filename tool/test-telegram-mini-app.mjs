@@ -25,7 +25,7 @@ const commands = [], receipts = new Set();
 await context.addInitScript(telegramStubSource + `
   window.Telegram.WebApp.initDataUnsafe.user.language_code = new URLSearchParams(location.search).get('lang') || 'ru';
 `);
-await page.route('**/*', async route => {
+async function serve(route) {
   const url = new URL(route.request().url());
   if (url.hostname === 'telegram.org') return route.fulfill({ body: '', contentType: 'text/javascript' });
   if (url.pathname === '/config.js') return route.fulfill({ contentType: 'text/javascript', body: 'window.pomodoistRuntimeConfig = {environment: "staging", supabaseUrl: "https://mini.example", supabaseAnonKey:"fixture"};' });
@@ -61,7 +61,41 @@ await page.route('**/*', async route => {
     if (!(error instanceof TelegramError)) throw error;
     await route.fulfill({ status: error.status, json: { ok: false, code: error.code } });
   }
-});
+}
+await page.route('**/*', serve);
+async function checkStartup() {
+  // Start without an injected SDK, as in a fresh Telegram webview.
+  const launch = await browser.newPage({ locale: 'en-US' });
+  launch.setDefaultTimeout(4000);
+  launch.on('pageerror', error => errors.push(error.message));
+  const initData = new URLSearchParams({ user: JSON.stringify({ language_code: 'ru' }), hash: 'test+%&=' }).toString();
+  const hash = new URLSearchParams({ tgWebAppData: initData, tgWebAppVersion: '9.0', tgWebAppPlatform: 'macos' });
+  await launch.addInitScript(() => {
+    window.events = [];
+    window.TelegramWebviewProxy = { postEvent(name) { window.events.push(name); } };
+  });
+  const requests = [];
+  let sdk;
+  await launch.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.hostname === 'telegram.org') { sdk = route; return; }
+    if (url.pathname.endsWith('/pomodoist-telegram')) requests.push(route.request().headers()['x-telegram-init-data']);
+    return serve(route);
+  });
+  await launch.goto('https://mini.example/telegram/#' + hash, { waitUntil: 'commit' });
+  await launch.locator('#app:not([hidden])').waitFor();
+  assert.equal(await launch.evaluate(() => document.readyState), 'complete');
+  assert.equal(await launch.locator('html').getAttribute('lang'), 'ru');
+  assert.deepEqual(requests, [initData]);
+  assert.ok(await launch.evaluate(() => window.events.includes('web_app_ready')));
+  await sdk.fulfill({ contentType: 'text/javascript', body: telegramStubSource.replace("'signed-fixture'", JSON.stringify(initData)) });
+  await launch.waitForFunction(() => window.testTelegram?.handlers.themeChanged !== undefined);
+  assert.deepEqual(requests, [initData]);
+  await launch.goto('https://mini.example/telegram/?outside', { waitUntil: 'commit' });
+  await launch.locator('#outside:not([hidden])').waitFor();
+  assert.deepEqual(requests, [initData]);
+  await launch.close();
+}
 const nav = view => page.locator(`.navigation [data-view="${view}"]`).click();
 const waitView = async name => { await page.locator('#inbox-title').filter({ hasText: name }).waitFor(); await page.waitForFunction(() => !document.querySelector('#empty').textContent.includes('Загрузка')); };
 const task = n => page.locator(`[data-task="${id(n)}"]`);
@@ -69,6 +103,7 @@ const closeTask = () => page.locator('#close-task').click();
 const synced = () => page.waitForFunction(() => !localStorage.getItem('pomodoist.telegram.pending.v1'));
 const output = process.env.TELEGRAM_SCREENSHOT_DIR;
 try {
+  await checkStartup();
   await page.goto('https://mini.example/telegram/');
   await page.locator('#app:not([hidden])').waitFor();
   assert.equal(await page.title(), 'Pomodoist-Stg');
