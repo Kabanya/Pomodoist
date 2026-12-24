@@ -3,6 +3,10 @@ name: Linux AppImage release
 on:
   workflow_dispatch:
     inputs:
+      arm64:
+        description: Build ARM64 instead of x64 for a manual branch run
+        type: boolean
+        default: false
       flavors:
         description: Linux flavors to build
         type: choice
@@ -23,8 +27,8 @@ permissions:
 
 jobs:
   build-test-publish:
-    name: Build, test, and publish ${{ matrix.flavor }} x86_64 AppImage
-    runs-on: ubuntu-24.04
+    name: Build, test, and publish ${{ matrix.flavor }} ${{ matrix.arch }} AppImage
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     container:
       image: ubuntu:22.04@sha256:3b06811b2afd352be909dd088a004166d665dc76d38b13eada33522a9d915c6f
     environment: windows-production
@@ -36,6 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        arch: ${{ fromJSON(github.ref_type == 'tag' && '["x64","arm64"]' || inputs.arm64 && '["arm64"]' || '["x64"]') }}
         flavor: ${{ fromJSON(inputs.flavors == 'all' && '["development","staging","production"]' || '["production"]') }}
     env:
       TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
@@ -44,7 +49,8 @@ jobs:
       GOOGLE_DESKTOP_CLIENT_SECRET: ${{ secrets.GOOGLE_DESKTOP_CLIENT_SECRET }}
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
+      APPIMAGE_ARCH: ${{ matrix.arch == 'arm64' && 'aarch64' || 'x86_64' }}
+      JAVA_HOME: /usr/lib/jvm/java-17-openjdk-${{ matrix.arch == 'arm64' && 'arm64' || 'amd64' }}
     steps:
       - name: Install Linux build dependencies
         run: |
@@ -123,8 +129,16 @@ jobs:
           echo "POMODOIST_VERSION=$release_version" >> "$GITHUB_ENV"
           echo "version=$release_version" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        if: matrix.arch == 'x64'
         with:
           flutter-version-file: .fvmrc
+      - name: Bootstrap native Flutter from the pinned SDK tag
+        if: matrix.arch == 'arm64'
+        run: |
+          test "$(uname -m)" = aarch64
+          git clone --depth 1 --branch "$(jq -er .flutter .fvmrc)" \
+            https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
       - name: Trust Flutter SDK and checkout in the Linux container
         run: |
           flutter_root="$(dirname "$(dirname "$(readlink -f "$(command -v flutter)")")")"
@@ -137,6 +151,10 @@ jobs:
         run: make linux-pub-get
       - name: Validate and create production configuration
         if: matrix.flavor == 'production'
+        env:
+          POMODOIST_BROWSER_FOCUS_CHROME_URL: ${{ vars.POMODOIST_BROWSER_FOCUS_CHROME_URL }}
+          POMODOIST_BROWSER_FOCUS_EDGE_URL: ${{ vars.POMODOIST_BROWSER_FOCUS_EDGE_URL }}
+          POMODOIST_BROWSER_FOCUS_FIREFOX_URL: ${{ vars.POMODOIST_BROWSER_FOCUS_FIREFOX_URL }}
         run: |
           test -n "$TURNSTILE_SITE_KEY" || {
             echo 'TURNSTILE_SITE_KEY is required.' >&2
@@ -153,6 +171,9 @@ jobs:
           jq --null-input \
             --arg turnstile "$TURNSTILE_SITE_KEY" \
             --arg sentry "$SENTRY_DSN" \
+            --arg focus_chrome "$POMODOIST_BROWSER_FOCUS_CHROME_URL" \
+            --arg focus_edge "$POMODOIST_BROWSER_FOCUS_EDGE_URL" \
+            --arg focus_firefox "$POMODOIST_BROWSER_FOCUS_FIREFOX_URL" \
             --arg google_id "$GOOGLE_DESKTOP_CLIENT_ID" \
             --arg google_secret "$GOOGLE_DESKTOP_CLIENT_SECRET" \
             '{
@@ -161,6 +182,9 @@ jobs:
               POMODOIST_REGISTRATION_URL: "https://app.pomodoist.com/auth/challenge",
               TURNSTILE_SITE_KEY: $turnstile,
               SENTRY_DSN: $sentry,
+              POMODOIST_BROWSER_FOCUS_CHROME_URL: $focus_chrome,
+              POMODOIST_BROWSER_FOCUS_EDGE_URL: $focus_edge,
+              POMODOIST_BROWSER_FOCUS_FIREFOX_URL: $focus_firefox,
               GOOGLE_DESKTOP_CLIENT_ID: $google_id,
               GOOGLE_DESKTOP_CLIENT_SECRET: $google_secret
             }' > "$RUNNER_TEMP/linux-production.json"
@@ -248,14 +272,17 @@ jobs:
         run: |
           source tool/linux/flavor.sh
           artifact="$(pomodoist_flavor_artifact_name "${{ matrix.flavor }}")"
+          python3 tool/verify_desktop_arch.py linux "${{ matrix.arch }}" \
+            "build/flutter/linux/${{ matrix.arch }}/${{ matrix.flavor }}/release/bundle" \
+            --appimage "build/flutter/linux/appimage/$artifact"
           cd build/flutter/linux/appimage
           sha256sum --check "$artifact.sha256"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
-          name: ${{ matrix.flavor == 'production' && 'pomodoist-linux-appimage-x86_64' || format('pomodoist-linux-appimage-{0}-x86_64', matrix.flavor) }}
+          name: ${{ matrix.flavor == 'production' && format('pomodoist-linux-appimage-{0}', env.APPIMAGE_ARCH) || format('pomodoist-linux-appimage-{0}-{1}', matrix.flavor, env.APPIMAGE_ARCH) }}
           path: |
-            build/flutter/linux/appimage/Pomodoist*-x86_64.AppImage
-            build/flutter/linux/appimage/Pomodoist*-x86_64.AppImage.sha256
+            build/flutter/linux/appimage/Pomodoist*-${{ env.APPIMAGE_ARCH }}.AppImage
+            build/flutter/linux/appimage/Pomodoist*-${{ env.APPIMAGE_ARCH }}.AppImage.sha256
           if-no-files-found: error
           retention-days: 14
       - name: Upload AppImage and publish complete desktop release
@@ -263,7 +290,7 @@ jobs:
         env:
           RELEASE_NOTES_API_KEY: ${{ secrets.RELEASE_NOTES_API_KEY }}
         run: |
-          release_notes='Official Pomodoist desktop release. Linux is distributed as a portable x86_64 AppImage. The Windows installer is unsigned, so Microsoft Defender SmartScreen may warn about an unknown publisher.'
+          release_notes='Official Pomodoist desktop release. Linux is distributed as a portable AppImage. The Windows installer is unsigned, so Microsoft Defender SmartScreen may warn about an unknown publisher.'
           prerelease=false
           latest=true
           if [[ "$GITHUB_REF_NAME" == *-rc.* ]]; then
@@ -292,7 +319,8 @@ jobs:
               [[ -n "$release_id" ]] || exit 1
             fi
           fi
-          for asset in Pomodoist-x86_64.AppImage Pomodoist-x86_64.AppImage.sha256; do
+          artifact="Pomodoist-${APPIMAGE_ARCH:-x86_64}.AppImage"
+          for asset in "$artifact" "$artifact.sha256"; do
             asset_id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$release_id/assets" \
               --jq ".[] | select(.name == \"$asset\") | .id")
             if [[ -n "$asset_id" ]]; then

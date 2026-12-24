@@ -51,6 +51,8 @@ class GlobalQuickAddWindowApp extends ConsumerWidget {
     final language = ref.watch(quickAddWindowLanguageProvider);
     final themeMode = ref.watch(appThemeModeProvider);
     final dateFormat = ref.watch(appDateFormatProvider);
+    final timeFormat = ref.watch(appTimeFormatProvider);
+    final weekStart = ref.watch(appWeekStartProvider);
     final rootBackground = ref.watch(
       macosGlassRootBackgroundProvider(View.of(context).viewId),
     );
@@ -84,6 +86,8 @@ class GlobalQuickAddWindowApp extends ConsumerWidget {
         supportedLocales: AppLocalizations.supportedLocales,
         builder: (context, child) => AppDateFormatScope(
           format: dateFormat,
+          timeFormat: timeFormat,
+          weekStart: weekStart,
           child: ShadTheme(
             data: AppTheme.shadFromMaterial(
               Theme.of(context),

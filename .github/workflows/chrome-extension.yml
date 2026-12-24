@@ -1,10 +1,27 @@
-name: Chrome extension
+name: Browser extensions
 on:
   pull_request:
-    paths: ['apps/chrome-extension/**', 'apps/flutter/web/auth/extension-challenge.*', '.github/workflows/chrome-extension.yml']
+    paths:
+      - apps/chrome-extension/**
+      - apps/flutter/assets/branding/app_icons/generated/**
+      - apps/flutter/assets/pomo/focus-still.webp
+      - apps/flutter/macos/PomodoistBrowserFocus/**
+      - apps/flutter/macos/Runner.xcodeproj/project.pbxproj
+      - apps/flutter/pubspec.yaml
+      - apps/flutter/web/auth/extension-challenge.*
+      - .github/workflows/chrome-extension.yml
   push:
     branches: [main]
-    paths: ['apps/chrome-extension/**', 'apps/flutter/web/auth/extension-challenge.*', '.github/workflows/chrome-extension.yml']
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+    paths:
+      - apps/chrome-extension/**
+      - apps/flutter/assets/branding/app_icons/generated/**
+      - apps/flutter/assets/pomo/focus-still.webp
+      - apps/flutter/macos/PomodoistBrowserFocus/**
+      - apps/flutter/macos/Runner.xcodeproj/project.pbxproj
+      - apps/flutter/pubspec.yaml
+      - apps/flutter/web/auth/extension-challenge.*
+      - .github/workflows/chrome-extension.yml
   workflow_dispatch:
 permissions:
   contents: read
@@ -37,3 +54,64 @@ jobs:
           name: chrome-extension-validation-build
           path: build/pomodoist-chrome-validation.zip
           if-no-files-found: error
+  package-browser-focus:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Check browser archives and Safari bundle resources
+        run: python3 apps/chrome-extension/test/test_package_focus.py
+      - name: Package Pomodoist Focus for browser stores
+        run: python3 apps/chrome-extension/package_focus.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: browser-focus-store-packages
+          path: build/browser-focus/*.zip
+          if-no-files-found: error
+  chrome-store:
+    needs: test-and-package
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && github.ref_type == 'tag' && vars.CWS_AUTO_PUBLISH == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: chrome-production
+    concurrency:
+      group: chrome-store
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Build the account companion with public production settings
+        env:
+          CWS_RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+        run: node apps/chrome-extension/store.mjs package
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: pomodoist-chrome-store
+          path: build/chrome-store/pomodoist-chrome.zip
+          if-no-files-found: error
+      - name: Get a short-lived Chrome Web Store token
+        if: github.event_name == 'push'
+        id: google
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.CWS_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Submit for review and publish on approval
+        if: github.event_name == 'push'
+        env:
+          CWS_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+          CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
+        run: node apps/chrome-extension/store.mjs submit

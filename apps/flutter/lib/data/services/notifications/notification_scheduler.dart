@@ -5,6 +5,7 @@ import 'package:timezone/data/latest_all.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:pomodoist/domain/models/app_flavor.dart';
 import 'package:pomodoist/domain/models/notifications/notification_copy.dart';
+import 'package:pomodoist/utils/clock.dart';
 
 import 'package:pomodoist/data/services/notifications/android_alarm_policy.dart';
 
@@ -113,14 +114,18 @@ class NotificationScheduler {
     return (64 - other.length - reserve).clamp(0, 30);
   }
 
-  static tz.TZDateTime habitReminderDate(DateTime day) => tz.TZDateTime(
-    tz.local,
-    day.year,
-    day.month,
-    day.day,
-    day.hour,
-    day.minute,
-  );
+  static tz.TZDateTime habitReminderDate(DateTime day) =>
+      _localReminderDate(day, tz.local);
+
+  static tz.TZDateTime _localReminderDate(DateTime day, tz.Location location) =>
+      tz.TZDateTime(
+        location,
+        day.year,
+        day.month,
+        day.day,
+        day.hour,
+        day.minute,
+      );
 
   Future<void> cancelHabitNotifications() async {
     if (!supportsHabitReminders) return;
@@ -155,8 +160,8 @@ class NotificationScheduler {
   static const int focusNotificationId = 42;
   static const int reengagementNotificationId = 43;
   static const int reengagementNotificationBaseId = 43000;
-  // ponytail: keep 30 days queued; refill on app activity instead of background jobs.
-  static const int reengagementReminderCount = 30;
+  // Cancel the whole range used by past versions that queued daily reminders.
+  static const int _legacyReengagementReminderCount = 30;
   static const String taskStartPayloadPrefix = 'task.start:';
 
   /// Platform notification initialization for the running flavor.
@@ -317,7 +322,7 @@ class NotificationScheduler {
   }
 
   Future<void> scheduleReengagementReminder({
-    required DateTime firstAt,
+    required List<DateTime> scheduledDates,
     required NotificationCopy copy,
   }) async {
     await initialize();
@@ -325,10 +330,11 @@ class NotificationScheduler {
       return;
     }
 
-    final scheduled = tz.TZDateTime.from(firstAt.toLocal(), tz.local);
-    // Use dated requests: Apple's time-only repeats ignore a tomorrow start.
+    final timeZone = await FlutterTimezone.getLocalTimezone();
+    // Use one-shot requests so each week can have a different pair of days.
     await replaceReengagementReminders(
-      firstAt: scheduled,
+      scheduledDates: scheduledDates,
+      location: tz.getLocation(timeZone.identifier),
       cancel: (id) => _plugin.cancel(id: id),
       schedule: (reminder) {
         final message = copy.returnMessageFor(reminder.scheduledDate);
@@ -339,7 +345,7 @@ class NotificationScheduler {
           scheduledDate: reminder.scheduledDate,
           androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
           notificationDetails: localizedDetails(reengagementDetails),
-          payload: 'reengagement.daily',
+          payload: 'reengagement',
         );
       },
     );
@@ -448,38 +454,23 @@ class NotificationScheduler {
     return 100000 + hash;
   }
 
-  static List<({int id, tz.TZDateTime scheduledDate})> reengagementReminders(
-    tz.TZDateTime firstAt,
-  ) {
-    return List.generate(reengagementReminderCount, (index) {
-      return (
-        id: reengagementNotificationBaseId + index,
-        scheduledDate: tz.TZDateTime(
-          firstAt.location,
-          firstAt.year,
-          firstAt.month,
-          firstAt.day + index,
-          firstAt.hour,
-          firstAt.minute,
-          firstAt.second,
-          firstAt.millisecond,
-          firstAt.microsecond,
-        ),
-      );
-    }, growable: false);
-  }
-
   static Future<void> replaceReengagementReminders({
-    required tz.TZDateTime firstAt,
+    required List<DateTime> scheduledDates,
+    required tz.Location location,
     required Future<void> Function(int id) cancel,
     required Future<void> Function(
       ({int id, tz.TZDateTime scheduledDate}) reminder,
     )
     schedule,
+    Clock clock = const SystemClock(),
   }) async {
     await cancelReengagementReminders(cancel);
-    for (final reminder in reengagementReminders(firstAt)) {
-      await schedule(reminder);
+    var id = reengagementNotificationBaseId;
+    for (final date in scheduledDates) {
+      final scheduledDate = _localReminderDate(date, location);
+      if (!scheduledDate.isAfter(clock.now())) continue;
+      await schedule((id: id, scheduledDate: scheduledDate));
+      id++;
     }
   }
 
@@ -487,7 +478,7 @@ class NotificationScheduler {
     Future<void> Function(int id) cancel,
   ) async {
     await cancel(reengagementNotificationId);
-    for (var index = 0; index < reengagementReminderCount; index++) {
+    for (var index = 0; index < _legacyReengagementReminderCount; index++) {
       await cancel(reengagementNotificationBaseId + index);
     }
   }

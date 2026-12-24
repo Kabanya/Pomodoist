@@ -29,6 +29,8 @@ class PomodoistApp extends ConsumerWidget {
     final app = ref.watch(appViewModelProvider);
     final themeMode = ref.watch(appThemeModeProvider);
     final dateFormat = ref.watch(appDateFormatProvider);
+    final timeFormat = ref.watch(appTimeFormatProvider);
+    final weekStart = ref.watch(appWeekStartProvider);
     final router = ref.watch(routerProvider);
     final rootBackground = ref.watch(
       macosGlassRootBackgroundProvider(View.of(context).viewId),
@@ -55,6 +57,8 @@ class PomodoistApp extends ConsumerWidget {
         routerConfig: router,
         builder: (context, child) => AppDateFormatScope(
           format: dateFormat,
+          timeFormat: timeFormat,
+          weekStart: weekStart,
           child: ShadTheme(
             data: AppTheme.shadFromMaterial(
               Theme.of(context),

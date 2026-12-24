@@ -5,9 +5,9 @@ import { configuration, manifestFor } from '../build.mjs';
 const env = { SUPABASE_URL: 'https://api.example.test', WEB_APP_URL: 'https://tasks.example.test', SUPABASE_ANON_KEY: 'sb_publishable_testkey' };
 test('Chrome release and build versions follow the Flutter app', async () => {
   const pubspec = await readFile(new URL('../../flutter/pubspec.yaml', import.meta.url), 'utf8');
-  const [, release, build] = pubspec.match(/^version:\s+(\d+\.\d+\.\d+)\+(\d+)\s*$/m);
+  const [, release, numeric, build] = pubspec.match(/^version:\s+((\d+\.\d+\.\d+)(?:-rc\.\d+)?)\+(\d+)\s*$/m);
   const manifest = manifestFor(configuration(env));
-  assert.equal(manifest.version, `${release}.${build}`);
+  assert.equal(manifest.version, `${numeric}.${build}`);
   assert.equal(manifest.version_name, `${release} (${build})`);
   assert.equal('version' in JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')), false);
 });
@@ -47,6 +47,7 @@ test('packaged Chrome locales have complete native messages and the English fall
   const { build } = await import('../build.mjs');
   const { mkdtemp, readFile, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
+  const { pathToFileURL } = await import('node:url');
   const path = await import('node:path');
   const output = await mkdtemp(path.join(tmpdir(), 'pomodoist-locales-'));
   try {
@@ -70,7 +71,14 @@ test('packaged Chrome locales have complete native messages and the English fall
         assert.deepEqual(value.message.match(/\{\w+\}/g), english[key].message.match(/\{\w+\}/g));
       }
     }
-    assert.match(await readFile(path.join(output, 'src/i18n.js'), 'utf8'), /chrome\?\.i18n\?\.getMessage/);
+    const { text } = await import(pathToFileURL(path.join(output, 'src/i18n.js')));
+    const japanese = JSON.parse(await readFile(path.join(output, '_locales/ja/messages.json'), 'utf8'));
+    for (const namespace of ['chrome', 'browser']) {
+      globalThis[namespace] = { i18n: { getMessage: key => japanese[key]?.message } };
+      try { assert.equal(text('Return to task'), japanese.protection_184.message); }
+      finally { delete globalThis[namespace]; }
+    }
+    assert.equal(text('Return to task'), english.protection_184.message);
   } finally { await rm(output, { recursive: true, force: true }); }
 });
 test('desktop flavor is explicit and cannot be an arbitrary endpoint label',()=>{

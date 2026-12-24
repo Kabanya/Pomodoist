@@ -30,6 +30,8 @@
 		A10000000000000000000003 /* WatchModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000011 /* WatchModels.swift */; };
 		A10000000000000000000004 /* WatchCompanionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000012 /* WatchCompanionStore.swift */; };
 		A10000000000000000000005 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000013 /* ContentView.swift */; };
+		A10000000000000000000047 /* WatchFocusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000048 /* WatchFocusView.swift */; };
+		A10000000000000000000049 /* WatchAddTaskView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000004A /* WatchAddTaskView.swift */; };
 		A10000000000000000000006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000015 /* Assets.xcassets */; };
 		A10000000000000000000007 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000016 /* Localizable.xcstrings */; };
 		A10000000000000000000008 /* PomodoistWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000B /* PomodoistWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -187,6 +189,8 @@
 		A10000000000000000000011 /* WatchModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchModels.swift; sourceTree = "<group>"; };
 		A10000000000000000000012 /* WatchCompanionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchCompanionStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000013 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A10000000000000000000048 /* WatchFocusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchFocusView.swift; sourceTree = "<group>"; };
+		A1000000000000000000004A /* WatchAddTaskView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAddTaskView.swift; sourceTree = "<group>"; };
 		A10000000000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A10000000000000000000015 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		A10000000000000000000016 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
@@ -391,6 +395,8 @@
 				A10000000000000000000012 /* WatchCompanionStore.swift */,
 				A10000000000000000000046 /* WatchAccountClient.swift */,
 				A10000000000000000000013 /* ContentView.swift */,
+				A10000000000000000000048 /* WatchFocusView.swift */,
+				A1000000000000000000004A /* WatchAddTaskView.swift */,
 				A10000000000000000000014 /* Info.plist */,
 				A10000000000000000000015 /* Assets.xcassets */,
 				A10000000000000000000016 /* Localizable.xcstrings */,
@@ -837,6 +843,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000005 /* ContentView.swift in Sources */,
+				A10000000000000000000047 /* WatchFocusView.swift in Sources */,
+				A10000000000000000000049 /* WatchAddTaskView.swift in Sources */,
 				A10000000000000000000045 /* WatchAccountClient.swift in Sources */,
 				A10000000000000000000004 /* WatchCompanionStore.swift in Sources */,
 				A10000000000000000000003 /* WatchModels.swift in Sources */,

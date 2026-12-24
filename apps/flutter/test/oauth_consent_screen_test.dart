@@ -497,15 +497,15 @@ void main() {
     final account = _ReturnToAccount();
     await _pumpLogin(tester, account: account, returnTo: returnTo);
 
-    await tester.tap(find.text('Apple'));
+    await tester.tap(find.text('Continue with Apple'));
     await tester.pump();
-    await tester.tap(find.text('Google'));
+    await tester.tap(find.text('Continue with Google'));
     await tester.pump();
 
     expect(account.appleRedirects, [loginRedirect]);
     expect(account.googleRedirects, [loginRedirect]);
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byKey(const Key('account-email-field')),
@@ -517,7 +517,7 @@ void main() {
 
     expect(account.magicLinkRedirects, [loginRedirect]);
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pumpAndSettle();
     await tester.ensureVisible(find.byKey(const Key('account-auth-mode')));
     await tester.tap(find.byKey(const Key('account-auth-mode')));

@@ -15,7 +15,9 @@
 #include <flutter_timezone/flutter_timezone_plugin_c_api.h>
 #include <multiview_desktop/multi_view_desktop_plugin.h>
 #include <record_windows/record_windows_plugin_c_api.h>
+#if !defined(_M_ARM64)
 #include <thermion_flutter/thermion_flutter_plugin_c_api.h>
+#endif
 #include <url_launcher_windows/url_launcher_windows.h>
 
 extern "C" void SentryFlutterPluginRegisterWithRegistrar(
@@ -105,8 +107,10 @@ void RegisterPomodoistPlugins(FlutterDesktopEngineRef engine) {
                                              "RecordWindowsPluginCApi"));
   SentryFlutterPluginRegisterWithRegistrar(
       FlutterDesktopEngineGetPluginRegistrar(engine, "SentryFlutterPlugin"));
+#if !defined(_M_ARM64)
   ThermionFlutterPluginCApiRegisterWithRegistrar(
       FlutterDesktopEngineGetPluginRegistrar(engine, "ThermionFlutterPluginCApi"));
+#endif
   UrlLauncherWindowsRegisterWithRegistrar(
       FlutterDesktopEngineGetPluginRegistrar(engine, "UrlLauncherWindows"));
 }

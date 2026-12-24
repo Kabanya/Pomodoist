@@ -1,5 +1,28 @@
 import { assertEquals, assert } from "jsr:@std/assert@1";
+import { handleCollaboration } from "./pomodoist_collaboration.ts";
 import { collaborationRuntime } from "./pomodoist_collaboration_runtime.ts";
+
+for (const [code, status] of [["PT409", 409], ["40001", 500]] as const) {
+  Deno.test(`collaboration returns HTTP 409 for RPC conflict ${code} without repeating the write`, async () => {
+    let attempts = 0;
+    const runtime = collaborationRuntime({
+      url: "https://api.example.com", key: "test-key", webUrl: "", env: { get: () => undefined },
+      authenticate: async () => "user",
+      fetcher: async () => {
+        attempts++;
+        return Response.json({ code, message: "A successor already exists for this recurrence source" }, { status });
+      },
+    });
+    const response = await handleCollaboration(new Request("https://example.com/collaboration", {
+      method: "POST", headers: { Authorization: "Bearer user" },
+      body: JSON.stringify({ action: "push", scopeId: "scope", operations: [] }),
+    }), runtime);
+    assertEquals(response.status, 409);
+    assertEquals((await response.json()).code, code);
+    assertEquals(attempts, 1);
+  });
+}
+
 Deno.test("Storage signing keeps internal service traffic but returns public capability URLs", async () => {
   const calls: string[] = [];
   const runtime = collaborationRuntime({ url: "http://gateway:8000", publicUrl: "https://api.example.com",

@@ -1,4 +1,7 @@
 {
+  "browser_focus_description": {
+    "message": "Block distracting websites during Focus sessions from the Pomodoist desktop app."
+  },
   "open_app": {
     "message": "Open app ↗"
   },

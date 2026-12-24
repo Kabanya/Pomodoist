@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="focus_accessibility_service_label">Pomodoist Focus protection</string>
+    <string name="focus_accessibility_description">Covers apps and websites that are blocked during a Pomodoist Focus session.</string>
+</resources>

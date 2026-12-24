@@ -2,6 +2,7 @@ import 'package:pomodoist/domain/models/habits/habit_models.dart';
 import 'package:pomodoist/domain/models/notifications/habit_reminder_status.dart';
 import 'package:pomodoist/data/repositories/notifications/habit_reminder_plan.dart';
 import 'package:pomodoist/data/repositories/notifications/notification_repository.dart';
+import 'package:pomodoist/data/services/local/preferences_service.dart';
 import 'package:pomodoist/data/services/notifications/notification_scheduler.dart';
 import 'package:pomodoist/domain/models/notifications/notification_copy.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
@@ -9,6 +10,9 @@ import 'package:pomodoist/utils/clock.dart';
 
 const _reengagementReminderHour = 20;
 const _reengagementReminderMinute = 30;
+const _reengagementHorizonDays = 30;
+const _reengagementCycleStartKey =
+    'notifications.reengagement.cycleStartMonday';
 
 /// Wraps the platform scheduler and owns the notification policy that used to
 /// live in composition: which task-start notifications are desired, when the
@@ -18,9 +22,12 @@ class LocalNotificationRepository implements NotificationRepository {
     this._scheduler,
     this._copy, {
     Clock clock = const SystemClock(),
-  }) : _clock = clock;
+    PreferencesService? preferences,
+  }) : _clock = clock,
+       _preferences = preferences;
 
   final Clock _clock;
+  final PreferencesService? _preferences;
 
   final NotificationScheduler _scheduler;
   final NotificationCopy Function() _copy;
@@ -43,6 +50,7 @@ class LocalNotificationRepository implements NotificationRepository {
 
   Future<void> _reengagementUpdate = Future<void>.value();
   int _reengagementRevision = 0;
+  DateTime? _reengagementCycleStartMonday;
 
   Future<void> _queueReengagementUpdate(Future<void> Function() update) {
     final previous = _reengagementUpdate;
@@ -226,42 +234,93 @@ class LocalNotificationRepository implements NotificationRepository {
       return;
     }
 
-    final copy = _copy();
+    final localNow = now.toLocal();
+    final DateTime cycleStart;
+    try {
+      cycleStart = await _loadReengagementCycleStart(localNow);
+    } catch (_) {
+      await _scheduler.cancelReengagementReminder();
+      rethrow;
+    }
+
     await _scheduler.requestNotificationPermissions();
     await _scheduler.scheduleReengagementReminder(
-      firstAt: nextReengagementReminderAt(
-        now: now,
+      scheduledDates: _reengagementReminderDates(
+        localNow,
+        cycleStart,
         hasProgressToday: hasProgressToday,
       ),
-      copy: copy,
+      copy: _copy(),
     );
   });
+
+  Future<DateTime> _loadReengagementCycleStart(DateTime localNow) async {
+    if (_reengagementCycleStartMonday case final DateTime cached) return cached;
+
+    final values = await _preferences?.read(const [_reengagementCycleStartKey]);
+    final stored = values?.getOrThrow()[_reengagementCycleStartKey];
+    final monday = stored is String ? DateTime.tryParse(stored) : null;
+    if (monday != null && monday.isUtc && monday.weekday == DateTime.monday) {
+      return _reengagementCycleStartMonday = DateTime.utc(
+        monday.year,
+        monday.month,
+        monday.day,
+      );
+    }
+
+    final firstMonday = DateTime.utc(
+      localNow.year,
+      localNow.month,
+      localNow.day - localNow.weekday + DateTime.monday,
+    );
+    final saved = await _preferences?.write({
+      _reengagementCycleStartKey: firstMonday.toIso8601String(),
+    });
+    saved?.getOrThrow();
+    return _reengagementCycleStartMonday = firstMonday;
+  }
 
   @override
   Future<void> cancelReengagementReminder() =>
       _queueReengagementUpdate(_scheduler.cancelReengagementReminder);
 }
 
-DateTime nextReengagementReminderAt({
-  required DateTime now,
+List<DateTime> _reengagementReminderDates(
+  DateTime localNow,
+  DateTime cycleStartMonday, {
   required bool hasProgressToday,
 }) {
-  final local = now.toLocal();
-  final todayReminder = DateTime(
-    local.year,
-    local.month,
-    local.day,
-    _reengagementReminderHour,
-    _reengagementReminderMinute,
-  );
-  if (hasProgressToday || !local.isBefore(todayReminder)) {
-    return DateTime(
-      local.year,
-      local.month,
-      local.day + 1,
-      _reengagementReminderHour,
-      _reengagementReminderMinute,
-    );
+  // Use UTC midnights for date arithmetic so a daylight-saving transition
+  // cannot shorten or lengthen a calendar week.
+  final today = DateTime.utc(localNow.year, localNow.month, localNow.day);
+  final firstOffset =
+      hasProgressToday || !_reengagementTime(today).isAfter(localNow) ? 1 : 0;
+  final dates = <DateTime>[];
+  for (
+    var offset = firstOffset;
+    offset < firstOffset + _reengagementHorizonDays;
+    offset++
+  ) {
+    final day = DateTime.utc(today.year, today.month, today.day + offset);
+    final daysFromStart = day.difference(cycleStartMonday).inDays;
+    if (daysFromStart < 0) continue;
+
+    final weekShift =
+        (daysFromStart ~/ DateTime.daysPerWeek) % DateTime.daysPerWeek;
+    final weekday = day.weekday - DateTime.monday;
+    final firstWeekFriday = DateTime.friday - DateTime.monday;
+    if (weekday == weekShift ||
+        weekday == (weekShift + firstWeekFriday) % DateTime.daysPerWeek) {
+      dates.add(_reengagementTime(day));
+    }
   }
-  return todayReminder;
+  return dates;
 }
+
+DateTime _reengagementTime(DateTime day) => DateTime(
+  day.year,
+  day.month,
+  day.day,
+  _reengagementReminderHour,
+  _reengagementReminderMinute,
+);

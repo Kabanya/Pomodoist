@@ -190,13 +190,17 @@ struct Host {
         ShowWindow(item.first, SW_SHOWNOACTIVATE);
     minimized.clear();
   }
+  void ShowFocusWindow() {
+    if (shield)
+      ShowWindow(shield, SW_HIDE);
+    ShowWindow(main, IsIconic(main) ? SW_RESTORE : SW_SHOW);
+    SetForegroundWindow(main);
+  }
   static LRESULT CALLBACK ShieldProc(HWND window, UINT message, WPARAM w,
                                      LPARAM l) {
     auto *host = Current();
     if (message == WM_COMMAND && LOWORD(w) == 1 && host) {
-      ShowWindow(window, SW_HIDE);
-      ShowWindow(host->main, SW_RESTORE);
-      SetForegroundWindow(host->main);
+      host->ShowFocusWindow();
       return 0;
     }
     if (message == WM_CLOSE)
@@ -380,6 +384,11 @@ struct Host {
       }
       if (method == "clearProtection") {
         Clear();
+        result->Success();
+        return;
+      }
+      if (method == "showFocusWindow") {
+        ShowFocusWindow();
         result->Success();
         return;
       }

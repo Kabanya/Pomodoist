@@ -3,6 +3,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import 'package:pomodoist/data/repositories/distractions/focus_website_settings.dart';
 import 'package:pomodoist/data/repositories/focus/focus_repository.dart';
 import 'package:pomodoist/data/services/distractions/focus_wire.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
@@ -26,6 +27,7 @@ class LiveFocusRepository implements FocusRepository {
     this.adoptionHistory,
     this.onTransition,
     this.requireTaskFocus,
+    this.websiteSettings,
     DateTime Function()? clock,
   }) : now = clock ?? DateTime.now;
   final Future<void> Function(String? taskId)? requireTaskFocus;
@@ -33,6 +35,7 @@ class LiveFocusRepository implements FocusRepository {
   final FocusRemote? remote;
   final String owner, deviceId;
   final SharedPreferences? preferences;
+  final FocusWebsiteSettings? websiteSettings;
   final Future<void> Function(String runId)? onAdopted;
   final void Function(String runId)? onServerOwned;
   final Future<Map<String, dynamic>> Function(
@@ -664,6 +667,116 @@ class LiveFocusRepository implements FocusRepository {
         : _localTime(confirmed).add(const Duration(minutes: 5));
   }
 
+  bool get canTurnOffWebsiteProtection {
+    final run = activeRun, interval = activeInterval;
+    return detached ||
+        !strict ||
+        run == null ||
+        interval?.runId != run.id ||
+        !const ['running', 'paused'].contains(interval?.status);
+  }
+
+  Future<bool> configureWebsiteProtection({
+    bool? enabled,
+    Iterable<String>? domains,
+  }) async {
+    final settings = websiteSettings;
+    if (settings == null) {
+      throw StateError('Website protection is unavailable.');
+    }
+    final firstEnable = await settings.update(
+      enabled: enabled,
+      domains: domains,
+      canDisable: () => canTurnOffWebsiteProtection,
+    );
+    notify();
+    return firstEnable;
+  }
+
+  /// The browser needs only domain rules and the minimum timer state.
+  Map<String, dynamic>? get browserProtection {
+    final settings = websiteSettings;
+    if (disposed || settings == null || !settings.enabled) return null;
+    final run = activeRun, interval = activeInterval;
+    if (detached ||
+        run == null ||
+        interval == null ||
+        interval.runId != run.id) {
+      return null;
+    }
+    final timing = _protectionTiming(interval);
+    if (timing == null) return null;
+    final profile = selectedProfile;
+    final profileActive =
+        profile?.applies(interval.type, interval.status, strict) == true;
+    final quickApplies =
+        interval.type == 'work' &&
+        (interval.status == 'running' ||
+            interval.status == 'paused' &&
+                (strict || (profile?.blockOnPause ?? true)));
+    final quickDomains = quickApplies ? settings.domains : const <String>[];
+    if (!profileActive && quickDomains.isEmpty) return null;
+
+    final categories = profileActive
+        ? profile!.blockedCategories
+        : const <String>[];
+    const quickCategory = 'focusQuickBlock';
+    // Explicit profile overrides still win. Only implicit category allows
+    // beneath a quick domain disappear from the combined rules.
+    final rules = <String, String>{
+      if (profileActive)
+        for (final a in assignments)
+          if (a.kind == 'domain' &&
+              !a.isDeleted &&
+              (categories.contains(a.category) ||
+                  !quickDomains.any(
+                    (domain) => a.id == domain || a.id.endsWith('.$domain'),
+                  )))
+            a.id: a.category,
+      for (final domain in quickDomains) domain: quickCategory,
+    };
+    final blockCategories = [
+      ...categories,
+      if (quickDomains.isNotEmpty) quickCategory,
+    ];
+    final effectiveProfile = DistractionProfile.fromJson({
+      'id': 'web',
+      'name': 'Web',
+      'blockOnPause': quickApplies || (profile?.blockOnPause ?? true),
+      'blockOnShortBreak': profileActive && profile!.blockOnShortBreak,
+      'blockOnLongBreak': profileActive && profile!.blockOnLongBreak,
+      'blockedCategories': blockCategories,
+      'overrides': [
+        for (final rule in profile?.overrides ?? const <Map<String, dynamic>>[])
+          if (rule['kind'] == 'domain' &&
+              rule['id'] is String &&
+              normalizeDomain(rule['id'] as String) == rule['id'] &&
+              const ['block', 'allow'].contains(rule['action']))
+            {'kind': 'domain', 'id': rule['id'], 'action': rule['action']},
+      ],
+    });
+    final hasBlockedDomain =
+        effectiveProfile.overrides.any((rule) => rule['action'] == 'block') ||
+        rules.entries.any(
+          (rule) => effectiveProfile.blocks('domain', rule.key, rule.value),
+        );
+    if (!hasBlockedDomain) return null;
+    return {
+      'version': 1,
+      'sessionId': run.id,
+      'revision': localMode ? localRevision : session?['revision'] ?? 0,
+      'phase': interval.type,
+      'status': interval.status,
+      'strict': strict,
+      ...timing,
+      'profile': effectiveProfile.json,
+      'assignments': [
+        for (final rule in rules.entries)
+          {'kind': 'domain', 'id': rule.key, 'category': rule.value},
+      ],
+    };
+  }
+
   Map<String, dynamic>? get protection {
     final run = activeRun, interval = activeInterval, profile = selectedProfile;
     if (detached ||
@@ -673,6 +786,24 @@ class LiveFocusRepository implements FocusRepository {
         !profile.applies(interval.type, interval.status, strict)) {
       return null;
     }
+    final timing = _protectionTiming(interval);
+    if (timing == null) return null;
+    return {
+      'version': 1,
+      'owner': owner,
+      'sessionId': run.id,
+      'revision': session?['revision'] ?? 0,
+      'phase': interval.type,
+      'status': interval.status,
+      'strict': strict,
+      ...timing,
+      'taskId': run.taskId,
+      'profile': profile.json,
+      'assignments': assignments.map((a) => a.json).toList(),
+    };
+  }
+
+  Map<String, dynamic>? _protectionTiming(FocusIntervalItem interval) {
     final remaining = calculateRemaining(
       now: now(),
       startedAt: interval.startedAt,
@@ -693,18 +824,8 @@ class LiveFocusRepository implements FocusRepository {
         : _localTime(DateTime.parse(session!['protectionExpiresAt']));
     if (expiry == null || !expiry.isAfter(now()) || remaining <= 0) return null;
     return {
-      'version': 1,
-      'owner': owner,
-      'sessionId': run.id,
-      'revision': session?['revision'] ?? 0,
-      'phase': interval.type,
-      'status': interval.status,
-      'strict': strict,
       'expiresAt': expiry.toUtc().toIso8601String(),
       'remainingSeconds': remaining,
-      'taskId': run.taskId,
-      'profile': profile.json,
-      'assignments': assignments.map((a) => a.json).toList(),
     };
   }
 

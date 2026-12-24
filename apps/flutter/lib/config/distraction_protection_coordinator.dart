@@ -5,8 +5,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pomodoist/data/repositories/distractions/live_focus_repository.dart';
 import 'package:pomodoist/data/services/distractions/focus_bridge.dart';
 import 'package:pomodoist/data/services/platform/distraction_native_gateway.dart';
+import 'package:pomodoist/data/services/platform/external_url_service.dart';
+import 'package:pomodoist/data/repositories/distractions/android_protection_repository_impl.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
+import 'package:pomodoist/utils/timer_engine.dart';
 
 class ProtectionCoordinator {
   ProtectionCoordinator({
@@ -17,6 +20,8 @@ class ProtectionCoordinator {
     this.mascotImage,
     this.bridgePort,
     required this.taskTitle,
+    this.returnToFocus,
+    this.android = false,
   });
   final LiveFocusRepository focus;
   final DistractionNativeGateway native;
@@ -25,6 +30,10 @@ class ProtectionCoordinator {
   final int? bridgePort;
   final Uint8List? mascotImage;
   final Future<String?> Function(String id) taskTitle;
+  final Future<void> Function()? returnToFocus;
+
+  /// Whether app/site rules are enforced by the Android accessibility service.
+  final bool android;
   FocusBridge? bridge;
   DistractionNativeCapabilities? capabilities;
   bool nativeApplied = false, applying = false, disposed = false;
@@ -39,6 +48,30 @@ class ProtectionCoordinator {
   Completer<void>? _applyingDone;
   StreamSubscription<DistractionNativeApp>? _appSub, _attemptSub;
   Timer? _tick, _status;
+  List<({String name, bool applied})> get connectedBrowsers =>
+      bridge?.connectedBrowsers ?? const [];
+  bool get browserAvailable =>
+      !disposed && bridge?.error == null && (bridge?.port ?? 0) > 0;
+
+  Future<void> setWebsiteProtectionEnabled(bool enabled) async {
+    final firstEnable = await focus.configureWebsiteProtection(
+      enabled: enabled,
+    );
+    if (firstEnable && connectedBrowsers.isEmpty) await openBrowserSetup();
+  }
+
+  Future<void> openBrowserSetup() async {
+    final activeBridge = bridge;
+    if (activeBridge == null ||
+        !browserAvailable ||
+        !await const ExternalUrlService().open(activeBridge.browserSetup())) {
+      throw StateError('Browser setup could not be opened.');
+    }
+  }
+
+  Future<void> openSafariExtensionSettings() =>
+      native.openSafariExtensionSettings();
+
   Future<void> start() async {
     capabilities = await native.capabilities();
     final cached = preferences?.getString(
@@ -113,6 +146,9 @@ class ProtectionCoordinator {
       preferences: preferences,
       state: () async => await _envelope(),
       command: _command,
+      browserState: () => focus.browserProtection,
+      onBrowserChange: _notifyChanged,
+      returnToFocus: returnToFocus,
     );
     await bridge!.start();
     _quitSub = native.quitRequests.listen((_) async {
@@ -127,17 +163,25 @@ class ProtectionCoordinator {
         _quitRequestPending = false;
       }
     });
-    _focusSub = focus.changes.listen((_) => unawaited(apply()));
-    _tick = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => unawaited(apply()),
-    );
+    _focusSub = focus.changes.listen((_) {
+      bridge?.notifyBrowsers();
+      _notifyChanged();
+      unawaited(apply());
+    });
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      bridge?.notifyBrowsers();
+      unawaited(apply());
+    });
     _status = Timer.periodic(
       const Duration(seconds: 15),
       (_) => unawaited(report()),
     );
     await apply();
     await report();
+  }
+
+  void _notifyChanged() {
+    if (!disposed) _changes.add(null);
   }
 
   Future<Map<String, dynamic>> _envelope() async {
@@ -251,7 +295,11 @@ class ProtectionCoordinator {
       };
     }
     if (_commands.containsKey(requestId)) return _commands[requestId]!;
-    if (![
+    // A browser may start the first run without having observed a session
+    // revision. There is no active state to conflict with until a run exists.
+    final freshStart = value['action'] == 'start' && focus.activeRun == null;
+    if (!freshStart &&
+        ![
           'read',
           'registerDevice',
           'profileUpsert',
@@ -419,7 +467,21 @@ class ProtectionCoordinator {
         await native.stopDiscovery();
       }
       final snapshot = focus.protection;
-      if (snapshot == null) {
+      final androidSettings = android && preferences != null
+          ? StoredAndroidProtectionRepository(
+              preferences!,
+              flavor: flavor,
+            ).state
+          : null;
+      final androidInterval = focus.activeInterval;
+      final androidActive =
+          androidSettings != null &&
+          !focus.detached &&
+          focus.activeRun != null &&
+          androidInterval != null &&
+          androidInterval.type == 'work' &&
+          ['running', 'paused'].contains(androidInterval.status);
+      if (snapshot == null && !androidActive) {
         final interval = focus.activeInterval;
         final guardExpiry = focus.guardExpiry;
         if (!focus.detached &&
@@ -439,27 +501,67 @@ class ProtectionCoordinator {
         }
         nativeApplied = false;
       } else {
-        final profile = focus.selectedProfile!;
+        final profile = focus.selectedProfile;
         final known = {
           for (final a in [...inventory, ...focus.assignments])
             '${a.kind}:${a.id}': a,
         };
         final blocked = <String>{
-          for (final a in known.values)
-            if (a.kind == 'app' && profile.blocks(a.kind, a.id, a.category))
-              a.id,
-          for (final r in profile.overrides)
-            if (r['kind'] == 'app' && r['action'] == 'block') r['id'] as String,
+          if (profile != null)
+            for (final a in known.values)
+              if (a.kind == 'app' && profile.blocks(a.kind, a.id, a.category))
+                a.id,
+          if (profile != null)
+            for (final r in profile.overrides)
+              if (r['kind'] == 'app' && r['action'] == 'block')
+                r['id'] as String,
+          if (androidActive) ...[
+            if (androidSettings.appsEnabled)
+              for (final package in androidSettings.packages)
+                'android:$package',
+          ],
         };
+        // Android blocks sites in the native accessibility service; desktop
+        // browsers receive the same rules through the loopback bridge.
+        final blockedDomains = <String>[
+          if (androidActive)
+            if (androidSettings.sitesEnabled) ...androidSettings.domains,
+        ];
+        final interval = androidInterval;
+        final remaining =
+            snapshot?['remainingSeconds'] as int? ??
+            (interval == null
+                ? 0
+                : calculateRemaining(
+                    now: focus.now(),
+                    startedAt: interval.startedAt,
+                    plannedSeconds: interval.plannedSeconds,
+                    pausedTotalSeconds: interval.pausedTotalSeconds,
+                    pausedAt: interval.pausedAt,
+                  ).inSeconds);
+        final expiresAt = snapshot != null
+            ? DateTime.parse(snapshot['expiresAt'] as String)
+            : interval != null && interval.status == 'paused'
+            ? focus.now().add(const Duration(minutes: 5))
+            : interval == null
+            ? focus.now().add(const Duration(minutes: 5))
+            : calculateExpectedEndAt(
+                startedAt: interval.startedAt,
+                plannedSeconds: interval.plannedSeconds,
+                pausedTotalSeconds: interval.pausedTotalSeconds,
+              );
         await native.setProtection(
           active: true,
           blockedApps: blocked.toList(),
+          blockedDomains: blockedDomains,
           taskTitle: focus.activeRun?.taskId == null
               ? ''
               : await taskTitle(focus.activeRun!.taskId!) ?? '',
-          remainingSeconds: snapshot['remainingSeconds'] as int,
-          countdown: snapshot['status'] == 'running',
-          expiresAt: DateTime.parse(snapshot['expiresAt'] as String),
+          remainingSeconds: remaining,
+          countdown: snapshot != null
+              ? snapshot['status'] == 'running'
+              : interval?.status == 'running',
+          expiresAt: expiresAt,
           mascotImage: mascotImage,
         );
         nativeApplied = capabilities?.supported == true;

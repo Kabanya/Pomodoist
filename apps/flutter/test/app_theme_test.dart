@@ -220,6 +220,34 @@ void main() {
   );
 
   test(
+    'task titles and labels keep the shared typography across theme changes',
+    () {
+      final light = AppTheme.light();
+      final dark = AppTheme.dark();
+      for (final theme in [light, ThemeData.lerp(light, dark, .5), dark]) {
+        final text = theme.textTheme;
+        final family = text.bodyLarge!.fontFamily;
+        expect(family, isNotNull);
+        for (final style in [
+          text.titleMedium!,
+          text.titleSmall!,
+          text.labelLarge!,
+          text.labelMedium!,
+        ]) {
+          expect(style.fontFamily, family);
+          final numeric = style.merge(AppTheme.monoTextStyle);
+          expect(numeric.fontFamily, AppTheme.monoTextStyle.fontFamily);
+          expect(numeric.fontFamily, isNot(family));
+          expect(numeric.fontFeatures, AppTheme.monoTextStyle.fontFeatures);
+          expect(numeric.fontSize, style.fontSize);
+          expect(numeric.fontWeight, style.fontWeight);
+          expect(numeric.color, style.color);
+        }
+      }
+    },
+  );
+
+  test(
     'Material and Shadcn share semantic colors during theme interpolation',
     () {
       for (final preset in builtinAppThemes) {

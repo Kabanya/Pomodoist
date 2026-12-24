@@ -109,6 +109,16 @@ exit /b 0
     Assert-Contains $arguments '/DAppToastGuid=8681f633-939c-46f5-84cc-18f295e4382c' 'Production toast GUID was not passed to Inno Setup.'
     Assert-Contains $arguments '/DSetupBaseFilename=Pomodoist-Setup' 'Production setup name was not passed to Inno Setup.'
 
+    Assert-True (-not $arguments.Contains('/DNativeArm64')) 'x64 selected ARM64.'
+    $env:FAKE_INNO_OUTPUT = Join-Path $output 'Pomodoist-Setup-arm64.exe'
+    & $buildScript -Architecture arm64 -BuildDirectory $bundle -OutputDirectory $output `
+        -CompilerPath $fakeCompiler -Version '1.2.3'
+    $armArguments = Get-Content -Raw -LiteralPath $compilerLog
+    Assert-Contains $armArguments '/DNativeArm64' 'ARM64 installer lacks architecture restriction.'
+    Assert-Contains $armArguments '/DSetupBaseFilename=Pomodoist-Setup-arm64' 'Wrong ARM64 installer name.'
+    $armChecksum = Get-Content -Raw -LiteralPath "$env:FAKE_INNO_OUTPUT.sha256"
+    Assert-True ($armChecksum.Trim() -ceq "$expectedHash *Pomodoist-Setup-arm64.exe") 'Invalid ARM64 checksum.'
+
     # A non-production flavor has to reach the compiler with its own identity, so
     # the three installers can be installed side by side without overwriting each
     # other's shortcut, protocol handler or uninstall entry.

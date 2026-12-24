@@ -1,5 +1,9 @@
 import 'dart:convert';
 
+import 'package:collection/collection.dart';
+import 'package:timezone/data/latest_all.dart' as tz_data;
+import 'package:timezone/timezone.dart' as tz;
+
 const inboxProjectId = 'inbox';
 
 class LabelNameTakenException implements Exception {}
@@ -146,10 +150,63 @@ class TaskSchedule {
     return withRecurrenceSeriesId(keepSeriesId ? recurrenceSeriesKey : null);
   }
 
+  // Weekly selections follow the calendar in which the series was created.
+  DateTime get recurrenceStart {
+    if (isAllDay || timeZone == null) return occurrenceStartLocal;
+    if (!tz.timeZoneDatabase.isInitialized) tz_data.initializeTimeZones();
+    try {
+      return tz.TZDateTime.from(start!, tz.getLocation(timeZone!));
+    } on tz.LocationNotFoundException {
+      return occurrenceStartLocal;
+    }
+  }
+
+  /// Align a newly selected rule without moving an already matching date.
+  TaskSchedule alignToWeekdays() {
+    final days = recurrence?.weekdays;
+    if (days == null || days.values.contains(recurrenceStart.weekday)) {
+      return this;
+    }
+    // The first matching date anchors the cadence, even after a weekend.
+    return _onWeekday(days.daysUntilNext(recurrenceStart.weekday, 1));
+  }
+
+  TaskSchedule _onWeekday(int offset) {
+    final value = recurrenceStart;
+    final day = value.day + offset;
+    // Calendar arithmetic keeps the wall time across DST boundaries.
+    if (value is! tz.TZDateTime) {
+      return moveToDate(DateTime(value.year, value.month, day));
+    }
+    final next = tz.TZDateTime(
+      value.location,
+      value.year,
+      value.month,
+      day,
+      value.hour,
+      value.minute,
+      value.second,
+      value.millisecond,
+      value.microsecond,
+    ).native;
+    return TaskSchedule.timed(
+      start: next,
+      end: next.add(duration!),
+      timeZone: timeZone,
+      recurrence: recurrence,
+    );
+  }
+
   TaskSchedule nextOccurrence() {
     final repeat = recurrence;
     if (repeat == null) {
       return this;
+    }
+    final days = repeat.weekdays;
+    if (days != null) {
+      return _onWeekday(
+        days.daysUntilNext(recurrenceStart.weekday, repeat.interval),
+      );
     }
     return switch (kind) {
       TaskScheduleKind.allDay => TaskSchedule.allDay(
@@ -170,6 +227,32 @@ class TaskSchedule {
   }
 
   TaskSchedule nextOccurrenceAfter(DateTime now, {bool advanceFirst = false}) {
+    final repeat = recurrence;
+    if (repeat == null ||
+        (!advanceFirst && occurrenceStartLocal.isAfter(now))) {
+      return this;
+    }
+    final days = repeat.weekdays;
+    if (days != null) {
+      // Jump directly to the current cycle in calendar days. Iterate only
+      // its selected dates, even if the device has been offline for years.
+      final origin = recurrenceStart;
+      final localNow = origin is tz.TZDateTime
+          ? tz.TZDateTime.from(now, origin.location)
+          : now.toLocal();
+      DateTime dateOnly(DateTime d) => DateTime.utc(d.year, d.month, d.day);
+      final elapsed = dateOnly(localNow).difference(dateOnly(origin)).inDays;
+      final period = 7 * repeat.interval;
+      final cycle = elapsed < 0 ? 0 : (elapsed + origin.weekday - 1) ~/ period;
+      final monday = cycle * period - origin.weekday + 1;
+      for (final day in days.values) {
+        final offset = monday + day - 1;
+        if (offset <= 0 || offset < elapsed) continue;
+        final candidate = _onWeekday(offset);
+        if (candidate.occurrenceStartLocal.isAfter(now)) return candidate;
+      }
+      return _onWeekday(monday + period + days.values.first - 1);
+    }
     var next = advanceFirst ? nextOccurrence() : this;
     while (!next.occurrenceStartLocal.isAfter(now.toLocal())) {
       next = next.nextOccurrence();
@@ -340,20 +423,58 @@ class TaskSchedule {
 
 enum TaskScheduleKind { allDay, timed }
 
+/// Nonempty selection of ISO weekdays in ascending order.
+class TaskWeekdays {
+  TaskWeekdays(Iterable<int> days)
+    : values = List.unmodifiable(days.toList()..sort()) {
+    if (values.isEmpty ||
+        values.first < 1 ||
+        values.last > 7 ||
+        values.toSet().length != values.length) {
+      throw ArgumentError.value(days, 'days');
+    }
+  }
+
+  final List<int> values;
+
+  int daysUntilNext(int current, int interval) {
+    for (final day in values) {
+      if (day > current) return day - current;
+    }
+    return 7 * interval - current + values.first;
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is TaskWeekdays &&
+      const ListEquality<int>().equals(values, other.values);
+
+  @override
+  int get hashCode => Object.hashAll(values);
+}
+
 class TaskRecurrence {
   const TaskRecurrence({
     required this.interval,
     required this.unit,
     required this.seriesId,
-  }) : assert(interval >= 1 && interval <= 999),
+    this.weekdays,
+  }) : assert(weekdays == null || unit == TaskRecurrenceUnit.week),
+       assert(interval >= 1 && interval <= 999),
        assert(seriesId.length > 0);
 
   final int interval;
   final TaskRecurrenceUnit unit;
   final String seriesId;
+  final TaskWeekdays? weekdays;
 
   Map<String, Object?> toJson() {
-    return {'interval': interval, 'unit': unit.name, 'seriesId': seriesId};
+    return {
+      'interval': interval,
+      'unit': unit.name,
+      'seriesId': seriesId,
+      if (weekdays != null) 'weekdays': weekdays!.values,
+    };
   }
 
   static TaskRecurrence? fromJson(Object? raw) {
@@ -378,7 +499,26 @@ class TaskRecurrence {
         seriesId.trim().isEmpty) {
       return null;
     }
-    return TaskRecurrence(interval: interval, unit: unit, seriesId: seriesId);
+    final days = json['weekdays'];
+    TaskWeekdays? weekdays;
+    if (days != null) {
+      if (unit != TaskRecurrenceUnit.week ||
+          days is! List ||
+          days.any((day) => day is! int)) {
+        return null;
+      }
+      try {
+        weekdays = TaskWeekdays(days.cast<int>());
+      } on ArgumentError {
+        return null;
+      }
+    }
+    return TaskRecurrence(
+      interval: interval,
+      unit: unit,
+      seriesId: seriesId,
+      weekdays: weekdays,
+    );
   }
 
   @override
@@ -387,11 +527,12 @@ class TaskRecurrence {
         other is TaskRecurrence &&
             other.interval == interval &&
             other.unit == unit &&
+            other.weekdays == weekdays &&
             other.seriesId == seriesId;
   }
 
   @override
-  int get hashCode => Object.hash(interval, unit, seriesId);
+  int get hashCode => Object.hash(interval, unit, seriesId, weekdays);
 }
 
 enum TaskRecurrenceUnit { day, week, month }

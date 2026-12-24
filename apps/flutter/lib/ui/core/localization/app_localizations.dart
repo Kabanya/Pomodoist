@@ -115,6 +115,78 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
+  /// No description provided for @localModelFound.
+  ///
+  /// In en, this message translates to:
+  /// **'On this computer'**
+  String get localModelFound;
+
+  /// No description provided for @localModelPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose GGUF file…'**
+  String get localModelPick;
+
+  /// No description provided for @localModelRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh list'**
+  String get localModelRefresh;
+
+  /// No description provided for @localModelFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access to folder…'**
+  String get localModelFolder;
+
+  /// No description provided for @localModelFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Local file'**
+  String get localModelFile;
+
+  /// No description provided for @localModelRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from list'**
+  String get localModelRemove;
+
+  /// No description provided for @localModelApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Apple Dictation'**
+  String get localModelApple;
+
+  /// No description provided for @localModelChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking models…'**
+  String get localModelChecking;
+
+  /// No description provided for @localModelInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a compatible GGUF speech recognition model.'**
+  String get localModelInvalid;
+
+  /// No description provided for @localModelUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Model unavailable. Choose the file again in Settings.'**
+  String get localModelUnavailable;
+
+  /// No description provided for @localModelEngineError.
+  ///
+  /// In en, this message translates to:
+  /// **'The local speech engine could not run. Try again.'**
+  String get localModelEngineError;
+
+  /// No description provided for @localModelActivate.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Built-in to use this model.'**
+  String get localModelActivate;
+
   /// No description provided for @whisperDefault.
   ///
   /// In en, this message translates to:
@@ -240,6 +312,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Note'**
   String get voiceReviewNote;
+
+  /// No description provided for @settingsTimeFormatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Time format'**
+  String get settingsTimeFormatTitle;
+
+  /// No description provided for @settingsWeekStartTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'First day of week'**
+  String get settingsWeekStartTitle;
 
   /// No description provided for @settingsDateFormatTitle.
   ///
@@ -774,6 +858,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email'**
   String get accountEmail;
+
+  /// No description provided for @loginWelcomeBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back!'**
+  String get loginWelcomeBack;
+
+  /// No description provided for @loginGuestTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer without signing in'**
+  String get loginGuestTimer;
+
+  /// No description provided for @loginGreetPomo.
+  ///
+  /// In en, this message translates to:
+  /// **'Say hello to Pomo'**
+  String get loginGreetPomo;
+
+  /// No description provided for @loginContinueWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {provider}'**
+  String loginContinueWith(String provider);
 
   /// No description provided for @loginTitle.
   ///
@@ -1933,6 +2041,36 @@ abstract class AppLocalizations {
   /// **'Customize commands available from a hardware keyboard.'**
   String get settingsShortcutsSubtitle;
 
+  /// No description provided for @settingsShortcutsModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'Modifier'**
+  String get settingsShortcutsModifier;
+
+  /// No description provided for @settingsShortcutsAllCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'All commands'**
+  String get settingsShortcutsAllCommands;
+
+  /// No description provided for @settingsShortcutsByModifier.
+  ///
+  /// In en, this message translates to:
+  /// **'{modifier} shortcuts'**
+  String settingsShortcutsByModifier(String modifier);
+
+  /// No description provided for @settingsShortcutsEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit shortcut'**
+  String get settingsShortcutsEdit;
+
+  /// No description provided for @settingsShortcutsOr.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get settingsShortcutsOr;
+
   /// No description provided for @settingsShortcutsToggleSidebar.
   ///
   /// In en, this message translates to:
@@ -2821,6 +2959,18 @@ abstract class AppLocalizations {
   /// **'Not important'**
   String get priorityMatrixAxisNotImportant;
 
+  /// No description provided for @priorityMatrixShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all {count}'**
+  String priorityMatrixShowAll(int count);
+
+  /// No description provided for @priorityMatrixCollapse.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse'**
+  String get priorityMatrixCollapse;
+
   /// No description provided for @timelineSubtitle.
   ///
   /// In en, this message translates to:
@@ -3636,6 +3786,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Timed block'**
   String get timedBlock;
+
+  /// No description provided for @recurrenceWorkdays.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekdays'**
+  String get recurrenceWorkdays;
+
+  /// No description provided for @recurrenceWeekends.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekends'**
+  String get recurrenceWeekends;
+
+  /// No description provided for @recurrenceAllDays.
+  ///
+  /// In en, this message translates to:
+  /// **'All days'**
+  String get recurrenceAllDays;
+
+  /// No description provided for @recurrenceFirstDate.
+  ///
+  /// In en, this message translates to:
+  /// **'First date'**
+  String get recurrenceFirstDate;
+
+  /// No description provided for @recurrenceNextDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Next repeat'**
+  String get recurrenceNextDate;
 
   /// No description provided for @recurrenceTitle.
   ///
@@ -5822,7 +6002,7 @@ abstract class AppLocalizations {
   /// No description provided for @csvImportIssueMessage.
   ///
   /// In en, this message translates to:
-  /// **'{code, select, fileTooLarge{CSV file exceeds 16 MiB.} invalidUtf8{CSV must be valid UTF-8.} missingHeader{CSV header is missing.} malformed{Malformed CSV.} unknownHeader{Unknown header \"{value}\".} duplicateHeader{Duplicate header \"{value}\".} contentHeaderRequired{content header is required.} tooManyTasks{CSV cannot contain more than 1000 tasks.} tooManyFields{Row has more fields than the header.} contentRequired{content is required.} invalidPriority{priority must be an integer from 1 to 4.} invalidDate{{value} must use YYYY-MM-DD.} mixedSchedule{Due date cannot be combined with a timed schedule.} timedFieldsRequired{A timed schedule requires start_at, end_at and time_zone.} invalidTimestamp{{value} must be RFC3339 with an explicit UTC offset.} invalidTimeZone{time_zone must be a valid IANA name.} endBeforeStart{end_at must be after start_at.} invalidRecurrence{recurrence must be day, week or month.} invalidInteger{{value} must be an integer from 1 to 999.} intervalWithoutRecurrence{recurrence_interval requires recurrence.} recurrenceWithoutSchedule{recurrence requires a schedule.} doneTask{Done tasks cannot be imported.} invalidKey{{value} has an invalid format.} empty{CSV contains no tasks.} duplicateKey{Duplicate key \"{value}\".} parentCycle{parent_key references form a cycle.} missingParent{parent_key \"{value}\" does not exist.} childProject{A child task must use the same project as its parent.} other{The file could not be imported.}}'**
+  /// **'{code, select, fileTooLarge{CSV file exceeds 16 MiB.} invalidUtf8{CSV must be valid UTF-8.} missingHeader{CSV header is missing.} malformed{Malformed CSV.} unknownHeader{Unknown header \"{value}\".} duplicateHeader{Duplicate header \"{value}\".} contentHeaderRequired{content header is required.} tooManyTasks{CSV cannot contain more than 1000 tasks.} tooManyFields{Row has more fields than the header.} contentRequired{content is required.} invalidPriority{priority must be an integer from 1 to 4.} invalidDate{{value} must use YYYY-MM-DD.} mixedSchedule{Due date cannot be combined with a timed schedule.} timedFieldsRequired{A timed schedule requires start_at, end_at and time_zone.} invalidTimestamp{{value} must be RFC3339 with an explicit UTC offset.} invalidTimeZone{time_zone must be a valid IANA name.} endBeforeStart{end_at must be after start_at.} invalidWeekdays{recurrence_weekdays — Use week with unique days from 1 to 7 separated by |.} invalidRecurrence{recurrence must be day, week or month.} invalidInteger{{value} must be an integer from 1 to 999.} intervalWithoutRecurrence{recurrence_interval requires recurrence.} recurrenceWithoutSchedule{recurrence requires a schedule.} doneTask{Done tasks cannot be imported.} invalidKey{{value} has an invalid format.} empty{CSV contains no tasks.} duplicateKey{Duplicate key \"{value}\".} parentCycle{parent_key references form a cycle.} missingParent{parent_key \"{value}\" does not exist.} childProject{A child task must use the same project as its parent.} other{The file could not be imported.}}'**
   String csvImportIssueMessage(String code, String value);
 
   /// No description provided for @billingOfferDays.
@@ -7505,6 +7685,84 @@ abstract class AppLocalizations {
   /// **'Today is still in progress'**
   String get reportsDayInProgress;
 
+  /// No description provided for @reportsFocusStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus statistics'**
+  String get reportsFocusStats;
+
+  /// No description provided for @reportsYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Year'**
+  String get reportsYear;
+
+  /// No description provided for @reportsDailyAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily average'**
+  String get reportsDailyAverage;
+
+  /// No description provided for @reportsWeekMap.
+  ///
+  /// In en, this message translates to:
+  /// **'Week map'**
+  String get reportsWeekMap;
+
+  /// No description provided for @reportsHourHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Average focus time by starting hour'**
+  String get reportsHourHint;
+
+  /// No description provided for @reportsTwoHourHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Average focus time by two-hour start window'**
+  String get reportsTwoHourHint;
+
+  /// No description provided for @reportsPeak.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak'**
+  String get reportsPeak;
+
+  /// No description provided for @reportsHours.
+  ///
+  /// In en, this message translates to:
+  /// **'By hour'**
+  String get reportsHours;
+
+  /// No description provided for @reportsDays.
+  ///
+  /// In en, this message translates to:
+  /// **'By day'**
+  String get reportsDays;
+
+  /// No description provided for @reportsWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'By week'**
+  String get reportsWeeks;
+
+  /// No description provided for @reportsMonths.
+  ///
+  /// In en, this message translates to:
+  /// **'By month'**
+  String get reportsMonths;
+
+  /// No description provided for @reportsSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Sessions'**
+  String get reportsSessions;
+
+  /// No description provided for @reportsFilterProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by project'**
+  String get reportsFilterProject;
+
   /// No description provided for @reportsTimeByProject.
   ///
   /// In en, this message translates to:
@@ -7624,6 +7882,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rejected: {rejected}. Awaiting recovery: {repair}.'**
   String syncUnresolvedChanges(int rejected, int repair);
+
+  /// No description provided for @externalCalendars.
+  ///
+  /// In en, this message translates to:
+  /// **'External calendars'**
+  String get externalCalendars;
+
+  /// No description provided for @externalCalendarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show events in Calendar. Read-only, on this device only.'**
+  String get externalCalendarHint;
+
+  /// No description provided for @externalCalendarWeb.
+  ///
+  /// In en, this message translates to:
+  /// **'Read-only for this tab. The server must allow browser access (CORS).'**
+  String get externalCalendarWeb;
+
+  /// No description provided for @externalName.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar name'**
+  String get externalName;
+
+  /// No description provided for @externalUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get externalUsername;
+
+  /// No description provided for @externalPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'App password'**
+  String get externalPassword;
+
+  /// No description provided for @externalDeviceError.
+  ///
+  /// In en, this message translates to:
+  /// **'Check calendar permission and available Android calendars.'**
+  String get externalDeviceError;
+
+  /// No description provided for @externalReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the calendar. Check the direct HTTPS link, credentials and access.'**
+  String get externalReadError;
+
+  /// No description provided for @externalEvent.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled event'**
+  String get externalEvent;
 
   /// No description provided for @outlookCalendarTitle.
   ///
@@ -9096,7 +9408,7 @@ abstract class AppLocalizations {
   /// No description provided for @customAnalysisSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Choose which model turns the transcript into task drafts.'**
+  /// **'Choose which model turns the transcript into task drafts. You can also ask a connected MCP agent to set up your model on this device.'**
   String get customAnalysisSubtitle;
 
   /// No description provided for @customDefault.
@@ -9278,6 +9590,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'To continue, connect your model in voice input settings.'**
   String get customSetupRequired;
+
+  /// No description provided for @focusBlockDistractingSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Block distracting sites'**
+  String get focusBlockDistractingSites;
+
+  /// No description provided for @focusWebsiteSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Website settings'**
+  String get focusWebsiteSettings;
+
+  /// No description provided for @focusWebsiteConnectBrowser.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect browser'**
+  String get focusWebsiteConnectBrowser;
+
+  /// No description provided for @focusWebsiteBrowserRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a browser to apply website blocking.'**
+  String get focusWebsiteBrowserRequired;
+
+  /// No description provided for @focusWebsiteStrictLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish strict Focus to turn off website blocking.'**
+  String get focusWebsiteStrictLocked;
+
+  /// No description provided for @focusWebsiteLocalDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose sites to block during Focus. The list stays on this computer and works without an account.'**
+  String get focusWebsiteLocalDescription;
+
+  /// No description provided for @focusWebsiteDomainInstructions.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter one domain per line. Subdomains are included.'**
+  String get focusWebsiteDomainInstructions;
+
+  /// No description provided for @focusWebsiteInvalidDomain.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid website address on each line.'**
+  String get focusWebsiteInvalidDomain;
+
+  /// No description provided for @focusWebsiteSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save website settings. Try again.'**
+  String get focusWebsiteSaveError;
+
+  /// No description provided for @focusWebsiteSetupError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open browser setup. Try again.'**
+  String get focusWebsiteSetupError;
+
+  /// No description provided for @focusWebsiteSafariSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Safari settings'**
+  String get focusWebsiteSafariSettings;
+
+  /// No description provided for @focusWebsiteApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking in {browser}'**
+  String focusWebsiteApplied(String browser);
+
+  /// No description provided for @focusWebsiteConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'{browser} connected'**
+  String focusWebsiteConnected(String browser);
+
+  /// No description provided for @focusBlockDistractingApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Block distracting apps'**
+  String get focusBlockDistractingApps;
+
+  /// No description provided for @focusChooseBlockedApps.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose apps'**
+  String get focusChooseBlockedApps;
+
+  /// No description provided for @focusBlockedAppsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected apps are covered by Pomodoist while Focus protects work.'**
+  String get focusBlockedAppsDescription;
+
+  /// No description provided for @focusNoInstalledApps.
+  ///
+  /// In en, this message translates to:
+  /// **'No launchable apps were found.'**
+  String get focusNoInstalledApps;
+
+  /// No description provided for @focusAndroidSaveError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t save app blocking. Try again.'**
+  String get focusAndroidSaveError;
+
+  /// No description provided for @focusAccessibilityRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow accessibility access so Pomodoist can cover blocked apps and sites.'**
+  String get focusAccessibilityRequired;
+
+  /// No description provided for @focusAccessibilityEnable.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow access'**
+  String get focusAccessibilityEnable;
+
+  /// No description provided for @focusAccessibilityReady.
+  ///
+  /// In en, this message translates to:
+  /// **'App and site blocking is active on this device.'**
+  String get focusAccessibilityReady;
+
+  /// No description provided for @focusAccessibilityError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t open accessibility settings. Try again.'**
+  String get focusAccessibilityError;
 }
 
 class _AppLocalizationsDelegate

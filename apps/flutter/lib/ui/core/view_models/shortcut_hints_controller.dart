@@ -40,7 +40,7 @@ final class ShortcutHintsController extends ChangeNotifier {
     } else if (ordinaryDown || (otherModifier && !_visible)) {
       reset();
     } else if (primaryDown && !repeat && !_blocked && _timer == null) {
-      _timer = Timer(const Duration(seconds: 1), () {
+      _timer = Timer(const Duration(milliseconds: 300), () {
         _timer = null;
         _visible = true;
         notifyListeners();

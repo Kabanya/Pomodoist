@@ -111,10 +111,20 @@ class QuickAddInputViewModel extends Notifier<QuickAddInputState> {
               .where((p) => p.id != inboxProjectId && !p.isArchived)
               .map((p) => p.name)
         : state.labels.map((l) => l.name);
-    return names
-        .where((name) => name.toLowerCase().startsWith(query))
-        .take(6)
-        .map((name) => QuickAddSuggestion(token.marker, name));
+    // A fully typed name needs no completion. Keep unfinished quotes and
+    // edits inside a token eligible for suggestions.
+    final completeToken =
+        value.selection.extentOffset == token.end &&
+        !value.text.startsWith('"', token.start + 1);
+    final matches = <QuickAddSuggestion>[];
+    for (final name in names) {
+      final normalized = name.toLowerCase();
+      if (completeToken && normalized == query) return const [];
+      if (matches.length < 6 && normalized.startsWith(query)) {
+        matches.add(QuickAddSuggestion(token.marker, name));
+      }
+    }
+    return matches;
   }
 }
 

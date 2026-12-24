@@ -15,10 +15,7 @@ source "$script_dir/flavor.sh"
 flavor="$(pomodoist_flavor_name)"
 artifact_name="$(pomodoist_flavor_artifact_name "$flavor")"
 
-if [[ "$(uname -m)" != x86_64 ]]; then
-  echo 'The current AppImage release target is x86_64.' >&2
-  exit 69
-fi
+arch="$(uname -m)"
 
 for command_name in curl date find install realpath sha256sum; do
   if ! command -v "$command_name" > /dev/null 2>&1; then
@@ -90,21 +87,21 @@ linuxdeploy="${POMODOIST_LINUXDEPLOY:-}"
 if [[ -z "$linuxdeploy" ]]; then
   linuxdeploy="$(download_verified \
     linuxdeploy "$LINUXDEPLOY_URL" "$LINUXDEPLOY_SHA256" \
-    "$tool_dir/linuxdeploy-x86_64.AppImage")"
+    "$tool_dir/linuxdeploy-$arch.AppImage")"
 fi
 
 appimagetool="${POMODOIST_APPIMAGETOOL:-}"
 if [[ -z "$appimagetool" ]]; then
   appimagetool="$(download_verified \
     appimagetool "$APPIMAGETOOL_URL" "$APPIMAGETOOL_SHA256" \
-    "$tool_dir/appimagetool-x86_64.AppImage")"
+    "$tool_dir/appimagetool-$arch.AppImage")"
 fi
 
 runtime="${POMODOIST_APPIMAGE_RUNTIME:-}"
 if [[ -z "$runtime" ]]; then
   runtime="$(download_verified \
     appimage-runtime "$APPIMAGE_RUNTIME_URL" "$APPIMAGE_RUNTIME_SHA256" \
-    "$tool_dir/runtime-x86_64")"
+    "$tool_dir/runtime-$arch")"
 fi
 
 if [[ ! -x "$linuxdeploy" ]]; then
@@ -151,11 +148,12 @@ if [[ ! "$source_date_epoch" =~ ^[0-9]+$ ]]; then
   exit 64
 fi
 
-ARCH=x86_64 \
-VERSION="$version" \
+# Keep the release in AppStream. AppImageLauncher appends X-AppImage-Version
+# to the launcher name when appimagetool receives VERSION.
+ARCH=$arch \
 SOURCE_DATE_EPOCH="$source_date_epoch" \
 APPIMAGE_EXTRACT_AND_RUN=1 \
-  "$appimagetool" \
+  env -u VERSION "$appimagetool" \
     --no-appstream \
     --runtime-file "$runtime" \
     --comp zstd \

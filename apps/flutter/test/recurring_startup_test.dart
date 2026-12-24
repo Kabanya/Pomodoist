@@ -30,6 +30,90 @@ class _Reads extends QueryInterceptor {
 
 void main() {
   test(
+    'weekly selection survives sync queue, duplication and delete/undo',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await db.ensureSeedData();
+      final queue = DriftOutboxService(db);
+      final repository = DriftTaskRepository(db, queue);
+      final days = TaskWeekdays([1, 3, 5]);
+      final friday = DateTime(2030, 1, 4);
+      final schedule = TaskSchedule.allDay(
+        friday,
+        recurrence: TaskRecurrence(
+          interval: 1,
+          unit: TaskRecurrenceUnit.week,
+          seriesId: 'original',
+          weekdays: days,
+        ),
+      );
+      final id = (await repository.createTask(
+        CreateTaskInput(content: 'Weekly', schedule: schedule),
+      )).getOrThrow();
+      final pending = await queue.watchPending().first;
+      expect(
+        pending.singleWhere((c) => c.type == 'task.create').payloadJson,
+        contains('weekdays'),
+      );
+      final copyId = (await repository.duplicateTasks({
+        id,
+      }, includeSubtasks: false)).getOrThrow().single;
+      final copy = (await repository.watchTask(copyId).first)!.schedule!;
+      expect(copy.recurrence!.weekdays, days);
+      expect(copy.recurrenceSeriesKey, isNot('original'));
+
+      final batch = (await repository.deleteRecurringOccurrence(
+        id,
+        includeFollowing: false,
+      )).getOrThrow();
+      final active = await repository.watchTasks(const TaskQuery.all()).first;
+      final next = active.singleWhere((t) => t.id != copyId);
+      expect(next.schedule!.date, DateTime(2030, 1, 7));
+      expect(next.schedule!.recurrence, schedule.recurrence);
+      expect(
+        (await repository.restoreDeletedTasks(batch)).getOrThrow(),
+        isTrue,
+      );
+      final restored = await repository.watchTasks(const TaskQuery.all()).first;
+      expect(restored.map((t) => t.id), unorderedEquals([id, copyId]));
+      expect(restored.singleWhere((t) => t.id == id).schedule, schedule);
+    },
+  );
+
+  test('late materialization creates only one future weekday', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await db.ensureSeedData();
+    final repository = DriftTaskRepository(db, DriftOutboxService(db));
+    (await repository.createTask(
+      CreateTaskInput(
+        content: 'Study',
+        schedule: TaskSchedule.allDay(
+          DateTime(2026, 12, 15),
+          recurrence: TaskRecurrence(
+            interval: 2,
+            unit: TaskRecurrenceUnit.week,
+            seriesId: 'study',
+            weekdays: TaskWeekdays([2, 4]),
+          ),
+        ),
+      ),
+    )).getOrThrow();
+    for (var i = 0; i < 2; i++) {
+      (await repository.materializeDueRecurringTasks(
+        now: DateTime(2027, 1, 7),
+      )).getOrThrow();
+    }
+    final tasks = await repository.watchTasks(const TaskQuery.all()).first;
+    expect(tasks, hasLength(2));
+    expect(
+      tasks.singleWhere((t) => t.schedule!.recurrence != null).schedule!.date,
+      DateTime(2027, 1, 12),
+    );
+  });
+
+  test(
     'large task store coalesces bursts without duplicate occurrences',
     () async {
       final reads = _Reads();

@@ -230,7 +230,7 @@ Map<String, Map<String, Map<String, String>>> _identityByConfiguration(
     if (!line.startsWith('name = ')) continue;
 
     final bundleId = settings['PRODUCT_BUNDLE_IDENTIFIER'];
-    if (bundleId != null) {
+    if (bundleId != null && !bundleId.endsWith('.browserfocus')) {
       final target = bundleId.contains('focuswidget')
           ? 'PomodoistFocusWidgetExtension'
           : bundleId.contains('RunnerTests')
@@ -249,8 +249,8 @@ Map<String, Map<String, Map<String, String>>> _identityByConfiguration(
 ///
 /// A configuration block is a run of `key = value;` settings closed by
 /// `name = "<configuration>";`. The setting that identifies the target is the
-/// bundle identifier: the widget appends `.focuswidget`, and the app is the
-/// only target left.
+/// bundle identifier: the widget appends `.focuswidget`. Other extensions
+/// and test targets do not participate in this App Group contract.
 Map<String, Map<String, String>> _entitlementsByConfiguration(String project) {
   final configurations = <String, Map<String, String>>{};
   String? entitlements;
@@ -262,9 +262,12 @@ Map<String, Map<String, String>> _entitlementsByConfiguration(String project) {
       entitlements = _setting(line, 'CODE_SIGN_ENTITLEMENTS = ');
     } else if (line.startsWith('PRODUCT_BUNDLE_IDENTIFIER = ')) {
       final bundleId = _setting(line, 'PRODUCT_BUNDLE_IDENTIFIER = ');
-      target = bundleId.contains('focuswidget')
-          ? 'PomodoistFocusWidgetExtension'
-          : 'Runner';
+      if (bundleId.endsWith('.focuswidget')) {
+        target = 'PomodoistFocusWidgetExtension';
+      } else if (!bundleId.endsWith('.browserfocus') &&
+          !bundleId.contains('RunnerTests')) {
+        target = 'Runner';
+      }
     } else if (line.startsWith('name = ')) {
       final name = _setting(line, 'name = ');
       // Project-level configurations carry no bundle identifier; they are not

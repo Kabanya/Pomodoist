@@ -60,6 +60,7 @@ class _QuickAddInputState extends ConsumerState<QuickAddInput> {
     if (oldWidget.controller != widget.controller) {
       oldWidget.controller.removeListener(_handleTextChanged);
       widget.controller.addListener(_handleTextChanged);
+      _lastValueWithSuggestions = null;
       _hiddenForText = null;
     }
     if (oldWidget.focusNode != widget.focusNode) {
@@ -100,14 +101,12 @@ class _QuickAddInputState extends ConsumerState<QuickAddInput> {
       },
       onSelected: _insertSuggestion,
       fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+        final showHints =
+            _hiddenForText != controller.text &&
+            viewModel.suggestions(controller.value).isNotEmpty;
         return ShortcutHintsScope(
-          enabled:
-              widget.enabled &&
-              _hiddenForText != controller.text &&
-              viewModel.suggestions(controller.value).isNotEmpty,
-          identity:
-              _hiddenForText != controller.text &&
-              viewModel.suggestions(controller.value).isNotEmpty,
+          enabled: widget.enabled && showHints,
+          identity: showHints,
           hints: [
             ShortcutHint(
               context.l10n.shortcutHintsAcceptSuggestion,
@@ -120,29 +119,37 @@ class _QuickAddInputState extends ConsumerState<QuickAddInput> {
               if (event is! KeyDownEvent) {
                 return KeyEventResult.ignored;
               }
-              final suggestions = viewModel.suggestions(controller.value);
-              final hasSuggestions =
-                  _hiddenForText != controller.text && suggestions.isNotEmpty;
-              if (event.logicalKey == LogicalKeyboardKey.escape &&
-                  hasSuggestions) {
+              final key = event.logicalKey;
+              if (key != LogicalKeyboardKey.escape &&
+                  key != LogicalKeyboardKey.enter &&
+                  key != LogicalKeyboardKey.numpadEnter &&
+                  key != LogicalKeyboardKey.tab) {
+                return KeyEventResult.ignored;
+              }
+              if (_hiddenForText == controller.text ||
+                  viewModel.suggestions(controller.value).isEmpty) {
+                return KeyEventResult.ignored;
+              }
+              if (key == LogicalKeyboardKey.escape) {
                 setState(() => _hiddenForText = controller.text);
                 return KeyEventResult.handled;
               }
-              if ((event.logicalKey == LogicalKeyboardKey.enter ||
-                      event.logicalKey == LogicalKeyboardKey.numpadEnter ||
-                      event.logicalKey == LogicalKeyboardKey.tab) &&
-                  hasSuggestions) {
-                _valueBeforeSelection = controller.value;
-                onFieldSubmitted();
-                return KeyEventResult.handled;
+              _valueBeforeSelection = controller.value;
+              onFieldSubmitted();
+              // Moving the caret can match a token without opening the
+              // autocomplete overlay. Only consume a real selection.
+              if (_valueBeforeSelection != null) {
+                _valueBeforeSelection = null;
+                return KeyEventResult.ignored;
               }
-              return KeyEventResult.ignored;
+              return KeyEventResult.handled;
             },
             child: TextField(
               key: widget.textFieldKey,
               controller: controller,
               focusNode: focusNode,
               autofocus: widget.autofocus,
+              selectAllOnFocus: false,
               enabled: widget.enabled,
               minLines: 1,
               maxLines: widget.maxLines,
@@ -156,6 +163,9 @@ class _QuickAddInputState extends ConsumerState<QuickAddInput> {
         );
       },
       optionsViewBuilder: (context, onSelected, options) {
+        if (_hiddenForText == widget.controller.text) {
+          return const SizedBox.shrink();
+        }
         final items = options.toList();
         return Align(
           alignment: Alignment.topLeft,
@@ -212,7 +222,15 @@ class _QuickAddInputState extends ConsumerState<QuickAddInput> {
   }
 
   void _handleTextChanged() {
-    if (_hiddenForText != null && _hiddenForText != widget.controller.text) {
+    final value = widget.controller.value;
+    final previous = _lastValueWithSuggestions;
+    // RawAutocomplete retains its old options on selection-only edits.
+    // Don't apply a project or label suggestion at a different caret.
+    if (previous != null &&
+        previous.text == value.text &&
+        previous.selection != value.selection) {
+      setState(() => _hiddenForText = value.text);
+    } else if (_hiddenForText != null && _hiddenForText != value.text) {
       setState(() => _hiddenForText = null);
     }
   }

@@ -14,6 +14,7 @@ import 'package:pomodoist/domain/models/focus/focus_view_mode.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_screen.dart';
 import 'package:pomodoist/ui/settings/widgets/pomodoist_account_actions.dart';
 import 'package:pomodoist/ui/settings/widgets/auth_surfaces.dart';
+import 'package:pomodoist/ui/settings/widgets/login_welcome_card.dart';
 import 'package:pomodoist/ui/settings/view_models/auth_view_model.dart';
 
 class LoginScreen extends ConsumerWidget {
@@ -82,10 +83,12 @@ class LoginScreen extends ConsumerWidget {
           )
         : PomodoistAccountOverviewPanel(
             profile: auth.profile,
+            compact: true,
             onRefresh: () => ref.read(authViewModelProvider.notifier).refresh(),
             actions: pomodoistAccountSignInActions(
               context: context,
               canSignIn: auth.canSignIn,
+              welcomeStyle: true,
               redirectTo: redirectTo,
               onSignedIn: () => context.go(returnTo),
               appleLabel: l10n.accountApple,
@@ -94,12 +97,6 @@ class LoginScreen extends ConsumerWidget {
             ),
           );
 
-    final footer = AuthRouteLink(
-      prompt: l10n.loginCreateAccountPrompt,
-      action: l10n.loginCreateAccountAction,
-      route: authRoute('/register', returnTo),
-      buttonKey: const Key('login-register-link'),
-    );
     final authContent = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -119,35 +116,18 @@ class LoginScreen extends ConsumerWidget {
         authPanel,
       ],
     );
-    if (!showGuestTimer) {
-      return AuthScaffold(
-        title: l10n.loginTitle,
-        subtitle: l10n.onboardingAccountSubtitle,
-        footer: footer,
-        child: authContent,
-      );
-    }
-    return _GuestLoginSwitcher(
-      title: l10n.loginTitle,
-      subtitle: l10n.onboardingAccountSubtitle,
-      footer: footer,
+    final welcome = LoginWelcomeCard(
+      registerRoute: authRoute('/register', returnTo),
       child: authContent,
     );
+    if (!showGuestTimer) return Scaffold(body: welcome);
+    return _GuestLoginSwitcher(child: welcome);
   }
 }
 
 class _GuestLoginSwitcher extends StatefulWidget {
-  const _GuestLoginSwitcher({
-    required this.title,
-    required this.subtitle,
-    required this.child,
-    required this.footer,
-  });
-
-  final String title;
-  final String subtitle;
+  const _GuestLoginSwitcher({required this.child});
   final Widget child;
-  final Widget footer;
 
   @override
   State<_GuestLoginSwitcher> createState() => _GuestLoginSwitcherState();
@@ -186,60 +166,34 @@ class _GuestLoginSwitcherState extends State<_GuestLoginSwitcher>
     final duration = AppMotion.duration(context, _duration);
     final child = _timerOpen
         ? _GuestTimerScaffold(onClose: () => _setTimerOpen(false))
-        : Column(
-            children: [
-              Expanded(
-                child: AuthScaffold(
-                  title: widget.title,
-                  subtitle: widget.subtitle,
-                  footer: widget.footer,
-                  child: widget.child,
-                ),
-              ),
-              SafeArea(
-                child: Align(
-                  alignment: Alignment.bottomCenter,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 12, bottom: 12),
-                    child: AnimatedBuilder(
-                      key: const Key('guest-timer-cta'),
-                      animation: _ctaMotionController,
-                      builder: (context, child) => Transform.translate(
-                        offset: Offset(
-                          0,
-                          -6 *
-                              Curves.easeInOutSine.transform(
-                                _ctaMotionController.value,
-                              ),
-                        ),
-                        child: child,
+        : Material(
+            color: LoginWelcomeCard.paletteOf(context).surfaceTint,
+            child: Column(
+              children: [
+                Expanded(child: widget.child),
+                SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+                  child: AnimatedBuilder(
+                    key: const Key('guest-timer-cta'),
+                    animation: _ctaMotionController,
+                    builder: (context, child) => Transform.translate(
+                      offset: Offset(
+                        0,
+                        -6 *
+                            Curves.easeInOutSine.transform(
+                              _ctaMotionController.value,
+                            ),
                       ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'Pomodoro here',
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  fontWeight: FontWeight.w600,
-                                  letterSpacing: 0.6,
-                                ),
-                          ),
-                          const SizedBox(height: 6),
-                          IconButton.filledTonal(
-                            key: const Key('guest-timer-open'),
-                            tooltip: context.l10n.focusTitle,
-                            onPressed: () => _setTimerOpen(true),
-                            icon: const Icon(LucideIcons.chevronDown),
-                          ),
-                        ],
-                      ),
+                      child: child,
+                    ),
+                    child: _GuestTimerButton(
+                      onPressed: () => _setTimerOpen(true),
                     ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           );
     return ClipRect(
       child: AnimatedSwitcher(
@@ -276,6 +230,45 @@ class _GuestLoginSwitcherState extends State<_GuestLoginSwitcher>
       return;
     }
     _ctaMotionController.repeat(reverse: true);
+  }
+}
+
+class _GuestTimerButton extends StatelessWidget {
+  const _GuestTimerButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = LoginWelcomeCard.paletteOf(context);
+    return OutlinedButton(
+      key: const Key('guest-timer-open'),
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        foregroundColor: colors.accent,
+        backgroundColor: colors.surface,
+        side: BorderSide(color: colors.border),
+        shape: const StadiumBorder(),
+        textStyle: Theme.of(context).textTheme.titleSmall,
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(LucideIcons.timer, size: 18),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(
+              context.l10n.loginGuestTimer,
+              textAlign: TextAlign.center,
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Icon(LucideIcons.chevronDown, size: 16),
+        ],
+      ),
+    );
   }
 }
 

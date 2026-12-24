@@ -37,8 +37,8 @@ class _TimelineCompactTaskBlock extends ConsumerWidget {
     final projectColor = projectColorValue(projectHex);
     final schedule = task.schedule;
     final timeRange = schedule?.isTimed == true
-        ? '${_formatMinutes(timelineStartMinutes(schedule!))} – '
-              '${_formatMinutes(timelineEndMinutes(schedule))}'
+        ? '${_formatMinutes(context, timelineStartMinutes(schedule!))} – '
+              '${_formatMinutes(context, timelineEndMinutes(schedule))}'
         : null;
     final projectName =
         project?.displayName(context.l10n) ??

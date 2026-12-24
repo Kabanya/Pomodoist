@@ -401,6 +401,31 @@ class TaskEditorViewModel extends Notifier<TaskEditorState> {
   }
 }
 
+// Materialization moves the rule to the next occurrence. Only the Repeat
+// editor follows it; dates and other properties still edit the selected task.
+final taskRecurrenceTargetProvider = Provider.autoDispose
+    .family<AsyncValue<TaskItem>, TaskItem>((ref, task) {
+      final seriesId = task.schedule?.recurrenceSeriesId;
+      if (seriesId == null) return AsyncData(task);
+
+      // A completed occurrence can still own the rule until the next scan.
+      for (final query in const [TaskQuery.all(), TaskQuery.completed()]) {
+        final tasks = ref.watch(tasksByQueryProvider(query));
+        if (tasks.hasError) {
+          return AsyncError(tasks.error!, tasks.stackTrace!);
+        }
+        if (!tasks.hasValue) return const AsyncLoading();
+        for (final candidate in tasks.requireValue) {
+          if (candidate.scopeId == task.scopeId &&
+              candidate.schedule?.recurrence?.seriesId == seriesId) {
+            return AsyncData(candidate);
+          }
+        }
+      }
+      // A series that was stopped has no active rule.
+      return AsyncData(task);
+    });
+
 typedef TaskScheduleState = ({
   DateTime now,
   TaskTimeState? timeState,

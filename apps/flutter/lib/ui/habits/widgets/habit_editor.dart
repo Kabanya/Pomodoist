@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/tasks/widgets/project_select.dart';
 import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/habits/widgets/habit_overview.dart';
 import 'package:pomodoist/ui/habits/widgets/habit_presentation.dart';
@@ -389,7 +390,9 @@ class _HabitEditorState extends ConsumerState<HabitEditor> {
                           spacing: 4,
                           runSpacing: 4,
                           children: [
-                            for (var d = 1; d <= 7; d++)
+                            for (final d in AppDateFormatter.of(
+                              context,
+                            ).weekStart.days)
                               Semantics(
                                 selected: _weekdays.contains(d),
                                 child: ShadButton.secondary(
@@ -659,29 +662,16 @@ class _HabitEditorState extends ConsumerState<HabitEditor> {
                       ),
                     _field(
                       l.habitProject,
-                      ShadSelect<String>(
-                        key: ValueKey(_project),
-                        initialValue: _project ?? '',
+                      ProjectSelect(
+                        projects: view.projects,
+                        selectedId: _project,
+                        specialOption: (
+                          label: l.habitNoProject,
+                          icon: LucideIcons.folder,
+                        ),
                         enabled: !view.saving,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
-                        ),
-                        options: [
-                          ShadOption(value: '', child: Text(l.habitNoProject)),
-                          for (final p in view.projects)
-                            ShadOption(value: p.id, child: Text(p.name)),
-                        ],
-                        selectedOptionBuilder: (context, value) => Text(
-                          view.projects
-                                  .where((p) => p.id == value)
-                                  .firstOrNull
-                                  ?.name ??
-                              l.habitNoProject,
-                        ),
-                        onChanged: (value) => setState(
-                          () => _project = value == '' ? null : value,
-                        ),
+                        expands: true,
+                        onChanged: (value) => setState(() => _project = value),
                       ),
                     ),
                     InkWell(
@@ -737,7 +727,9 @@ class _HabitEditorState extends ConsumerState<HabitEditor> {
                                   setState(() => _time = value);
                                 }
                               },
-                              child: Text(_time.format(context)),
+                              child: Text(
+                                AppDateFormatter.of(context).time(_time),
+                              ),
                             ),
                           ),
                         ),

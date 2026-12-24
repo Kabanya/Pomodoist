@@ -1,0 +1,25 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" style="@style/WidgetPanel"
+    android:orientation="horizontal" android:paddingTop="9dp" android:paddingBottom="4dp">
+    <LinearLayout android:layout_width="0dp" android:layout_height="match_parent"
+        android:layout_weight="1.8" android:orientation="vertical">
+        <TextView android:id="@+id/widget_phase" style="@style/WidgetPhase" />
+        <include layout="@layout/widget_timer" android:layout_width="match_parent"
+            android:layout_height="0dp" android:layout_weight="1" />
+        <TextView android:id="@+id/widget_title" style="@style/WidgetText"
+            android:text="Pomodoist" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+            android:orientation="horizontal" android:gravity="center_vertical">
+            <ImageButton android:id="@+id/widget_control" style="@style/WidgetControl"
+                android:background="@null" />
+            <TextView android:id="@+id/widget_next" style="@style/WidgetText"
+                android:layout_marginStart="6dp" android:maxLines="2"
+                android:textSize="12sp" android:textColor="@color/widget_muted"
+                android:text="@string/widget_start" />
+        </LinearLayout>
+    </LinearLayout>
+    <ImageView android:id="@+id/widget_mascot" android:layout_width="0dp"
+        android:layout_height="match_parent" android:layout_weight="1"
+        android:importantForAccessibility="no" android:scaleType="fitCenter"
+        android:src="@drawable/widget_calm" />
+</LinearLayout>

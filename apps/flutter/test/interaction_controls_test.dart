@@ -28,6 +28,7 @@ import 'package:app_account/app_account.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -299,7 +300,7 @@ void main() {
     await _pumpFrames(tester);
 
     expect(_routerUri(router), '/login');
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
   });
 
   testWidgets('login remains available while app startup is pending', (
@@ -317,7 +318,7 @@ void main() {
     await _pumpFrames(tester);
 
     expect(_routerUri(router), '/login');
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
     expect(find.byKey(const Key('app-startup-loading')), findsNothing);
   });
 
@@ -610,6 +611,55 @@ void main() {
     expect(find.text('Task deleted'), findsOneWidget);
     expect(find.text('Focus history'), findsNothing);
   });
+
+  testWidgets(
+    'task title tap inserts at the tapped character without replacing the title',
+    (tester) async {
+      late GoRouter router;
+      const title = 'Plan launch';
+      final harness = await _pumpApp(
+        tester,
+        onRouter: (value) => router = value,
+        tasks: [_task('task-1', title)],
+      );
+      router.go('/task/task-1');
+      await _pumpFrames(tester);
+
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.byKey(const Key('task-title-display')),
+      );
+      final letter = paragraph
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 5, extentOffset: 6),
+          )
+          .single
+          .toRect();
+      await tester.tapAt(
+        paragraph.localToGlobal(
+          letter.centerLeft + Offset(letter.width / 4, 0),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(
+        find.byKey(const Key('task-title-editor')),
+      );
+      final value = field.controller!.value;
+      expect(value.selection, const TextSelection.collapsed(offset: 5));
+      tester.testTextInput.updateEditingValue(
+        value.replaced(value.selection, 'the '),
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _pumpFrames(tester);
+      expect(
+        harness.taskRepository.updatePatches.single.content,
+        'Plan the launch',
+      );
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('task detail title edits inline', (tester) async {
     late GoRouter router;
@@ -1808,6 +1858,42 @@ void main() {
     }
   });
 
+  testWidgets(
+    'wide matrix reveals one list without moving the other quadrants',
+    (tester) async {
+      late GoRouter router;
+      await _pumpApp(
+        tester,
+        onRouter: (value) => router = value,
+        size: const Size(1440, 900),
+        tasks: [
+          for (final p in [1, 2, 3, 4])
+            for (var index = 1; index <= 8; index++)
+              _task('p$p-$index', 'Task $p.$index', priority: p),
+        ],
+      );
+      router.go('/priority-matrix');
+      await _pumpFrames(tester);
+
+      final other = find.byKey(const Key('priority-matrix-quadrant-p4'));
+      final initial = tester.getRect(other);
+      expect(initial.bottom, lessThanOrEqualTo(900));
+      for (final p in [1, 2, 3, 4]) {
+        expect(find.text('Task $p.3'), findsOneWidget);
+        expect(find.text('Task $p.4'), findsNothing);
+      }
+      await tester.tap(find.byKey(const Key('priority-matrix-show-all-p1')));
+      await _pumpFrames(tester);
+      expect(find.text('Task 1.4'), findsOneWidget);
+      expect(find.text('Task 4.4'), findsNothing);
+      expect(tester.getRect(other), initial);
+      await tester.tap(find.byKey(const Key('priority-matrix-collapse-p1')));
+      await _pumpFrames(tester);
+      expect(find.text('Task 1.4'), findsNothing);
+      expect(tester.getRect(other), initial);
+    },
+  );
+
   testWidgets('priority matrix quick add creates task with quadrant priority', (
     tester,
   ) async {
@@ -1821,14 +1907,18 @@ void main() {
 
     router.go('/priority-matrix');
     await _pumpFrames(tester);
-    final p3 = find.byKey(const Key('priority-matrix-quadrant-p3')).first;
+    final p3 = find.byKey(const Key('priority-matrix-quadrant-p3'));
+    expect(
+      find.descendant(of: p3, matching: find.byType(QuickAddBar)),
+      findsNothing,
+    );
+    await tester.tap(find.byKey(const Key('priority-matrix-add-p3')));
+    await _pumpFrames(tester);
     await tester.enterText(
-      find.descendant(of: p3, matching: find.byType(TextField)).first,
+      find.byKey(const Key('sidebar-quick-add-input')),
       'Matrix created task',
     );
-    await tester.tap(
-      find.descendant(of: p3, matching: find.byTooltip('Add')).first,
-    );
+    await tester.tap(find.byKey(const Key('sidebar-quick-add-submit')));
     await _pumpFrames(tester);
 
     final input = harness.taskRepository.createdInputs.single;

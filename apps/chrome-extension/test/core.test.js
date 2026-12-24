@@ -31,7 +31,7 @@ test('timed schedules are filtered by local start day', () => {
 test('date-only reschedule preserves local time, duration, timezone and recurrence', () => {
   const old = { type: 'timed', start: new Date(2026, 8, 7, 9, 15).toISOString(),
     end: new Date(2026, 8, 7, 10, 45).toISOString(), timeZone: 'Europe/Amsterdam',
-    recurrence: { unit: 'week', interval: 1, seriesId: 'series' } };
+    recurrence: { unit: 'week', interval: 1, weekdays: [1, 3, 5], seriesId: 'series' } };
   const next = schedule('2026-09-09', undefined, undefined, JSON.stringify(old));
   const s = JSON.parse(next);
   assert.equal(new Date(s.start).getDate(), 9);

@@ -20,7 +20,7 @@ class DistractionNativeApp {
     if (id is! String ||
         name is! String ||
         platform is! String ||
-        !const ['macos', 'windows', 'linux'].contains(platform) ||
+        !const ['macos', 'windows', 'linux', 'android'].contains(platform) ||
         !id.startsWith('$platform:') ||
         id.length <= platform.length + 1 ||
         id.length > 512 ||
@@ -120,6 +120,10 @@ class DistractionNativeGateway {
   Future<void> startDiscovery() => _invoke('startDiscovery');
   Future<void> stopDiscovery() => _invoke('stopDiscovery');
   Future<void> clearProtection() => _invoke('clearProtection');
+  Future<void> showFocusWindow() =>
+      _channel.invokeMethod<void>('showFocusWindow');
+  Future<void> openSafariExtensionSettings() =>
+      _channel.invokeMethod<void>('openSafariExtensionSettings');
   Future<void> allowQuit() async {
     await clearProtection();
     await _channel.invokeMethod<void>('allowQuit');
@@ -133,15 +137,49 @@ class DistractionNativeGateway {
     required DateTime expiresAt,
     Uint8List? mascotImage,
     bool countdown = true,
+    List<String> blockedDomains = const [],
   }) => _invoke('setProtection', {
     'active': active,
     'blockedApps': blockedApps,
+    'blockedDomains': blockedDomains,
     'taskTitle': taskTitle,
     'remainingSeconds': remainingSeconds,
     'countdown': countdown,
     'expiresAt': expiresAt.toUtc().toIso8601String(),
     'mascotImage': ?mascotImage,
   });
+
+  /// Whether the Android accessibility service is enabled by the user.
+  Future<bool> accessibilityEnabled() async {
+    try {
+      return await _channel.invokeMethod<bool>('accessibilityEnabled') == true;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  Future<bool> openAccessibilitySettings() async {
+    try {
+      return await _channel.invokeMethod<bool>('openAccessibilitySettings') ==
+          true;
+    } on MissingPluginException {
+      return false;
+    }
+  }
+
+  /// Launchable applications on this device, in the shared resource identity
+  /// format (`android:<package>`).
+  Future<List<DistractionNativeApp>> installedApps() async {
+    try {
+      final raw = await _channel.invokeListMethod<dynamic>('installedApps');
+      return [
+        for (final value in raw ?? const [])
+          ?DistractionNativeApp.fromNative(value),
+      ];
+    } on MissingPluginException {
+      return const [];
+    }
+  }
 
   Future<void> dispose() async {
     try {

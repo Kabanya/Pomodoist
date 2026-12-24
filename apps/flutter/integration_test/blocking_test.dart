@@ -47,7 +47,7 @@ class _Notifications extends NotificationScheduler {
   Future<void> cancelReengagementReminder() async {}
   @override
   Future<void> scheduleReengagementReminder({
-    required DateTime firstAt,
+    required List<DateTime> scheduledDates,
     required NotificationCopy copy,
   }) async {}
   @override

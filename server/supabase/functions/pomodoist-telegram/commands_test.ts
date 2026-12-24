@@ -57,7 +57,7 @@ test('validates real calendar dates and timed durations', () => {
     assert.throws(() => validateCommand(command('task.update', { patch: { dueJson: JSON.stringify(due) } })));
 });
 test('schedule edits update duration and preserve recurrence metadata', () => {
-  const recurrence = { frequency: 'daily', interval: 1, seriesId: id };
+  const recurrence = { unit: 'week', interval: 1, weekdays: [1, 3, 5], seriesId: id };
   const ops = taskOperations(state([{ ...task, dueJson: JSON.stringify({ type: 'allDay', date: '2026-09-07', recurrence }) }]), command('task.update', { patch: { dueJson: JSON.stringify({ type: 'allDay', date: '2026-09-08' }) } }), now)!;
   assert.deepEqual(JSON.parse(String(ops[0].payload.dueJson)).recurrence, recurrence); assert.equal(ops[0].payload.durationSeconds, null);
 });

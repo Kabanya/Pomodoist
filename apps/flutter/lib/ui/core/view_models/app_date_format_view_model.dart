@@ -10,38 +10,56 @@ final appDateFormatProvider =
       AppDateFormatController.new,
     );
 
-class AppDateFormatController extends Notifier<AppDateFormat> {
+final appTimeFormatProvider =
+    NotifierProvider<FormatPreference<AppTimeFormat>, AppTimeFormat>(
+      () => FormatPreference('app.timeFormat', AppTimeFormat.values),
+    );
+
+final appWeekStartProvider =
+    NotifierProvider<FormatPreference<AppWeekStart>, AppWeekStart>(
+      () => FormatPreference('app.weekStart', AppWeekStart.values),
+    );
+
+class AppDateFormatController extends FormatPreference<AppDateFormat> {
+  AppDateFormatController()
+    : super(appDateFormatPreferenceKey, AppDateFormat.values);
+}
+
+class FormatPreference<T extends Enum> extends Notifier<T> {
+  FormatPreference(this.key, this.options);
+  final String key;
+  final List<T> options;
+
   late Future<void> ready;
   bool _edited = false;
   Future<void> _writes = Future.value();
 
   @override
-  AppDateFormat build() {
+  T build() {
     ready = _load();
-    return AppDateFormat.automatic;
+    return options.first;
   }
 
   Future<void> _load() async {
     try {
       final saved = (await ref.read(preferencesRepositoryProvider).read([
-        appDateFormatPreferenceKey,
+        key,
       ])).getOrThrow();
       if (ref.mounted && !_edited) {
-        state = AppDateFormat.fromStorageValue(
-          saved[appDateFormatPreferenceKey],
+        state = options.firstWhere(
+          (option) => option.name == saved[key],
+          orElse: () => options.first,
         );
       }
     } catch (error) {
-      debugPrint('Could not load date format: $error');
+      debugPrint('Could not load $key: $error');
     }
   }
 
-  Future<void> setFormat(AppDateFormat format) {
+  Future<void> setFormat(T format) {
     final repository = ref.read(preferencesRepositoryProvider);
     final writing = _writes.then((_) async {
-      (await repository.write({
-        appDateFormatPreferenceKey: format.name,
-      })).getOrThrow();
+      (await repository.write({key: format.name})).getOrThrow();
       _edited = true;
       if (ref.mounted) state = format;
     });

@@ -87,6 +87,36 @@ bool shortcutHintsSupported(TargetPlatform platform) => switch (platform) {
   _ => false,
 };
 
+enum _HintModifier {
+  control,
+  alt,
+  meta,
+  shift;
+
+  String labelFor(TargetPlatform platform) => switch ((this, platform)) {
+    (_HintModifier.control, TargetPlatform.macOS) => '⌃',
+    (_HintModifier.control, _) => 'Ctrl',
+    (_HintModifier.alt, TargetPlatform.macOS) => '⌥',
+    (_HintModifier.alt, _) => 'Alt',
+    (_HintModifier.meta, TargetPlatform.macOS) => '⌘',
+    (_HintModifier.meta, TargetPlatform.windows) => 'Win',
+    (_HintModifier.meta, _) => 'Super',
+    (_HintModifier.shift, _) => 'Shift',
+  };
+}
+
+_HintModifier? _modifierOf(PhysicalKeyboardKey key) => switch (key) {
+  PhysicalKeyboardKey.controlLeft ||
+  PhysicalKeyboardKey.controlRight => _HintModifier.control,
+  PhysicalKeyboardKey.altLeft ||
+  PhysicalKeyboardKey.altRight => _HintModifier.alt,
+  PhysicalKeyboardKey.metaLeft ||
+  PhysicalKeyboardKey.metaRight => _HintModifier.meta,
+  PhysicalKeyboardKey.shiftLeft ||
+  PhysicalKeyboardKey.shiftRight => _HintModifier.shift,
+  _ => null,
+};
+
 /// One observer per Flutter view; never consumes hardware events.
 class ShortcutHintsHost extends StatefulWidget {
   const ShortcutHintsHost({super.key, required this.child});
@@ -99,10 +129,18 @@ class _ShortcutHintsHostState extends State<ShortcutHintsHost>
     with WidgetsBindingObserver {
   final controller = ShortcutHintsController();
   final scopes = <_ShortcutHintsScopeState>[];
+  final _pressedKeys = <PhysicalKeyboardKey>{};
   _ShortcutHintsScopeState? active;
+  _HintModifier? _trigger;
   Object? _identity;
   bool _focused = true;
   bool get supported => shortcutHintsSupported(defaultTargetPlatform);
+  String get releaseModifierLabel =>
+      (_trigger ??
+              (defaultTargetPlatform == TargetPlatform.macOS
+                  ? _HintModifier.meta
+                  : _HintModifier.control))
+          .labelFor(defaultTargetPlatform);
 
   @override
   void initState() {
@@ -124,13 +162,9 @@ class _ShortcutHintsHostState extends State<ShortcutHintsHost>
     controller.setFocused(state == AppLifecycleState.resumed && _focused);
   }
 
-  bool get _primaryPressed => defaultTargetPlatform == TargetPlatform.macOS
-      ? HardwareKeyboard.instance.isMetaPressed
-      : HardwareKeyboard.instance.isControlPressed;
-
   void reset() {
     controller.reset();
-    if (!_primaryPressed) controller.key(primary: false);
+    if (_trigger == null) controller.key(primary: false);
   }
 
   void _sync() {
@@ -171,10 +205,26 @@ class _ShortcutHintsHostState extends State<ShortcutHintsHost>
 
   bool _key(KeyEvent event) {
     if (!supported) return false;
+    final key = event.physicalKey;
+    // Platform state reconciliation can synthesize keys such as Num Lock or
+    // AltGr. Only real presses participate, but any release clears a held key.
+    final down = event is KeyDownEvent && !event.synthesized;
+    if (down) {
+      _pressedKeys.add(key);
+    } else if (event is KeyUpEvent) {
+      _pressedKeys.remove(key);
+    }
+    final heldModifiers = _pressedKeys.map(_modifierOf).toSet();
+    final modifier = _modifierOf(key);
+    if (!heldModifiers.contains(_trigger)) _trigger = null;
+    if (_trigger == null &&
+        down &&
+        _pressedKeys.length == 1 &&
+        modifier != _HintModifier.shift) {
+      _trigger = modifier;
+    }
+    final trigger = _trigger;
     _sync();
-    final keyboard = HardwareKeyboard.instance;
-    final apple = defaultTargetPlatform == TargetPlatform.macOS;
-    final primary = apple ? keyboard.isMetaPressed : keyboard.isControlPressed;
     if (!_focused ||
         (FocusManager.instance.primaryFocus?.context != null &&
             View.maybeOf(
@@ -185,39 +235,16 @@ class _ShortcutHintsHostState extends State<ShortcutHintsHost>
         !active!.widget.enabled ||
         active!.widget.hints.isEmpty) {
       controller.reset();
-      if (!primary) controller.key(primary: false);
+      if (trigger == null) controller.key(primary: false);
       return false;
     }
-    final key = event.logicalKey;
-    final primaryKey = apple
-        ? key == LogicalKeyboardKey.metaLeft ||
-              key == LogicalKeyboardKey.metaRight
-        : key == LogicalKeyboardKey.controlLeft ||
-              key == LogicalKeyboardKey.controlRight;
-    final modifiers = <LogicalKeyboardKey>{
-      LogicalKeyboardKey.shiftLeft,
-      LogicalKeyboardKey.shiftRight,
-      LogicalKeyboardKey.altLeft,
-      LogicalKeyboardKey.altRight,
-      LogicalKeyboardKey.controlLeft,
-      LogicalKeyboardKey.controlRight,
-      LogicalKeyboardKey.metaLeft,
-      LogicalKeyboardKey.metaRight,
-    };
-    final modifier = modifiers.contains(key);
-    final ordinaryHeld = keyboard.logicalKeysPressed.any(
-      (key) => !modifiers.contains(key),
-    );
     controller.key(
-      primary: primary,
-      primaryDown: primaryKey && event is KeyDownEvent,
-      ordinaryDown:
-          ordinaryHeld ||
-          (!modifier && (event is KeyDownEvent || event is KeyRepeatEvent)),
-      otherModifier:
-          keyboard.isShiftPressed ||
-          keyboard.isAltPressed ||
-          (apple ? keyboard.isControlPressed : keyboard.isMetaPressed),
+      primary: trigger != null,
+      primaryDown: down && trigger != null && modifier == trigger,
+      ordinaryDown: heldModifiers.contains(null),
+      otherModifier: heldModifiers.any(
+        (held) => held != null && held != trigger,
+      ),
       repeat: event is KeyRepeatEvent,
     );
     return false;
@@ -427,9 +454,6 @@ class _ShortcutHintBadgeState extends ConsumerState<ShortcutHintBadge> {
   }
 }
 
-String get _primaryLabel =>
-    defaultTargetPlatform == TargetPlatform.macOS ? '⌘' : 'Ctrl';
-
 /// Compact local hints next to dialog actions, optionally reserving their height.
 class ShortcutHintsBar extends StatelessWidget {
   const ShortcutHintsBar({this.reserveSpace = true, super.key});
@@ -439,13 +463,13 @@ class ShortcutHintsBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final host = context.dependOnInheritedWidgetOfExactType<_HostData>()?.host;
     final scope = context.getInheritedWidgetOfExactType<_ScopeData>()?.scope;
-    if (host?.supported != true) return const SizedBox.shrink();
-    final active = host?.active;
+    if (host == null || !host.supported) return const SizedBox.shrink();
+    final active = host.active;
     final visible =
         active != null &&
         scope != null &&
         active.isInside(scope) &&
-        host?.shows(active) == true;
+        host.shows(active);
     final local = active != null && scope != null && active.isInside(scope);
     final hints =
         (local ? active : scope)?.widget.hints ?? const <ShortcutHint>[];
@@ -483,7 +507,9 @@ class ShortcutHintsBar extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      context.l10n.shortcutHintsRelease(_primaryLabel),
+                      context.l10n.shortcutHintsRelease(
+                        host.releaseModifierLabel,
+                      ),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ),

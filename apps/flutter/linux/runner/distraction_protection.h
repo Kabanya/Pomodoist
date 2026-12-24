@@ -135,10 +135,13 @@ struct Host {
     }
 #endif
   }
+  void ShowFocusWindow() {
+    if (shield)
+      gtk_widget_hide(shield);
+    gtk_window_present(main);
+  }
   static void Return(GtkButton *, gpointer data) {
-    auto *self = static_cast<Host *>(data);
-    gtk_widget_hide(self->shield);
-    gtk_window_present(self->main);
+    static_cast<Host *>(data)->ShowFocusWindow();
   }
   static gboolean Keep(GtkWidget *, GdkEvent *, gpointer) { return TRUE; }
   void Show() {
@@ -256,6 +259,9 @@ struct Host {
     } else if (g_strcmp0(method, "hideShield") == 0) {
       if (self->shield)
         gtk_widget_hide(self->shield);
+      response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+    } else if (g_strcmp0(method, "showFocusWindow") == 0) {
+      self->ShowFocusWindow();
       response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
     } else if (g_strcmp0(method, "allowQuit") == 0) {
       self->quit_allowed = true;

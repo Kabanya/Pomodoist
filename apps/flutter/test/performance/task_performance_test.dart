@@ -514,7 +514,7 @@ void main() {
       }
       await flush(container);
       for (var i = 0; i < 40; i++) {
-        expect(container.exists(taskProvider('$i')), isTrue);
+        expect(container.read(taskProvider('$i').exists), isTrue);
       }
       recorder.reads.clear();
       await (db.update(db.tasks)..where((t) => t.id.equals('0'))).write(

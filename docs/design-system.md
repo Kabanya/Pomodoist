@@ -59,9 +59,13 @@ including during theme transitions.
   indicators share the urgent `overdue` color, retaining their red meaning in
   the built-in blue and green themes.
 - Use Geist for the interface and GeistMono with tabular figures for timers and
-  numeric metrics. Both fonts are bundled locally in `shadcn_ui`.
+  numeric metrics. Both fonts are bundled locally in `shadcn_ui`. Define font
+  families only in `AppTheme`. Screens and components inherit the shared theme
+  and merge `AppTheme.monoTextStyle` into the relevant role for numeric text.
 - Use the existing `textTheme` roles instead of a separate size scale for each
-  screen. Build hierarchy through weight, color, and spacing.
+  screen. Build hierarchy through weight, color, and spacing. Task titles in
+  the Priority Matrix and regular lists share the selected Modern or Classic
+  title style, even when the available line count differs.
 - Use Lucide icons exported by `shadcn_ui` for the shared interface. Preserve
   action meanings, icon sizes, and accessible labels.
 - Corner radii: controls **8 px**, cards **10 px**, dialogs **12 px**. Circular
@@ -462,7 +466,8 @@ operate on the selected set, including when opened from an unselected card.
 
 Routine is the initial calendar layout on desktop and mobile when no mode is
 saved; subsequent visits restore each saved mode. It groups tasks by start time,
-with localized default Morning, Afternoon and Evening periods. Users may name, add,
+with localized defaults of Morning 06:00–12:00, Afternoon 12:00–18:00 and Evening
+18:00–00:00. Each period excludes its end time. Users may name, add,
 remove and adjust periods; invalid or overlapping ranges cannot be saved. Tasks
 outside the configured periods remain visible. The routine and selected mode are
 local preferences; failed saves retain the editor draft. Reuse shared colors,
@@ -911,7 +916,25 @@ inline Quick Add bar and its preceding gap from Upcoming. Use the existing
 floating Add task action. Desktop layouts retain inline creation, including
 narrow desktop windows where the mobile floating action is unavailable.
 
-### Compact Priority Matrix
+### Priority Matrix
+
+On wide screens keep the two-by-two grid in the available main area. Align
+the urgency and importance axes with the four equal quadrants and mirror them
+in RTL. Each header keeps its priority stripe, badge, action name, open count
+and a plus button that opens the shared Quick Add dialog with that priority.
+Keep creation fields out of the grid.
+
+Preview up to three tasks per quadrant, using fewer whole rows in short
+windows. Preserve date ordering and reserve a 44 px Show all action only when
+tasks are hidden. Expand and collapse each list independently, scrolling
+inside its quadrant without resizing the grid. Bulk selection covers the
+displayed lists and excludes hidden previews and retiring rows. Keep the
+shared completion, selection, context menu, drag and motion behavior. Wide
+matrix rows use a single title line with trailing schedule, showing just the
+start time for timed tasks today. Keep the full schedule in a tooltip.
+
+Use the compact presentation when the available width or height cannot fit
+the grid, including at larger text scales.
 
 Arrange P1–P4 in a two-by-two selector above the selected priority's task list.
 Each tile shows its action, meaning and open-task count. Outline the selected
@@ -963,6 +986,25 @@ date preserves the existing time, duration and recurrence. Cancellation never
 writes; bulk failures retain the failed selection and show an error. A still-past
 schedule stays overdue, and finishing the review shows a quiet empty state.
 
+### Project pickers
+
+Use the shared project button and searchable picker for single-project fields.
+The button has a neutral surface, a thin border, an 8 px radius, the project's
+colored icon and its name in primary text. The chevron follows the open state.
+Keep the full name available when the label is truncated. Use the same selection
+rows for bulk moves, parent selection and Kanban's multi-select dialog.
+
+Keep search above the scrolling list. Match stored and localized names without
+regard to case. Put applicable special choices (All projects, No project or
+Top level) first, then Inbox with a neutral tray icon and a divider. Sort the
+remaining projects alphabetically, ignoring case and placing Russian ё between
+е and ж. For parent selection, sort siblings while retaining tree indentation.
+Show the selected state with a soft blue fill, stronger text, a trailing check
+and selected semantics. Preserve each screen's eligibility rules and use project
+IDs for selection. Keep the compact calendar's direct overflow actions and
+Timeline's management controls in the same alphabetical order with project icons.
+Navigation trees, maps and Timeline rows retain their manual and favorite order.
+
 ### Quick Add
 
 The in-app Quick Add dialog inherits an all-day date from its opening context:
@@ -1002,11 +1044,9 @@ into Today/Upcoming dialog text as described above. Preview and creation use the
 duration and clock. Preserve IME composition, selection and unrelated tokens.
 Quoted metadata names remain literal during date normalization. Ready voice
 subtasks preview the project inherited from their parent's current phrase.
-The project menu is a searchable popover with Inbox first, existing project icons
-and colors, primary-text names, and a softly blue-tinted selected row with a
-trailing checkmark. Search matches both stored and localized names. Keep search
-above the scrolling results, constrain the popover to the viewport and keyboard,
-and preserve keyboard navigation, focus, and unsupported-name validation.
+Use the shared project picker with Inbox first. Constrain the popover to the
+viewport and keyboard, and preserve keyboard navigation, focus, and
+unsupported-name validation.
 Use at least 44 px rows (48 px for touch) and allow for scaled text. Do not show a
 keyboard-hint footer or a separate Use default action. Share this picker across
 all Quick Add surfaces and resolve both themes through the existing palette.
@@ -1033,7 +1073,9 @@ field follows the same regular entered-text weight and light hint treatment.
 stay consistent. Details stay below the editable input; the separate window
 scrolls when needed.
 
-Date, project, priority, Pomodoro estimate and Comment controls retain soft fills
+The labeled project button uses the neutral project picker style. Project tokens
+in the input retain their semantic blue. Date, priority, Pomodoro estimate and
+Comment controls retain soft fills
 and thin tinted borders even without a value. Open menus and the expanded Comment
 control use a stronger semantic border. Hover and press retain the semantic color
 with a slightly stronger fill; disabled states retain the shared button behavior.
@@ -1121,18 +1163,37 @@ Below 600 logical pixels, voice capture opens full-screen. Center the primary
 microphone action between the three-step progress header and the transcription
 mode and smart-mode settings. Offer built-in and cloud transcription on Android,
 iOS, macOS, Windows, Linux, and the web. Built-in transcription on Windows,
-Linux, and the web uses a locally cached Whisper model. Settings offer Default
+Linux, and the web defaults to a locally cached Whisper model. Settings offer Default
 (Tiny), Tiny, Base, and Small, with a shared Tiny cache. Save the device's
 selection independently of download consent. Before recording with a missing
 model, show its name and download size, offer Download and Not now, and display
 progress or Retry. After installation return to the recorder for an explicit
 tap to begin capture.
+
+On native Linux, Windows and macOS, the built-in model picker also lists
+compatible local GGUF speech models from Hex and Handy. Show the model name,
+source, file size and readiness. Offer a file picker, manual refresh and removal
+of manually added references. On macOS keep Apple Dictation as the default and
+offer folder access for sandboxed installations. Retain read access across
+launches. Scan only known and explicitly granted model directories. Read files
+in place and never change or delete another application's models.
+
+Keep selection and file references on this device. Validate a selection before
+saving it and pin it for the recording. If a file becomes unavailable, direct
+the user to select it again. Never start a download or switch to Cloud for a
+missing external file. Quick Add shows the active local model and distinguishes
+on-device audio processing from Apple Speech and cloud processing. The existing
+task analysis setting still determines where the resulting text goes.
+
 Disable the control during recording and processing. The cloud option explains
 that it sends audio to Pomodoist and requires sign-in. During recording the same
 control stops capture and shows elapsed time and input level. Respect Reduce
 Motion for the recording halo, level bars and processing transitions.
 
-Keep speech recognition and task analysis as separate settings. When the user
+Keep speech recognition and task analysis as separate settings. Insert the custom
+analysis row, including its divider, only after a verified custom-model grant.
+An open editor reflects changes made by a connected agent on that device.
+When the user
 chooses their own task analysis API, show the audio recipient and the text
 recipient before recording. Keep the ordinary and smart model IDs under one
 connection. A failed custom request keeps the transcript available for an
@@ -1196,6 +1257,14 @@ follow the same rules; invalid drafts remain editable.
 Preserve date bounds and cancellation. No account sync, native-widget change,
 new dependency or database migration is introduced.
 
+General Settings places Time format and First day of week after Date format.
+Use the same select rows with localized examples and full weekday names.
+Store `app.timeFormat` and `app.weekStart` locally. Automatic keeps the existing
+locale and system clock defaults and the Monday start in Habits. Explicit
+12-hour and 24-hour choices apply to clock labels and editors in both windows.
+An explicit weekday sets the start of calendar grids, pickers and habit weeks.
+Keep timestamps, durations, recurrence rules and Quick Add syntax unchanged.
+
 ### Date and time selection
 
 Use `AppDateTimePicker` for date/time selection in Quick Add, task details,
@@ -1234,7 +1303,7 @@ start; new intervals use the caller's existing duration preference. The separate
 bulk due panel retains natural-language parsing.
 
 Preserve the date format preference (localized input in Automatic),
-first weekday, and 12/24-hour time with the system override. ShadCalendar uses
+first weekday, and the selected clock format. Only Automatic follows the system override. ShadCalendar uses
 DateTime weekday numbering (1–7),
 whereas Material uses 0 for Sunday. Use the exported ShadTimePicker fields so an
 empty field invalidates the draft instead of retaining the previous time.
@@ -1302,7 +1371,7 @@ when wrapping below its date; only an individually oversized block may wrap
 internally for accessibility. Recurrence gets its own line. Ranges crossing
 local midnight use separate dated start/end lines; Start only still omits the
 end, and Upcoming omits the start date already shown in its group heading.
-Preserve Smart / Start only / Range and the system's 12/24-hour format.
+Preserve Smart / Start only / Range and the selected 12/24-hour format.
 
 The next metadata row groups project, Focus count and descendant count together
 at the leading edge, in that order, with 8 px horizontal gaps and intrinsic
@@ -1427,8 +1496,10 @@ an Appearance setting or synchronized project data. Keep the shared Quick Add
 composer mounted, preserve detail routing and drafts, and retain each visited
 view's scroll position while the project remains open.
 
-Both project and catalog maps offer a 48 px expand/collapse control at the
-viewport's top trailing corner. Expanded Map fills the app viewport, hiding the
+Both maps offer a 48 px expand control at the trailing edge of the desktop
+map toolbar or the top trailing corner of the compact map. In expanded mode
+the collapse control stays at the top trailing corner of the viewport.
+Expanded Map fills the app viewport, hiding the
 sidebar, shell bars, project heading and composers while keeping the same map
 and header state mounted. Collapse, Escape or Back restores the ordinary layout;
 nested menus, task selection and task details handle their own dismissal first.
@@ -1444,8 +1515,25 @@ inline Show completed control. Progress includes all accessible descendants,
 independently of filtering and disclosure. Order projects before tasks, retaining
 each entity type's existing sibling order.
 
-Use measured, text-scaled cards, theme surfaces and 1 px border connectors;
-mirror geometry in RTL. Anchor the vertical scrollbar to the right edge of the
+On desktop and wide web layouts, show the current project as the root of a
+horizontal tree. Project cards have a tinted project sign, title, completion
+count and slim accent progress bar. Use 1 px neutral connectors with rounded
+elbows. Tasks use lighter rows with a completion circle and no default border.
+Indent subtasks below their parent. Highlight the focused or selected row with
+an accent outline. Reveal actions on hover and keyboard focus, reserving their
+space to keep the layout stable. Keep actions available without a mouse.
+
+The desktop catalog uses a two-sided map on a subtle dotted canvas. Center the
+All projects hub with its overall progress ring when space permits. Alternate
+top-level projects between the two sides in project order. Carry each top
+project's color through its progress bar, curved connections and underlined
+descendants. Keep each branch on its side during expansion. Place search beside
+the Projects heading and the completion and archive switches beside the view
+tabs. Let the controls wrap on narrower windows. Native mobile and compact web
+retain the one-sided card layout.
+
+Measure nodes with the active text scale and mirror geometry in RTL.
+Anchor the vertical scrollbar to the right edge of the
 map viewport, outside the horizontally scrolling canvas; avoid duplicate
 automatic scrollbars. Keep controls at least 44 px and title tooltips available.
 Cards use existing details, menus, completion/Undo and Focus actions. New tasks
@@ -1604,6 +1692,36 @@ Changing this presentation never starts, stops or resets a running interval.
 Keep preset selection in the header and retain existing strict-mode constraints,
 localized feedback, accessible timer summaries and Reduce Motion behavior.
 
+### Focus website blocking
+
+In Full view, the main macOS, Windows and Linux Focus screen places **Block
+distracting sites** and **Website settings** below the timer actions. In
+Minimal view, show only a centered lock button there. Pressing it reveals or
+collapses the controls and status messages inline, including app blocking on
+Android. Start collapsed when entering Minimal and expose the expanded state
+to assistive technology. Toggling details leaves protection unchanged.
+Keep the switch available before and during a run. Opening setup
+or saving domains does not start or reset the timer. The first enable opens the
+browser connection guide when a browser still needs to connect. Offer manual
+connection for retries or additional browser profiles and access to Safari
+extension settings on macOS.
+
+The toggle and list are device-local and work without an account. Seed
+`youtube.com`, `youtu.be`, `tiktok.com`, `instagram.com`, `x.com`, and
+`twitter.com`. Accept one domain per line, match subdomains, and preserve a
+saved empty list. Website settings keep invalid or unsaved edits available for
+correction. Keep browsing history and task details outside the browser state
+sent for this feature.
+
+The quick list applies during work and follows the selected profile's pause
+policy, which holds protection by default. It releases for breaks. Existing
+profile rules keep their own pause and break settings, and explicit domain rules
+take precedence over the quick list. During an active strict interval, keep an
+enabled switch locked and explain how to turn it off via the existing Focus
+exit controls. Website settings remain available. Distinguish connected browser
+profiles from profiles that confirmed applying the current rules. Clear the
+applied status when protection ends or the browser loses its connection.
+
 ### Focus sounds
 
 Tasks and Focus settings offer Soft kalimba, Neon pulse, and Orbit bloom, in that
@@ -1715,6 +1833,13 @@ Without a valid or available section parameter, the initial wide view opens
 General and the narrow view opens the index. Profile and Browse account links
 open `section=account`.
 Keep the existing shortcuts and Google Calendar routes and their return paths.
+
+The Keyboard shortcuts screen filters current bindings by exact modifier set.
+Show the physical number row in keyboard order, with unassigned keys disabled.
+Selecting a key previews its command. Keep alternate bindings together in the
+preview and All commands, with a separate edit target for each. Let the number
+row wrap and the command list adapt from three columns to one. Keep global
+quick add separate from the filters on supported desktop platforms.
 
 Use flat setting rows with 12 px vertical padding, thin `border` separators,
 and 24 px between groups. Labels and explanations sit beside controls; below
@@ -2222,6 +2347,16 @@ close and blur dismiss only the panel; hiding/disabling Pomo dismisses both.
 Keep the open panel at its screen position while resizing Pomo so the size
 control stays under the pointer. Only clamp it if the display work area changes;
 choose a new adjacent position on the next opening.
+On native Wayland, reserve the largest fitting transparent companion window
+before mapping the child popup. Resize the visible content and its input regions
+inside that window. Save only the visible layout's position and release the
+extra space on dismissal. Keep the original center through rounding and edge
+clamping so reversing a resize restores the previous position.
+
+Show the chosen percentage in a stable, tabular readout beside Size. If the
+display limits it, show the applied percentage inline with a monitor icon and
+a localized explanation on hover. Pending resize requests must not flash an
+extra label or move the slider, reset action or timer switch.
 
 The main settings and compact gear panel share a device-local Show timer switch,
 enabled by default. Turning it off hides the entire capsule, including Start
@@ -2251,26 +2386,43 @@ show chosen and applied percentages when they differ.
 
 ## Reports
 
-Reports keeps a flat reading order: today's focus time and completed tasks,
-seven-day focus bars and totals, project distribution, then the closest locked
-achievement. Open tasks are secondary context. The interval ring compares
-completed intervals with estimates on open tasks due today or earlier; these
-estimates are not a separately configured daily goal. Identify today as an
-unfinished day rather than comparing it with completed days.
+Open with focus statistics for All time, starting on the first local day with a
+completed work interval. Today, 7 days, 30 days and a rolling year include today.
+The period controls the trend, project distribution and week map together.
+Keep today's progress, seven-day totals and the closest locked achievement below
+the dashboard independent of these filters. Identify today as unfinished. The
+interval ring compares completions with estimates on open tasks due by today.
 
-Project distribution has a local Today / Last 7 days selector, initially Last
-7 days. Changing it resets expanded project groups without changing the daily
-overview or weekly chart. Live updates retain expansion by project ID. Use the
-existing project colors, duration formatting, task-details navigation and
-keyboard-accessible buttons. Preserve text scaling: totals stack when needed,
-project rows wrap, and narrow weekly charts scroll instead of shrinking labels.
-Provide a spoken chart summary including today's marker.
+Use the accent for the trend and map intensity, with Pomo in the project ring.
+Place the trend and distribution side by side when space permits and stack them
+on narrow screens or with large text. Allow keyboard navigation of trend points,
+provide spoken values, and respect reduced motion for the line, ring, map and
+totals. The project legend offers the same filtering as the ring. Separate
+disclosure buttons reveal tasks. Changing periods resets expansion and grouping.
+Retain filters only while the project exists in the new period.
 
-Count the same non-deleted completed work intervals and actual duration without
-pauses as the existing daily summary. Attribute time to the project recorded on
-the interval, even after a task moves. Keep unlinked, missing and deleted records
-in explicit groups; unavailable tasks do not open. Zero-time distributions have
-no percentage or proportion bar. Both themes use the shared palette and type.
+Count non-deleted completed work intervals by local start day and hour, using
+actual elapsed time minus pauses. Include idle days in daily averages. Divide a
+map cell by the number of occurrences of its weekday in the period. Respect the
+configured week start and time format, pairing hours on small screens. Indicate
+the peak with a shape and text. Keep project colors and the project recorded on
+the interval even after a task moves. Preserve distinct groups for missing,
+deleted and unlinked records. Unavailable tasks do not open. Zero-time
+distributions show no percentages or proportional ring.
+
+## Native Apple Watch app
+
+Use the system clock and navigation title, a black canvas, system text and
+rounded tabular digits. Use coral (`#FF6B5E`) for work and mint (`#6BE0BD`) for
+breaks. Pair color with a phase label or symbol. Keep primary controls in the
+same bottom position and move restart and stop into the timer actions menu.
+With reduced luminance, show remaining minutes and omit the task and controls.
+
+The open arc tracks elapsed interval time. The count shows the current work
+interval and goal, independent of breaks. Respect the preset's pause and
+early completion rules. Task rows separate completion from starting or
+returning to Focus. Quick Add saves a single entry directly. Analysis and
+draft review are optional. Distinguish queued changes from confirmed saves.
 
 ## Apple widget family
 
@@ -2338,7 +2490,7 @@ separately. Passing analysis or unit tests does not establish visual quality.
 The personal `/habits` destination reuses the shell, palette, Geist typography,
 Lucide icons and shared controls. It is optional in bottom navigation; adding
 the destination never changes an existing selection. The week strip starts on
-Monday and keeps the selected day visible when moving between weeks. Today
+Monday by default and keeps the selected day visible when moving between weeks. Today
 is marked separately from the selected day. Summaries count fully completed
 habits; rows retain partial progress and clamp displayed counts to the daily
 goal. Future days are read-only. Ended habits remain available in Finished
@@ -2347,7 +2499,7 @@ so earlier dates can still be corrected.
 Day rhythm is the default active-habit view. Its header shows the localized
 subtitle and New habit action; Active / Finished remains available. Ignore the
 obsolete `habits.viewMode.v1` preference without deleting stored settings. The
-Monday-first week strip distinguishes the selected date from Today, includes
+configurable week strip distinguishes the selected date from Today, includes
 week navigation and a Today action, and scrolls horizontally rather than
 shrinking 44 px targets. Below it, show the selected date and fully completed /
 planned habit summary.
@@ -2586,10 +2738,12 @@ cover the final action or the session menu. Keyboard quick-add remains available
 ## Held-modifier shortcut hints
 
 Desktop native and desktop web views reveal informational shortcut hints after
-one second of holding Command (macOS) or Control (Windows/Linux) alone. Each
-window owns its observer and timer. Shortcut execution remains immediate and
-unchanged. An ordinary key cancels the hold until the modifier is released;
-autorepeat never rearms it. Additional modifiers retain already visible hints.
+300 ms of holding Command (Super or Windows key), Alt (Option), or Ctrl alone.
+Either side of the keyboard can start the hold. Each window owns its observer
+and timer. Shortcut execution remains immediate. An ordinary key cancels the
+hold until the initiating modifier is released. Autorepeat never rearms a hold.
+Additional modifiers retain already visible hints. Synthesized key presses from
+platform state reconciliation do not participate in the hold.
 Release, window blur, context changes, recording a shortcut, and disposal reset
 hints immediately. Touch interfaces retain their existing layout.
 
@@ -2598,13 +2752,15 @@ Use `ShortcutHintsHost` inside the zoomed application root, and
 replace shell hints; modal scopes own their context for their mounted lifetime.
 Unregistered dialogs and open context menus suppress shell hints. Recorders
 explicitly disable hints. Register only commands handled in that context, and
-omit unavailable actions. Plain Enter/Escape/navigation hints explain that the
-primary modifier must first be released. Do not duplicate system text editing.
+omit unavailable actions. Plain Enter/Escape/navigation hints name the held
+modifier to release first. Do not duplicate system text editing.
 Shell badges use `shellKeyboardViewModelProvider`, existing command
 names and binding formatting, including remaps and required modifiers. Blocking,
 Habits and projects receive no invented navigation shortcuts.
 
-Keep navigation labels and task counters stable while badges toggle. Search has
+Keep navigation labels and task counters stable while badges toggle. Sidebar
+destination labels use the available width up to any count. Overlay destination
+badges on their labels inside each row, keeping counts visible. Search has
 no permanently visible shortcut label. Focus badges show both configured Focus
 bindings, including the alternate (Command/Control F by default).
 Command/Control E toggles Pomo's persisted enabled preference through its existing

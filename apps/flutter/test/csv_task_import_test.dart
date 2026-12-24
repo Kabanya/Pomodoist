@@ -58,6 +58,25 @@ child,Book venue,,Work,,2,,2026-08-08T09:00:00+03:00,2026-08-08T10:30:00+03:00,E
     expect(document.tasks.single.priority, 4);
   });
 
+  test('rejects invalid CSV weekday rules', () {
+    for (final rule in [
+      'day,1',
+      'month,1',
+      'week,8',
+      'week,2|2',
+      'week,1||3',
+    ]) {
+      expect(
+        () => CsvTaskImportDocument.parse(
+          utf8.encode(
+            'content,due_date,recurrence,recurrence_weekdays\nTask,2026-08-10,$rule\n',
+          ),
+        ),
+        throwsA(isA<CsvTaskImportException>()),
+      );
+    }
+  });
+
   test('rejects unknown and duplicate headers', () {
     expect(
       () => CsvTaskImportDocument.parse(
@@ -210,9 +229,9 @@ content,priority,due_date,start_at,end_at,time_zone,recurrence,recurrence_interv
         final importer = _importer(db, syncQueue);
         final preview = (await importer.prepare(
           utf8.encode(
-            'key,content,project,labels,kanban_status,parent_key,recurrence,due_date\n'
-            'child,Child,,Urgent,Waiting,parent,,\n'
-            'parent,Parent,Work,Planning|urgent,Waiting,,week,2026-08-10\n',
+            'key,content,project,labels,kanban_status,parent_key,recurrence,due_date,recurrence_weekdays\n'
+            'child,Child,,Urgent,Waiting,parent,,,\n'
+            'parent,Parent,Work,Planning|urgent,Waiting,,week,2026-08-10,4|2\n',
           ),
         )).getOrThrow();
 
@@ -231,10 +250,9 @@ content,priority,due_date,start_at,end_at,time_zone,recurrence,recurrence_interv
         final child = rows.singleWhere((row) => row.content == 'Child');
         expect(child.parentId, parent.id);
         expect(child.projectId, parent.projectId);
-        expect(
-          TaskSchedule.fromJsonString(parent.dueJson)!.recurrence,
-          isNotNull,
-        );
+        final schedule = TaskSchedule.fromJsonString(parent.dueJson)!;
+        expect(schedule.recurrence!.weekdays!.values, [2, 4]);
+        expect(schedule.date, DateTime(2026, 8, 11));
 
         await importer.commit(preview);
         expect(await db.select(db.tasks).get(), hasLength(4));

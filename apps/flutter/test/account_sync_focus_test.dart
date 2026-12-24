@@ -294,6 +294,77 @@ void main() {
       },
     );
 
+    test('repairs a legacy total only once the full history arrives', () async {
+      final start = DateTime.utc(2026, 12, 10, 9);
+      final end = start.add(const Duration(hours: 54));
+      await db
+          .into(db.tasks)
+          .insert(
+            TasksCompanion.insert(
+              id: 'study',
+              userId: localUserId,
+              content: 'Study',
+              createdBy: const Value('owner'),
+              projectId: inboxProjectId,
+              orderKey: 'a',
+              createdAt: start,
+              updatedAt: end,
+              completedFocusIntervals: const Value(2),
+              totalFocusSeconds: const Value(195000),
+            ),
+          );
+
+      Future<int> pull(AccountSyncEntity change) async {
+        account.pullResults.add(
+          AccountSyncPullResult(
+            nextCursor: change.serverRevision,
+            hasMore: false,
+            changes: [change],
+          ),
+        );
+        await engine.pullLatest();
+        return (await db.select(db.tasks).getSingle()).totalFocusSeconds;
+      }
+
+      final partial = await pull(
+        _intervalEntity(
+          id: 'overrun',
+          runId: 'legacy',
+          taskId: 'study',
+          status: 'completed',
+          revision: 1,
+          now: start,
+          completedAt: end,
+        ),
+      );
+      expect(partial, 195000);
+      final complete = await pull(
+        _intervalEntity(
+          id: 'short',
+          runId: 'legacy',
+          taskId: 'study',
+          status: 'completed',
+          revision: 2,
+          now: end,
+          completedAt: end.add(const Duration(minutes: 10)),
+        ),
+      );
+      expect(complete, 2100);
+      // Another old client sends its stale task cache again.
+      expect(
+        await pull(
+          AccountSyncEntity(
+            entityId: 'study',
+            entityType: 'task',
+            serverRevision: 3,
+            data: {'completedFocusIntervals': 2, 'totalFocusSeconds': 195000},
+          ),
+        ),
+        2100,
+      );
+      expect((await db.select(db.tasks).getSingle()).updatedAt.toUtc(), end);
+    });
+
     test('second device sees focus only after the run ends', () async {
       final now = DateTime.utc(2026, 7, 11, 9);
       await _insertRun(db, id: 'local-run', status: 'active', now: now);
@@ -706,6 +777,8 @@ AccountSyncEntity _intervalEntity({
   required String status,
   required int revision,
   required DateTime now,
+  String? taskId,
+  DateTime? completedAt,
 }) {
   return AccountSyncEntity(
     entityType: 'focus_interval',
@@ -714,15 +787,18 @@ AccountSyncEntity _intervalEntity({
     data: {
       'id': id,
       'runId': runId,
+      'taskId': ?taskId,
       'type': 'work',
       'status': status,
       'plannedSeconds': 25 * 60,
       'startedAt': now.toIso8601String(),
       'pausedTotalSeconds': 0,
-      'completedAt': status == 'completed' ? now.toIso8601String() : null,
+      'completedAt': status == 'completed'
+          ? (completedAt ?? now).toIso8601String()
+          : null,
       'sequenceNumber': 1,
       'createdAt': now.toIso8601String(),
-      'updatedAt': now.toIso8601String(),
+      'updatedAt': (completedAt ?? now).toIso8601String(),
       'isDeleted': false,
     },
   );

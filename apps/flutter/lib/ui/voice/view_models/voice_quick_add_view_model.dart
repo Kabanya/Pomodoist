@@ -1,21 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:pomodoist/config/account_providers.dart';
 import 'package:pomodoist/config/billing_dependencies.dart';
 import 'package:pomodoist/config/custom_model_access.dart';
 import 'package:pomodoist/config/providers.dart';
-import 'package:pomodoist/config/voice_task_route.dart';
 import 'package:pomodoist/config/voice_dependencies.dart';
 import 'package:pomodoist/config/voice_preferences_dependencies.dart';
+import 'package:pomodoist/config/voice_task_route.dart';
 import 'package:pomodoist/data/repositories/voice/voice_capture_repository.dart';
-import 'package:pomodoist/domain/models/settings/custom_model_config.dart';
 import 'package:pomodoist/domain/models/planning/quick_add_parser.dart';
 import 'package:pomodoist/domain/models/planning/task_decomposition.dart';
+import 'package:pomodoist/domain/models/settings/custom_model_config.dart';
+import 'package:pomodoist/domain/models/voice/desktop_voice_model.dart';
 import 'package:pomodoist/domain/models/voice/voice_capture_state.dart';
 import 'package:pomodoist/domain/models/voice/voice_quick_add_state.dart';
 import 'package:pomodoist/domain/models/voice/voice_transcription_mode.dart';
 import 'package:pomodoist/domain/models/voice/whisper_model.dart';
+import 'package:pomodoist/utils/result.dart';
 
 final voiceQuickAddViewModelProvider = NotifierProvider.autoDispose
     .family<VoiceQuickAddViewModel, VoiceQuickAddState, Object>(
@@ -39,6 +42,10 @@ class VoiceQuickAddViewModel extends Notifier<VoiceQuickAddState> {
   int _draftRevision = 0;
   Object? _analysisError;
   bool _analyzing = false;
+  bool _recordingUsesLocalModel = false;
+  bool get _usesLocalModel =>
+      ref.read(downloadableVoiceModelProvider) ||
+      ref.read(externalVoiceModelProvider) != null;
   bool _saving = false;
   bool _changingMode = false;
   VoiceTaskTarget? _recordingTarget;
@@ -63,6 +70,13 @@ class VoiceQuickAddViewModel extends Notifier<VoiceQuickAddState> {
     ref.listen(voiceTaskTargetProvider(true), (_, _) => _emit());
     ref.listen(managedVoiceAccessProvider, (_, _) => _emit());
     ref.listen(voiceTranscriptionModeProvider, (_, _) => _emit());
+    ref.listen(externalVoiceModelProvider, (_, _) {
+      if (_analysisError == VoiceQuickAddError.modelUnavailable ||
+          _analysisError == VoiceQuickAddError.localEngine) {
+        _analysisError = null;
+      }
+      _emit();
+    });
     ref.listen(accountSignedInProvider, (_, _) => _emit());
     ref.listen(accountSessionProvider, (previous, next) {
       final generation = next.value?.generation;
@@ -135,7 +149,9 @@ class VoiceQuickAddViewModel extends Notifier<VoiceQuickAddState> {
     transcriptionMode: _displayMode,
     transcriptionModeSelectable: _modeSelectable,
     cloudTranscriptionAvailable: _cloudAvailable,
-    usesDownloadableVoiceModel: ref.read(downloadableVoiceModelProvider),
+    usesLocalVoiceModel: _captureState.motionActive || _analyzing
+        ? _recordingUsesLocalModel
+        : _usesLocalModel,
     customHost: _customHost,
     drafts: _drafts,
     draftRevision: _draftRevision,
@@ -259,15 +275,39 @@ class VoiceQuickAddViewModel extends Notifier<VoiceQuickAddState> {
               !ref.read(managedVoiceAccessProvider))) {
         return;
       }
-      if (!retry && ref.read(downloadableVoiceModelProvider)) {
+      if (!retry &&
+          (ref.read(downloadableVoiceModelProvider) ||
+              ref.read(desktopVoiceModelsSupportedProvider))) {
         final preferences = ref.read(voicePreferencesRepositoryProvider);
         (await preferences.ready).getOrThrow();
         if (!ref.mounted) return;
-        if (_displayMode == VoiceTranscriptionMode.system) {
+        final external = ref.read(externalVoiceModelProvider);
+        if (_displayMode == VoiceTranscriptionMode.system && external != null) {
+          final checked = await ref
+              .read(desktopVoiceModelsProvider)
+              .validate(external);
+          if (!ref.mounted ||
+              _displayMode != VoiceTranscriptionMode.system ||
+              external != ref.read(externalVoiceModelProvider)) {
+            return;
+          }
+          if (checked is! Success<DesktopVoiceModel> ||
+              checked.value != external) {
+            _analysisError =
+                checked is Failure<DesktopVoiceModel> &&
+                    checked.error == VoiceModelProblem.engine
+                ? VoiceQuickAddError.localEngine
+                : VoiceQuickAddError.modelUnavailable;
+            _emit();
+            return;
+          }
+        } else if (_displayMode == VoiceTranscriptionMode.system &&
+            ref.read(downloadableVoiceModelProvider)) {
           final model = preferences.state.whisper.model;
           final ready = await ref.read(checkWhisperModelProvider)(model);
           if (!ref.mounted ||
               _displayMode != VoiceTranscriptionMode.system ||
+              ref.read(externalVoiceModelProvider) != null ||
               model != preferences.state.whisper.model) {
             return;
           }
@@ -312,6 +352,7 @@ class VoiceQuickAddViewModel extends Notifier<VoiceQuickAddState> {
       _capture.recoverAccess(_locale).then((result) => result.getOrThrow());
 
   void _pinTarget(VoiceTaskTarget target) {
+    _recordingUsesLocalModel = _usesLocalModel;
     _recordingTarget = target;
     _recordingSmart = _smartMode;
     _recordingGeneration = _accountGeneration;
@@ -391,8 +432,11 @@ class VoiceQuickAddViewModel extends Notifier<VoiceQuickAddState> {
         drafts = tasks.isEmpty ? fallbackQuickAddTasks(transcript) : tasks;
       } else {
         final key = await ref.read(voiceApiKeyProvider)(target.baseUrl);
-        if (!ref.mounted ||
-            accountGeneration != _accountGeneration ||
+        if (!ref.mounted) return;
+        if (!ref.read(verifiedCustomModelAccessProvider)) {
+          throw const _VoiceAccessUnavailable();
+        }
+        if (accountGeneration != _accountGeneration ||
             target != ref.read(voiceTaskTargetProvider(smart)).asData?.value) {
           throw const _VoiceRouteChanged();
         }

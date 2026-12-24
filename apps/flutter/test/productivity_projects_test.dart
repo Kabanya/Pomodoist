@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:drift/drift.dart' hide isNull;
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +25,148 @@ void main() {
         intervals: intervals,
         localize: (date) => date,
       );
+
+  test(
+    'every period and grouping conserves completed work and includes today',
+    () {
+      final summary = evaluate([
+        _interval('today', today, project: 'p'),
+        _interval('seven', DateTime(2026, 9, 30)),
+        _interval('eight', DateTime(2026, 9, 29)),
+        _interval('thirty', DateTime(2026, 9, 7)),
+        _interval('thirty-one', DateTime(2026, 9, 6)),
+        _interval('year', DateTime(2025, 10, 7)),
+        _interval('older', DateTime(2025, 10, 6)),
+        _interval('future', DateTime(2026, 10, 7)),
+        _interval('cancelled', today, status: 'cancelled'),
+        _interval('break', today, type: 'longBreak'),
+        _interval('deleted', today, deleted: true),
+      ]);
+      const counts = {
+        ReportsProjectPeriod.today: (1, 1),
+        ReportsProjectPeriod.lastSevenDays: (7, 2),
+        ReportsProjectPeriod.lastThirtyDays: (30, 4),
+        ReportsProjectPeriod.lastYear: (365, 6),
+        ReportsProjectPeriod.allTime: (366, 7),
+      };
+      for (final period in ReportsProjectPeriod.values) {
+        final (days, sessions) = counts[period]!;
+        for (final alternate in [false, true]) {
+          final report = FocusReport.fromSummary(
+            summary,
+            today,
+            period,
+            alternate: alternate,
+          );
+          expect(report.dayCount, days);
+          expect(report.weekdays.reduce((a, b) => a + b), days);
+          expect(report.intervals, sessions);
+          expect(report.duration, sessions * 1500);
+          expect(report.allProjectsDuration, report.duration);
+          expect(report.byHour.reduce((a, b) => a + b), report.duration);
+          expect(
+            report.parts.reduce((a, b) => a + b),
+            closeTo(report.duration / days, 0.001),
+          );
+          expect(report.shares.reduce((a, b) => a + b), 100);
+        }
+      }
+    },
+  );
+
+  test('a rolling year includes leap day without skipping March 1', () {
+    for (final year in [2024, 2025]) {
+      final end = DateTime(year, 3, 0);
+      final report = FocusReport.fromSummary(
+        evaluate([_interval('work', DateTime(2024, 2, 29))]),
+        end,
+        ReportsProjectPeriod.lastYear,
+        alternate: true,
+      );
+      expect(report.start, DateTime(year - 1, 3));
+      expect(report.dayCount, year == 2024 ? 366 : 365);
+      expect(report.buckets, hasLength(12));
+      expect(report.buckets.last.end, end);
+      expect(report.intervals, year == 2024 ? 1 : 0);
+    }
+  });
+
+  test(
+    'map averages include idle weekdays and credit paused work to its local start',
+    () {
+      final summary = evaluateProductivitySummary(
+        reportDate: today,
+        tasks: const [],
+        completions: const [],
+        intervals: [
+          _interval('late', DateTime.utc(2026, 9, 29, 20, 50), pause: 300),
+          _interval('early', DateTime.utc(2026, 10, 5, 22), pause: 900),
+        ],
+        localize: (value) => value.add(const Duration(hours: 3)),
+      );
+      final report = FocusReport.fromSummary(
+        summary,
+        today,
+        ReportsProjectPeriod.allTime,
+      );
+      expect(report.dayCount, 8);
+      expect(report.weekdays, [1, 2, 1, 1, 1, 1, 1]);
+      expect(report.cell(1, 23, 1), 600);
+      expect(report.cell(1, 0, 2), 300);
+      expect(report.daily[1], 900);
+      expect(report.peak(1), (day: 1, hour: 23));
+      expect(report.peak(2), (day: 1, hour: 22));
+      expect(report.parts, [0, 0, 150, 75]);
+      expect(report.average, 225);
+      expect(report.buckets.map((b) => b.seconds), [1200, 600]);
+    },
+  );
+
+  test(
+    'filter distinguishes unlinked work from all projects and rounds tied shares',
+    () {
+      final summary = evaluate([
+        _interval('free', today),
+        _interval('first', DateTime(2026, 10, 5), project: 'p'),
+        _interval('missing', DateTime(2026, 10, 4), project: 'missing'),
+      ]);
+      FocusReport filtered(String? id) => FocusReport.fromSummary(
+        summary,
+        today,
+        ReportsProjectPeriod.allTime,
+        selection: (id: id),
+      );
+      final free = filtered(null);
+      expect(free.selected, isNotNull);
+      expect(free.selected!.projectId, isNull);
+      expect(free.dayCount, 3);
+      expect(free.duration, 1500);
+      expect(free.allProjectsDuration, 4500);
+      expect(free.shares, [34, 33, 33]);
+      expect(free.daily[1], 1500);
+      expect(filtered('missing').selected!.isUnavailable, isTrue);
+      expect(filtered('gone').duration, 4500);
+      expect(filtered('gone').selected, isNull);
+    },
+  );
+
+  test('empty and zero-duration reports have no peak or nonzero share', () {
+    for (final summary in [
+      evaluate([]),
+      evaluate([_interval('zero', today, pause: 2000)]),
+    ]) {
+      final report = FocusReport.fromSummary(
+        summary,
+        today,
+        ReportsProjectPeriod.allTime,
+      );
+      expect(report.average, 0);
+      expect(report.dayCount, 1);
+      expect(report.peak(1), isNull);
+      expect(report.shares, everyElement(0));
+      expect(report.daily, everyElement(0));
+    }
+  });
 
   test('both periods conserve focus time and retain the recorded project', () {
     final summary = evaluate([
@@ -220,9 +362,25 @@ void main() {
     );
     expect(
       container.read(reportsViewModelProvider).projectPeriod,
-      ReportsProjectPeriod.lastSevenDays,
+      ReportsProjectPeriod.allTime,
     );
+    viewModel.toggleGrouping();
+    expect(
+      container.read(reportsViewModelProvider).report!.grouping,
+      ReportGrouping.month,
+    );
+    viewModel.filterProject('p');
+    expect(
+      container.read(reportsViewModelProvider).report!.selected?.projectId,
+      'p',
+    );
+    viewModel.filterProject('p');
+    expect(container.read(reportsViewModelProvider).report!.selected, isNull);
     viewModel.setProjectPeriod(ReportsProjectPeriod.today);
+    expect(
+      container.read(reportsViewModelProvider).report!.grouping,
+      ReportGrouping.hour,
+    );
     expect(
       container.read(reportsViewModelProvider).expandedProjectIds,
       isEmpty,

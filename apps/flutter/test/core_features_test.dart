@@ -37,6 +37,7 @@ import 'package:pomodoist/data/services/planning/task_decomposer.dart';
 import 'package:pomodoist/domain/models/planning/quick_add_parser.dart';
 import 'package:pomodoist/data/repositories/achievements/achievement_repository_impl.dart';
 import 'package:pomodoist/domain/models/productivity/achievement_models.dart';
+import 'package:pomodoist/domain/models/productivity/productivity_models.dart';
 import 'package:pomodoist/data/repositories/productivity/productivity_repository_impl.dart';
 import 'package:pomodoist/data/repositories/tasks/task_repository_impl.dart';
 import 'package:pomodoist/data/repositories/local/kanban_transition_coordinator.dart';
@@ -1174,6 +1175,8 @@ void main() {
   });
 
   group('reengagement notifications', () {
+    setUpAll(TestWidgetsFlutterBinding.ensureInitialized);
+
     test('five Pomo messages rotate by local calendar day', () {
       final russian = lookupAppLocalizations(
         resolveAppLocale(AppLanguage.ru),
@@ -1247,28 +1250,151 @@ void main() {
       expect(scheduler.cancelReengagementCount, 1);
     });
 
-    test('next reminder chooses today or tomorrow at 20:30', () {
-      expect(
-        nextReengagementReminderAt(
-          now: DateTime(2026, 5, 1, 19),
+    test('a slot at or before the current time is skipped', () async {
+      final scheduler = _FakeReengagementNotificationScheduler();
+      await _notifications(scheduler, AppLanguage.en).syncReengagementReminder(
+        enabled: true,
+        now: DateTime(2026, 5, 1, 20, 30),
+        hasProgressToday: false,
+      );
+      expect(scheduler.scheduledReengagementAt, DateTime(2026, 5, 5, 20, 30));
+    });
+
+    test('rotation covers seven weeks and repeats across the year', () async {
+      final scheduler = _FakeReengagementNotificationScheduler();
+      final notifications = _notifications(scheduler, AppLanguage.en);
+      final weeks = [
+        [DateTime(2026, 12, 28, 20, 30), DateTime(2027, 1, 1, 20, 30)],
+        [DateTime(2027, 1, 5, 20, 30), DateTime(2027, 1, 9, 20, 30)],
+        [DateTime(2027, 1, 13, 20, 30), DateTime(2027, 1, 17, 20, 30)],
+        [DateTime(2027, 1, 18, 20, 30), DateTime(2027, 1, 21, 20, 30)],
+        [DateTime(2027, 1, 26, 20, 30), DateTime(2027, 1, 29, 20, 30)],
+        [DateTime(2027, 2, 3, 20, 30), DateTime(2027, 2, 6, 20, 30)],
+        [DateTime(2027, 2, 11, 20, 30), DateTime(2027, 2, 14, 20, 30)],
+        [DateTime(2027, 2, 15, 20, 30), DateTime(2027, 2, 19, 20, 30)],
+      ];
+
+      for (final (index, expected) in weeks.indexed) {
+        await notifications.syncReengagementReminder(
+          enabled: true,
+          now: DateTime(2026, 12, 28 + index * 7, 19),
           hasProgressToday: false,
-        ),
-        DateTime(2026, 5, 1, 20, 30),
-      );
-      expect(
-        nextReengagementReminderAt(
-          now: DateTime(2026, 5, 1, 21),
+        );
+        final nextMonday = DateTime(2026, 12, 28 + (index + 1) * 7);
+        expect(
+          scheduler.scheduledReengagementDates.where(
+            (date) => date.isBefore(nextMonday),
+          ),
+          expected,
+          reason: 'Week ${index + 1}',
+        );
+        if (index == 0) {
+          expect(
+            scheduler.scheduledReengagementDates.last,
+            DateTime(2027, 1, 26, 20, 30),
+          );
+        }
+      }
+    });
+
+    test(
+      'a Thursday start survives disabling and recreating the app scope',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final scheduler = _FakeReengagementNotificationScheduler();
+        ProviderContainer createContainer() => ProviderContainer(
+          overrides: [
+            notificationSchedulerProvider.overrideWithValue(scheduler),
+          ],
+        );
+        final first = createContainer();
+        addTearDown(first.dispose);
+        final notifications = first.read(notificationRepositoryProvider);
+        await notifications.syncReengagementReminder(
+          enabled: true,
+          now: DateTime(2026, 12, 31, 19),
           hasProgressToday: false,
-        ),
-        DateTime(2026, 5, 2, 20, 30),
+        );
+        expect(scheduler.scheduledReengagementDates.take(3), [
+          DateTime(2027, 1, 1, 20, 30),
+          DateTime(2027, 1, 5, 20, 30),
+          DateTime(2027, 1, 9, 20, 30),
+        ]);
+        await notifications.cancelReengagementReminder();
+
+        final restarted = createContainer();
+        addTearDown(restarted.dispose);
+        await restarted
+            .read(notificationRepositoryProvider)
+            .syncReengagementReminder(
+              enabled: true,
+              now: DateTime(2027, 1, 4, 19),
+              hasProgressToday: false,
+            );
+        expect(scheduler.scheduledReengagementAt, DateTime(2027, 1, 5, 20, 30));
+      },
+    );
+
+    test('startup waits for the saved disabled preference', () async {
+      SharedPreferences.setMockInitialValues({
+        reengagementNotificationsEnabledPreferenceKey: false,
+      });
+      final prefs = Completer<SharedPreferences?>();
+      final scheduler = _FakeReengagementNotificationScheduler();
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWith((ref) => prefs.future),
+          notificationSchedulerProvider.overrideWithValue(scheduler),
+          productivitySummaryProvider.overrideWith(
+            (ref) => Stream.value(
+              ProductivitySummary(
+                completedTasks: 0,
+                completedFocusIntervals: 0,
+                totalFocusSeconds: 0,
+                plannedFocusIntervals: 0,
+                openTasks: 0,
+                allTimeCompletedTasks: 0,
+                allTimeCompletedFocusIntervals: 0,
+              ),
+            ),
+          ),
+        ],
       );
-      expect(
-        nextReengagementReminderAt(
-          now: DateTime(2026, 5, 1, 19),
-          hasProgressToday: true,
-        ),
-        DateTime(2026, 5, 2, 20, 30),
+      addTearDown(container.dispose);
+      container.listen(reengagementNotificationCoordinatorProvider, (_, _) {});
+      await container.read(productivitySummaryProvider.future);
+      await container.pump();
+      expect(scheduler.reengagementScheduleCount, 0);
+
+      prefs.complete(await SharedPreferences.getInstance());
+      await container.read(taskPreferencesRepositoryProvider).load();
+      await Future<void>.delayed(Duration.zero);
+      await container.pump();
+      expect(scheduler.reengagementScheduleCount, 0);
+      expect(scheduler.cancelReengagementCount, 1);
+    });
+
+    test('a saved opt-out clears the queue before any summary loads', () async {
+      SharedPreferences.setMockInitialValues({
+        reengagementNotificationsEnabledPreferenceKey: false,
+      });
+      final scheduler = _FakeReengagementNotificationScheduler();
+      final container = ProviderContainer(
+        overrides: [
+          notificationSchedulerProvider.overrideWithValue(scheduler),
+          productivitySummaryProvider.overrideWith(
+            (ref) => const Stream<ProductivitySummary>.empty(),
+          ),
+        ],
       );
+      addTearDown(container.dispose);
+      container.listen(reengagementNotificationCoordinatorProvider, (_, _) {});
+      await container.read(taskPreferencesRepositoryProvider).load();
+      await Future<void>.delayed(Duration.zero);
+      await container.pump();
+
+      expect(scheduler.cancelReengagementCount, 1);
+      expect(scheduler.reengagementScheduleCount, 0);
     });
 
     test(
@@ -1297,22 +1423,19 @@ void main() {
       },
     );
 
-    test(
-      'coordinator schedules tomorrow after a completed task today',
-      () async {
-        final scheduler = _FakeReengagementNotificationScheduler();
-        final notifications = _notifications(scheduler, AppLanguage.ru);
+    test('coordinator skips today after a completed task', () async {
+      final scheduler = _FakeReengagementNotificationScheduler();
+      final notifications = _notifications(scheduler, AppLanguage.ru);
 
-        await notifications.syncReengagementReminder(
-          enabled: true,
-          now: DateTime(2026, 5, 1, 19),
-          hasProgressToday: true,
-        );
+      await notifications.syncReengagementReminder(
+        enabled: true,
+        now: DateTime(2026, 5, 1, 19),
+        hasProgressToday: true,
+      );
 
-        expect(scheduler.scheduledReengagementAt, DateTime(2026, 5, 2, 20, 30));
-        expect(scheduler.scheduledReengagementTitle, contains('Помо'));
-      },
-    );
+      expect(scheduler.scheduledReengagementAt, DateTime(2026, 5, 5, 20, 30));
+      expect(scheduler.scheduledReengagementTitle, contains('Помо'));
+    });
 
     test('focus alone does not suppress the evening reminder', () async {
       final scheduler = _FakeReengagementNotificationScheduler();
@@ -1343,7 +1466,7 @@ void main() {
       scheduler.firstScheduleGate!.complete();
       await Future.wait([beforeCompletion, afterCompletion]);
 
-      expect(scheduler.scheduledReengagementAt, DateTime(2026, 5, 2, 20, 30));
+      expect(scheduler.scheduledReengagementAt, DateTime(2026, 5, 5, 20, 30));
     });
 
     test('turning reminders off wins over an in-flight update', () async {
@@ -4385,7 +4508,9 @@ class _FakeReengagementNotificationScheduler extends NotificationScheduler {
   int permissionRequestCount = 0;
   int reengagementScheduleCount = 0;
   Completer<void>? firstScheduleGate;
-  DateTime? scheduledReengagementAt;
+  List<DateTime> scheduledReengagementDates = const [];
+  DateTime? get scheduledReengagementAt =>
+      scheduledReengagementDates.firstOrNull;
   String? scheduledReengagementTitle;
   final scheduledTaskStarts = <String, DateTime>{};
   final canceledTaskStarts = <String>[];
@@ -4398,20 +4523,23 @@ class _FakeReengagementNotificationScheduler extends NotificationScheduler {
 
   @override
   Future<void> scheduleReengagementReminder({
-    required DateTime firstAt,
+    required List<DateTime> scheduledDates,
     required NotificationCopy copy,
   }) async {
     if (++reengagementScheduleCount == 1) {
       await firstScheduleGate?.future;
     }
-    scheduledReengagementAt = firstAt;
-    scheduledReengagementTitle = copy.returnMessageFor(firstAt).title;
+    scheduledReengagementDates = scheduledDates;
+    final firstAt = scheduledDates.firstOrNull;
+    scheduledReengagementTitle = firstAt == null
+        ? null
+        : copy.returnMessageFor(firstAt).title;
   }
 
   @override
   Future<void> cancelReengagementReminder() async {
     cancelReengagementCount++;
-    scheduledReengagementAt = null;
+    scheduledReengagementDates = const [];
   }
 
   @override

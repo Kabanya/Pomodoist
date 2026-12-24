@@ -39,7 +39,11 @@ PomoController _buildPomoController(Ref ref) {
     readPreferences: () => preferences.state,
     builder: (_, id) => const PomoWindow(),
     settingsBuilder: (_, id) => const PomoWindow(settingsPanel: true),
-    onLayout: (scale) => controller.appliedScale(scale),
+    onLayout: (scale, requested, originChanged) => controller.appliedScale(
+      scale,
+      requested: requested,
+      originChanged: originChanged,
+    ),
     savePosition: (position, display) => preferences.update((p) {
       final monitor = environment?.state.displays
           .where((d) => d.id == display)

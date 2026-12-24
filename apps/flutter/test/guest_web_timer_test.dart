@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:app_account/app_account.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,51 +31,80 @@ void main() {
 
     await _pumpGuestLogin(tester, container);
 
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
-    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(find.text('Sign in with email'), findsOneWidget);
     expect(find.byKey(const Key('guest-timer-open')), findsOneWidget);
     expect(find.byKey(const Key('guest-timer-loading')), findsNothing);
     expect(find.byType(FocusScreen), findsNothing);
     expect(attempts, 0);
 
-    await tester.tap(find.text('Email'));
+    await tester.tap(find.text('Sign in with email'));
     await tester.pump();
     expect(find.byKey(const Key('account-auth-mode')), findsOneWidget);
   });
 
-  testWidgets('guest timer invitation sits above the open control', (
+  testWidgets('Pomo reacts on every press without starting the guest timer', (
     tester,
   ) async {
-    final container = _guestContainer(() async {});
+    var attempts = 0;
+    final container = _guestContainer(() async => attempts += 1);
     addTearDown(container.dispose);
-
     await _pumpGuestLogin(tester, container);
 
-    final invitation = find.text('Pomodoro here');
-    final openButton = find.byKey(const Key('guest-timer-open'));
-    expect(invitation, findsOneWidget);
-    expect(
-      tester.getBottomLeft(invitation).dy,
-      lessThan(tester.getTopLeft(openButton).dy),
+    final button = find.byTooltip('Say hello to Pomo');
+    final picture = find.descendant(of: button, matching: find.byType(Image));
+    String pose() =>
+        (tester.widget<Image>(picture).image as AssetImage).assetName;
+    expect(pose(), endsWith('greeting-still.webp'));
+    for (final mood in ['happy', 'focus', 'greeting']) {
+      await tester.tap(button);
+      await tester.pump();
+      expect(pose(), endsWith('$mood-still.webp'));
+    }
+    expect(find.text('Welcome back!'), findsOneWidget);
+    expect(attempts, 0);
+  });
+
+  for (final size in [const Size(390, 844), const Size(1366, 900)]) {
+    testWidgets(
+      'Russian welcome fits one line and timer label opens it at $size',
+      (tester) async {
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        var attempts = 0;
+        final container = _guestContainer(() async => attempts++);
+        addTearDown(container.dispose);
+        await _pumpGuestLogin(tester, container, locale: const Locale('ru'));
+
+        final heading = find.text('С возвращением!');
+        final line = tester.renderObject<RenderParagraph>(heading);
+        final boxes = line.getBoxesForSelection(
+          TextSelection(
+            baseOffset: 0,
+            extentOffset: line.text.toPlainText().length,
+          ),
+        );
+        expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+        final title = tester.getRect(heading);
+        final form = tester.getRect(find.text('Войти через Apple'));
+        expect(title.left, greaterThanOrEqualTo(0));
+        expect(title.right, lessThanOrEqualTo(size.width));
+        expect(title.center.dy, lessThan(form.top));
+        final label = find.text('Таймер без входа');
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('guest-timer-open')),
+            matching: label,
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(label);
+        await tester.pumpAndSettle();
+        expect(attempts, 1);
+        expect(find.byType(FocusScreen), findsOneWidget);
+      },
     );
-  });
-
-  testWidgets('guest timer invitation uses the larger title style', (
-    tester,
-  ) async {
-    final container = _guestContainer(() async {});
-    addTearDown(container.dispose);
-
-    await _pumpGuestLogin(tester, container);
-
-    final text = tester.widget<Text>(find.text('Pomodoro here'));
-    final expected = Theme.of(
-      tester.element(find.byType(LoginScreen)),
-    ).textTheme.titleMedium!;
-    expect(text.style?.fontSize, expected.fontSize);
-    expect(text.style?.fontWeight, FontWeight.w600);
-    expect(text.style?.letterSpacing, 0.6);
-  });
+  }
 
   testWidgets('guest timer invitation moves vertically over time', (
     tester,
@@ -83,7 +113,7 @@ void main() {
     addTearDown(container.dispose);
 
     await _pumpGuestLogin(tester, container);
-    final invitation = find.text('Pomodoro here');
+    final invitation = find.text('Timer without signing in');
     final openButton = find.byKey(const Key('guest-timer-open'));
     final initialInvitation = tester.getTopLeft(invitation).dy;
     final initialButton = tester.getTopLeft(openButton).dy;
@@ -122,7 +152,7 @@ void main() {
       ),
     );
     await tester.pump();
-    final invitation = find.text('Pomodoro here');
+    final invitation = find.text('Timer without signing in');
     final initial = tester.getTopLeft(invitation).dy;
     await tester.pump(const Duration(milliseconds: 800));
 
@@ -146,12 +176,12 @@ void main() {
 
     expect(attempts, 1);
     expect(find.byKey(const Key('guest-timer-loading')), findsOneWidget);
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
 
     startup.complete();
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in to Pomodoist'), findsNothing);
+    expect(find.text('Welcome back!'), findsNothing);
     expect(find.byKey(const Key('guest-timer-close')), findsOneWidget);
     expect(find.byType(FocusScreen), findsOneWidget);
     expect(find.byKey(const Key('focus-circular-timer')), findsOneWidget);
@@ -164,7 +194,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 800));
     await tester.pump(const Duration(milliseconds: 800));
 
-    expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+    expect(find.text('Welcome back!'), findsOneWidget);
     expect(find.byType(FocusScreen), findsNothing);
   });
 
@@ -182,7 +212,7 @@ void main() {
     await tester.tap(find.byKey(const Key('guest-timer-open')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Sign in to Pomodoist'), findsNothing);
+    expect(find.text('Welcome back!'), findsNothing);
     expect(find.byKey(const Key('guest-timer-error')), findsOneWidget);
     expect(find.byKey(const Key('guest-timer-retry')), findsOneWidget);
 
@@ -264,7 +294,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 1200));
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Sign in to Pomodoist'), findsOneWidget);
+      expect(find.text('Welcome back!'), findsOneWidget);
       expect(find.byKey(const Key('guest-timer-open')), findsOneWidget);
       expect(
         tester.getBottomRight(registerLink).dy,
@@ -277,7 +307,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Sign in to Pomodoist'), findsNothing);
+      expect(find.text('Welcome back!'), findsNothing);
       expect(find.byKey(const Key('guest-timer-close')), findsOneWidget);
       await tester.scrollUntilVisible(
         find.byKey(const Key('focus-circular-timer')),
@@ -319,12 +349,14 @@ ProviderContainer _guestContainer(Future<void> Function() startup) {
 
 Future<void> _pumpGuestLogin(
   WidgetTester tester,
-  ProviderContainer container,
-) async {
+  ProviderContainer container, {
+  Locale? locale,
+}) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
+        locale: locale,
         builder: testAppBuilder,
         localizationsDelegates: const [
           AppLocalizations.delegate,

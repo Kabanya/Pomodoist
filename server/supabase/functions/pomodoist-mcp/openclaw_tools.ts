@@ -56,7 +56,7 @@ export function registerOpenClawTools(server: McpServer, auth: PomodoistMcpAuth,
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
-      if (['40001', '23505', '55P03', '40P01'].includes(body.code)) {
+      if (['PT409', '40001', '23505', '55P03', '40P01'].includes(body.code)) {
         throw new ActionError('conflict', 'State changed. Read the current task or Focus state before deciding on a new action.');
       }
       if (body.code === '42501' || response.status === 401 || response.status === 403) {

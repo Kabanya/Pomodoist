@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:pomodoist/domain/models/settings/app_date_format.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pomodoist/config/habit_dependencies.dart';
 import 'package:pomodoist/config/habit_notification_dependencies.dart';
@@ -54,6 +55,7 @@ class HabitDayRow {
 
 class HabitsViewState {
   const HabitsViewState({
+    this.weekPreference = AppWeekStart.automatic,
     required this.today,
     required this.selectedDay,
     required this.rows,
@@ -104,11 +106,8 @@ class HabitsViewState {
         ),
   ];
   bool get futureDay => selectedDay.isAfter(today);
-  DateTime get weekStart => DateTime(
-    selectedDay.year,
-    selectedDay.month,
-    selectedDay.day - selectedDay.weekday + 1,
-  );
+  final AppWeekStart weekPreference;
+  DateTime get weekStart => weekPreference.startOfWeek(selectedDay);
 }
 
 final habitsViewModelProvider =
@@ -126,6 +125,7 @@ class HabitsViewModel extends Notifier<HabitsViewState> {
   @override
   HabitsViewState build() {
     _repository = ref.watch(habitRepositoryProvider);
+    ref.listen(habitWeekStartProvider, (_, _) => _refresh());
     ref.listen(habitsProvider, (_, _) => _refresh());
     ref.listen(habitCheckInsProvider, (_, _) => _refresh());
     ref.listen(projectsProvider, (_, _) => _refresh());
@@ -173,11 +173,8 @@ class HabitsViewModel extends Notifier<HabitsViewState> {
           h.isFinishedOn(today) == _finished &&
           (_finished || h.isScheduledOn(_selected!)),
     );
-    final weekStart = DateTime(
-      _selected!.year,
-      _selected!.month,
-      _selected!.day - _selected!.weekday + 1,
-    );
+    final weekPreference = ref.read(habitWeekStartProvider);
+    final weekStart = weekPreference.startOfWeek(_selected!);
     final rows = visible.map((h) {
       final periodCounts = countsFor(h, _selected!);
       final count = periodCounts.values.fold(0, (a, b) => a + b);
@@ -255,6 +252,7 @@ class HabitsViewModel extends Notifier<HabitsViewState> {
       }
     }
     return HabitsViewState(
+      weekPreference: weekPreference,
       today: today,
       selectedDay: _selected!,
       habits: List.unmodifiable(habits.value ?? const <Habit>[]),

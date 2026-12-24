@@ -24,6 +24,32 @@ import 'package:pomodoist/ui/core/localization/app_localizations.dart';
 void main() {
   setUpAll(loadTestAppResources);
   setUp(() => SharedPreferences.setMockInitialValues({}));
+  testWidgets('map title tap opens rename with the caret at the end', (
+    tester,
+  ) async {
+    final task = _task();
+    await _pumpRow(
+      tester,
+      task: task,
+      project: _project(),
+      diagram: true,
+      size: const Size(800, 600),
+    );
+    await tester.tap(find.text(task.content));
+    await tester.pumpAndSettle();
+    final editor = tester.widget<EditableText>(
+      find.descendant(
+        of: find.byKey(const Key('map-task-title-input')),
+        matching: find.byType(EditableText),
+      ),
+    );
+    expect(editor.focusNode.hasFocus, isTrue);
+    expect(
+      editor.controller.selection,
+      TextSelection.collapsed(offset: task.content.length),
+    );
+  }, variant: const TargetPlatformVariant({TargetPlatform.macOS}));
+
   testWidgets('mobile dividers balance the content above and below', (
     tester,
   ) async {
@@ -389,6 +415,7 @@ Future<void> _pumpRow(
   required Size size,
   TaskItem? nextTask,
   bool showProject = true,
+  bool diagram = false,
   double textScale = 1,
   TaskListItemPresentation presentation = TaskListItemPresentation.standard,
   DateTime? now,
@@ -440,6 +467,7 @@ Future<void> _pumpRow(
               child: nextTask == null
                   ? TaskListItem(
                       task: task,
+                      diagram: diagram,
                       project: showProject ? project : null,
                       presentation: presentation,
                       enableSubtaskDrop: false,

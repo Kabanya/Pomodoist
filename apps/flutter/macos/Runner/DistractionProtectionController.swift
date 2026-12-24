@@ -1,5 +1,6 @@
 import Cocoa
 import FlutterMacOS
+import SafariServices
 
 /// An activating key panel keeps covered applications out of the responder chain.
 final class DistractionShieldPanel: NSPanel {
@@ -13,7 +14,11 @@ final class DistractionShieldPanel: NSPanel {
   override var canBecomeMain: Bool { false }
   override func performClose(_ sender: Any?) {}
   override func cancelOperation(_ sender: Any?) {}
-  override func keyDown(with event: NSEvent) {}
+  override func keyDown(with event: NSEvent) {
+    // Let NSWindow handle Return so the default "Return to task" button fires.
+    // Every other key stays swallowed so covered apps never receive it.
+    if event.keyCode == 36 || event.keyCode == 76 { super.keyDown(with: event) }
+  }
 
   override func performKeyEquivalent(with event: NSEvent) -> Bool {
     if event.keyCode == 53 ||
@@ -27,6 +32,7 @@ final class DistractionShieldPanel: NSPanel {
 /// A public-API foreground shield. It never closes, suspends, or edits another app.
 final class DistractionProtectionController {
   private let channel: FlutterMethodChannel
+  private let mainWindow: () -> NSWindow?
   private var observers: [NSObjectProtocol] = []
   private var activationObserver: NSObjectProtocol?
   private var sessionActive = true
@@ -50,8 +56,9 @@ final class DistractionProtectionController {
   private var attempted: String?
   private let excluded = Set(["com.apple.finder", "com.apple.loginwindow", "com.apple.systempreferences", "com.apple.SecurityAgent", "com.apple.systemuiserver", "com.apple.dock"])
 
-  init(channel: FlutterMethodChannel) {
+  init(channel: FlutterMethodChannel, mainWindow: @escaping () -> NSWindow?) {
     self.channel = channel
+    self.mainWindow = mainWindow
     channel.setMethodCallHandler { [weak self] call, result in
       self?.handle(call, result: result)
     }
@@ -85,6 +92,21 @@ final class DistractionProtectionController {
     case "startDiscovery": discovery = true; lastDiscovered = nil; inspect(); result(nil)
     case "stopDiscovery": discovery = false; result(nil)
     case "clearProtection": clear(); result(nil)
+    case "showFocusWindow": returnToTask(); result(nil)
+    case "openSafariExtensionSettings":
+      guard let identifier = Bundle.main.bundleIdentifier else {
+        result(FlutterError(code: "safari_unavailable", message: nil, details: nil))
+        return
+      }
+      SFSafariApplication.showPreferencesForExtension(withIdentifier: "\(identifier).browserfocus") { error in
+        DispatchQueue.main.async {
+          if let error {
+            result(FlutterError(code: "safari_unavailable", message: error.localizedDescription, details: nil))
+          } else {
+            result(nil)
+          }
+        }
+      }
     case "setProtection":
       guard let args = call.arguments as? [String: Any], let active = args["active"] as? Bool else {
         result(FlutterError(code: "invalid_protection", message: "Missing protection state.", details: nil)); return
@@ -227,7 +249,8 @@ final class DistractionProtectionController {
   @objc private func returnToTask() {
     hideShield()
     NSApp.activate(ignoringOtherApps: true)
-    // The shield is independent of the companion; bring back the main Flutter window.
-    NSApp.windows.first { !($0 is NSPanel) && $0.contentViewController is FlutterViewController }?.makeKeyAndOrderFront(nil)
+    guard let window = mainWindow() else { return }
+    if window.isMiniaturized { window.deminiaturize(nil) }
+    window.makeKeyAndOrderFront(nil)
   }
 }

@@ -1838,6 +1838,16 @@ class _SidebarDestinationTile extends StatelessWidget {
     final foreground = selected ? colors.accent : colors.primaryText;
     final metadataColor = selected ? colors.accent : colors.mutedText;
     final showCount = count != null && count! > 0;
+    final title = Text(
+      destination.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+        color: foreground,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      ),
+    );
+    final command = shortcutCommand;
     return Semantics(
       button: true,
       selected: selected,
@@ -1862,31 +1872,19 @@ class _SidebarDestinationTile extends StatelessWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(
-                    destination.label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: foreground,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                    ),
-                  ),
+                  child: command != null && shortcut != null
+                      ? ShortcutHintBadge(
+                          command: command,
+                          alignment:
+                              Directionality.of(context) == TextDirection.rtl
+                              ? Alignment.centerLeft
+                              : Alignment.centerRight,
+                          child: SizedBox(width: double.infinity, child: title),
+                        )
+                      : title,
                 ),
-                if (shortcut case final label?)
-                  Padding(
-                    padding: const EdgeInsets.only(left: 4, right: 6),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 104),
-                      child: ShortcutHintBadge(
-                        command: shortcutCommand!,
-                        child: Opacity(
-                          opacity: 0,
-                          child: ShortcutKeycap(label),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (showCount)
+                if (showCount) ...[
+                  const SizedBox(width: 8),
                   Text(
                     '$count',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
@@ -1895,6 +1893,7 @@ class _SidebarDestinationTile extends StatelessWidget {
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     ),
                   ),
+                ],
               ],
             ),
           ),

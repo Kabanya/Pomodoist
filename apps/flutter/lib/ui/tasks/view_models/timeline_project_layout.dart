@@ -1,3 +1,4 @@
+import 'project_picker_options.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/domain/models/tasks/project_hierarchy.dart';
 
@@ -22,8 +23,8 @@ List<ProjectItem> activeTimelineProjectMenuItems(
           !project.isArchived &&
           !project.isDeleted)
         project,
-  ]..sort((a, b) => a.orderKey.compareTo(b.orderKey));
-  return List.unmodifiable(active);
+  ];
+  return List.unmodifiable(alphabeticalProjects(active));
 }
 
 List<TimelineProjectRow> buildTimelineProjectRows({

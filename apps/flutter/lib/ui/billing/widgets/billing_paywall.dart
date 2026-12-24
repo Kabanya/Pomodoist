@@ -166,6 +166,9 @@ class BillingPaywall extends ConsumerWidget {
               l10n.billingReturnPending(
                 AppDateFormatter.of(context).formatWithTime(
                   returnPending.toLocal(),
+                  automaticDate: () => intl.DateFormat.yMd(
+                    l10n.localeName,
+                  ).format(returnPending.toLocal()),
                   automatic: () => intl.DateFormat.yMd(
                     l10n.localeName,
                   ).add_jm().format(returnPending.toLocal()),

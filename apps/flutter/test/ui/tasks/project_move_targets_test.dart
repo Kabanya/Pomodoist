@@ -84,6 +84,7 @@ void main() {
         project('moving', parentId: 'root'),
         project('descendant', parentId: 'moving'),
         project('sibling', parentId: 'root'),
+        project('another', parentId: 'root'),
         project('free'),
         project('archived', archived: true),
         project('archived-child', parentId: 'archived'),
@@ -96,9 +97,10 @@ void main() {
       await pumpEventQueue();
       final rows = container.read(provider).requireValue;
       expect(rows.map((row) => (row.project.id, row.depth)), [
-        ('root', 0),
-        ('sibling', 1),
         ('free', 0),
+        ('root', 0),
+        ('another', 1),
+        ('sibling', 1),
       ]);
       expect(() => rows.clear(), throwsUnsupportedError);
 

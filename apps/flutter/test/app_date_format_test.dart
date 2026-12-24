@@ -35,6 +35,87 @@ void main() {
     language,
   );
 
+  test(
+    'forced clock and week choices override locale and system independently',
+    () async {
+      final ru = await formatter(AppDateFormat.automatic, 'ru');
+      final en = await formatter(AppDateFormat.automatic, 'en');
+      final twelve = AppDateFormatter(
+        ru.mode,
+        ru.material,
+        ru.locale,
+        timeFormat: AppTimeFormat.twelveHour,
+        weekStart: AppWeekStart.sunday,
+        system24Hours: true,
+      );
+      final full = AppDateFormatter(
+        en.mode,
+        en.material,
+        en.locale,
+        timeFormat: AppTimeFormat.twentyFourHour,
+        weekStart: AppWeekStart.monday,
+      );
+      const midnight = TimeOfDay(hour: 0, minute: 5);
+      const noon = TimeOfDay(hour: 12, minute: 5);
+      expect(twelve.uses24Hours, isFalse);
+      expect(twelve.time(midnight), startsWith('12:05'));
+      expect(twelve.time(midnight), isNot(twelve.time(noon)));
+      expect(full.uses24Hours, isTrue);
+      expect(full.time(midnight), '00:05');
+      expect(full.time(noon), '12:05');
+      expect(
+        full.formatWithTime(
+          DateTime(2026, 1, 1, 18, 30),
+          automatic: () => 'unused',
+          automaticDate: () => 'Jan 1',
+        ),
+        'Jan 1 18:30',
+      );
+      expect(twelve.firstWeekday, DateTime.sunday);
+      expect(full.firstWeekday, DateTime.monday);
+      expect(ru.firstWeekday, DateTime.monday);
+      expect(en.firstWeekday, DateTime.sunday);
+      expect(
+        AppWeekStart.saturday.startOfWeek(DateTime(2026, 1, 1)),
+        DateTime(2025, 12, 27),
+      );
+      expect(AppWeekStart.sunday.days, [7, 1, 2, 3, 4, 5, 6]);
+    },
+  );
+
+  test(
+    'clock and week settings persist independently and tolerate unknown values',
+    () async {
+      final repository = _Preferences();
+      ProviderContainer open() {
+        final container = ProviderContainer(
+          overrides: [
+            preferencesRepositoryProvider.overrideWithValue(repository),
+          ],
+        );
+        addTearDown(container.dispose);
+        return container;
+      }
+
+      final first = open();
+      await first
+          .read(appTimeFormatProvider.notifier)
+          .setFormat(AppTimeFormat.twelveHour);
+      await first
+          .read(appWeekStartProvider.notifier)
+          .setFormat(AppWeekStart.friday);
+      final next = open();
+      await next.read(appTimeFormatProvider.notifier).ready;
+      await next.read(appWeekStartProvider.notifier).ready;
+      expect(next.read(appTimeFormatProvider), AppTimeFormat.twelveHour);
+      expect(next.read(appWeekStartProvider), AppWeekStart.friday);
+      repository.values['app.timeFormat'] = 'future';
+      final last = open();
+      await last.read(appTimeFormatProvider.notifier).ready;
+      expect(last.read(appTimeFormatProvider), AppTimeFormat.automatic);
+    },
+  );
+
   test('automatic preserves each caller format and localized input', () async {
     for (final locale in ['en', 'ru']) {
       final f = await formatter(AppDateFormat.automatic, locale);

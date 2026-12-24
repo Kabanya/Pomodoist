@@ -28,8 +28,12 @@ The installer:
 - produces `build\flutter\windows\installer\<setup base name>.exe` and its
   SHA-256 checksum.
 
-The installer contains the x64 Flutter build. It runs natively on x64 Windows
-10/11 and through Windows 11's x64 compatibility on Arm64.
+The default installer contains the x64 Flutter build. It also runs under x64
+emulation on Windows 11 ARM64. For a native ARM64 bundle, pass
+`-Architecture arm64` to the installer script. This selects the ARM64 build
+directory, restricts installation to ARM64 and adds `-arm64` to the file name.
+The [desktop update guide](../../../docs/desktop-updates.md) describes the
+native CI build and the Windows ARM64 rendering limitation.
 
 ## Flavors
 
@@ -46,7 +50,7 @@ and passes them to the compiler as `/D` defines.
 | Output name | `Pomodoist-Setup.exe` | `Pomodoist-Staging-Setup.exe` | `Pomodoist-Development-Setup.exe` |
 
 Each flavor is packaged from the directory Flutter writes when that flavor is
-built, `build\flutter\windows\x64\<flavor>\runner\Release`, so `build.ps1`
+built, `build\flutter\windows\<architecture>\<flavor>\runner\Release`, so `build.ps1`
 defaults `-BuildDirectory` to the directory of the requested flavor and
 `-Flavor` selects both the bundle and the identity. Naming the flavor is always
 required for a non-production build; omitting it packages production.

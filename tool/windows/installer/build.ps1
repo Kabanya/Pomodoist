@@ -5,7 +5,9 @@ param(
     [string]$BuildDirectory,
     [string]$OutputDirectory = 'build\flutter\windows\installer',
     [string]$CompilerPath,
-    [string]$Version
+    [string]$Version,
+    [ValidateSet('x64', 'arm64')]
+    [string]$Architecture = 'x64'
 )
 
 Set-StrictMode -Version Latest
@@ -49,7 +51,7 @@ function Find-InnoCompiler {
 # Each flavor is packaged from the directory Flutter writes when that flavor is
 # built, so the three installers never package each other's bundle.
 if ([string]::IsNullOrWhiteSpace($BuildDirectory)) {
-    $BuildDirectory = $flavorConfig.BuildDirectory
+    $BuildDirectory = "build\flutter\windows\$Architecture\$Flavor\runner\Release"
 }
 
 $buildPath = Resolve-RepositoryPath $BuildDirectory
@@ -83,7 +85,11 @@ $numericVersion = ($Version -split '-', 2)[0] + '.0'
 
 $outputPath = Resolve-RepositoryPath $OutputDirectory
 New-Item -ItemType Directory -Force -Path $outputPath | Out-Null
-$installerName = "$($flavorConfig.SetupBaseName).exe"
+$setupName = $flavorConfig.SetupBaseName
+if ($Architecture -eq 'arm64') {
+    $setupName += '-arm64'
+}
+$installerName = "$setupName.exe"
 $installerPath = Join-Path $outputPath $installerName
 $checksumPath = "$installerPath.sha256"
 foreach ($generatedPath in @($installerPath, $checksumPath)) {
@@ -118,9 +124,12 @@ $compilerArguments = @(
     "/DAppDisplayName=$($flavorConfig.DisplayName)",
     "/DAppUrlScheme=$($flavorConfig.UrlScheme)",
     "/DAppToastGuid=$($flavorConfig.ToastGuid)",
-    "/DSetupBaseFilename=$($flavorConfig.SetupBaseName)",
+    "/DSetupBaseFilename=$setupName",
     $sourcePath
 )
+if ($Architecture -eq 'arm64') {
+    $compilerArguments = @('/DNativeArm64') + $compilerArguments
+}
 & $CompilerPath @compilerArguments
 if ($LASTEXITCODE -ne 0) {
     throw "Inno Setup compiler failed with exit code $LASTEXITCODE."

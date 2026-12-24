@@ -211,7 +211,8 @@ void main() {
       start: DateTime.parse('2026-11-03T09:00:00+03:00'),
       end: DateTime.parse('2026-11-03T10:00:00+03:00'),
       timeZone: 'Europe/Moscow',
-      recurrence: const TaskRecurrence(
+      recurrence: TaskRecurrence(
+        weekdays: TaskWeekdays([2, 4]),
         interval: 2,
         unit: TaskRecurrenceUnit.week,
         seriesId: 'series',
@@ -286,6 +287,7 @@ void main() {
     expect(row['time_zone'], 'Europe/Moscow');
     expect(row['recurrence'], 'week');
     expect(row['recurrence_interval'], '2');
+    expect(row['recurrence_weekdays'], '2|4');
     expect(row['deadline'], '2026-11-05');
     expect(row['duration_seconds'], '3600');
     expect(row['estimated_focus_intervals'], '4');

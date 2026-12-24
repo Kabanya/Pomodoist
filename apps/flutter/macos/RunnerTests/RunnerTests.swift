@@ -3,6 +3,11 @@ import Carbon.HIToolbox
 import FlutterMacOS
 import XCTest
 
+private final class ShieldReturnTarget: NSObject {
+  var presses = 0
+  @objc func press(_ sender: Any?) { presses += 1 }
+}
+
 class RunnerTests: XCTestCase {
 
   func testStatusItemStyleDefaultsAndRestoresSelection() {
@@ -128,6 +133,28 @@ class RunnerTests: XCTestCase {
         characters: text, charactersIgnoringModifiers: text, isARepeat: false, keyCode: code)!
       XCTAssertFalse(panel.performKeyEquivalent(with: event))
     }
+  }
+
+  func testDistractionShieldReturnReachesDefaultButton() {
+    _ = NSApplication.shared
+    let panel = DistractionShieldPanel(frame: NSRect(x: 0, y: 0, width: 640, height: 480))
+    defer { panel.close() }
+    let target = ShieldReturnTarget()
+    let button = NSButton(title: "Return to task", target: target,
+                          action: #selector(ShieldReturnTarget.press(_:)))
+    button.keyEquivalent = "\r"
+    panel.contentView?.addSubview(button)
+    XCTAssertNotNil(panel.defaultButtonCell)
+    let returnKey = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+      timestamp: 0, windowNumber: panel.windowNumber, context: nil,
+      characters: "\r", charactersIgnoringModifiers: "\r", isARepeat: false, keyCode: 36)!
+    panel.keyDown(with: returnKey)
+    XCTAssertEqual(target.presses, 1)
+    let otherKey = NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: [],
+      timestamp: 0, windowNumber: panel.windowNumber, context: nil,
+      characters: "x", charactersIgnoringModifiers: "x", isARepeat: false, keyCode: 7)!
+    panel.keyDown(with: otherKey)
+    XCTAssertEqual(target.presses, 1)
   }
 
   func testQuickAddGlobalShortcutDefaultsAndRoundTrips() {

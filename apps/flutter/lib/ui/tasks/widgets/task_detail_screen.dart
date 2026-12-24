@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_blocking_controls.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_description_field.dart';
 import 'package:pomodoist/domain/models/settings/task_preferences.dart';
@@ -9,6 +10,7 @@ import 'package:pomodoist/ui/tasks/view_models/task_branch_rows.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_branch_widgets.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:shadcn_ui/shadcn_ui.dart'
     show
         LucideIcons,
@@ -43,7 +45,7 @@ import 'package:pomodoist/ui/tasks/widgets/quick_add_bar.dart';
 import 'package:pomodoist/ui/tasks/view_models/quick_add_text_controller.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_list_item.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_motion.dart';
-import 'package:pomodoist/ui/tasks/widgets/project_localizations.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_select.dart';
 
 enum _TaskDetailTab { details, files, discussion }
 
@@ -820,6 +822,7 @@ class _TaskProperties extends ConsumerWidget {
     final l10n = context.l10n;
     final colors = context.appColors;
     final scheduleState = ref.watch(taskScheduleViewModelProvider(task));
+    final recurrenceTarget = ref.watch(taskRecurrenceTargetProvider(task));
     final timeState = scheduleState.timeState;
     final color = timeState == null
         ? colors.primaryText
@@ -835,7 +838,6 @@ class _TaskProperties extends ConsumerWidget {
       List<Widget> items, {
       Key? key,
       FocusNode? focusNode,
-      bool enabled = true,
     }) => LayoutBuilder(
       builder: (context, constraints) => ShadMenubar(
         key: key,
@@ -844,7 +846,7 @@ class _TaskProperties extends ConsumerWidget {
         backgroundColor: Colors.transparent,
         items: [
           ShadMenubarItem(
-            enabled: task.canEdit && enabled,
+            enabled: task.canEdit,
             height: 44,
             width: constraints.maxWidth,
             focusNode: focusNode,
@@ -1003,63 +1005,40 @@ class _TaskProperties extends ConsumerWidget {
         _PropertyRow(
           icon: LucideIcons.folder,
           label: l10n.taskProject,
-          child: menu(
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    task.projectId == inboxProjectId
-                        ? l10n.navInbox
-                        : projectName ?? l10n.navInbox,
-                  ),
-                ),
-                const Icon(LucideIcons.chevronDown, size: 14),
-              ],
-            ),
-            [
-              for (final project in projects)
-                ShadContextMenuItem(
-                  height: 44,
-                  trailing: Icon(
-                    task.projectId == project.id ? LucideIcons.check : null,
-                    size: 16,
-                  ),
-                  onPressed: () => unawaited(() async {
-                    try {
-                      await ref
-                          .read(taskDetailViewModelProvider(task.id).notifier)
-                          .setProject(project.id);
-                    } catch (_) {
-                      if (context.mounted) _showEditFailure(context);
-                    }
-                  }()),
-                  child: Text(project.displayName(l10n)),
-                ),
-            ],
+          child: ProjectSelect(
             key: const Key('task-detail-project-chip'),
-            enabled: projects.isNotEmpty,
+            projects: projects,
+            selectedId: task.projectId,
+            placeholder: task.projectId == inboxProjectId
+                ? l10n.navInbox
+                : projectName ?? l10n.navInbox,
+            enabled: task.canEdit && projects.isNotEmpty,
+            expands: true,
+            onChanged: (id) async {
+              if (id == null) return;
+              try {
+                await ref
+                    .read(taskDetailViewModelProvider(task.id).notifier)
+                    .setProject(id);
+              } catch (_) {
+                if (context.mounted) _showEditFailure(context);
+              }
+            },
           ),
         ),
         if (showAssignees && task.scopeId != null)
           TaskCollaborationSection(task: task, showComments: false),
-        _DetailDisclosure(
-          label: l10n.recurrenceTitle,
-          icon: LucideIcons.repeat,
-          value: switch (task.schedule?.recurrence) {
-            final recurrence? => switch (recurrence.unit) {
-              TaskRecurrenceUnit.day => l10n.recurrenceEveryDays(
-                recurrence.interval,
-              ),
-              TaskRecurrenceUnit.week => l10n.recurrenceEveryWeeks(
-                recurrence.interval,
-              ),
-              TaskRecurrenceUnit.month => l10n.recurrenceEveryMonths(
-                recurrence.interval,
-              ),
-            },
-            null => l10n.never,
-          },
-          child: _RecurrenceActions(task: task),
+        recurrenceTarget.when(
+          data: (target) => _DetailDisclosure(
+            label: l10n.recurrenceTitle,
+            icon: LucideIcons.repeat,
+            value:
+                formatRecurrence(context, target.schedule?.recurrence) ??
+                l10n.never,
+            child: _RecurrenceActions(task: target),
+          ),
+          loading: () => const LinearProgressIndicator(),
+          error: (_, _) => Text(l10n.taskListLoadError),
         ),
       ],
     );
@@ -1121,6 +1100,7 @@ class _EditableTaskTitle extends ConsumerStatefulWidget {
 
 class _EditableTaskTitleState extends ConsumerState<_EditableTaskTitle> {
   final _controller = QuickAddTextController();
+  final _displayKey = GlobalKey();
   final _focusNode = FocusNode();
   bool _editing = false;
   bool get _saving =>
@@ -1177,34 +1157,47 @@ class _EditableTaskTitleState extends ConsumerState<_EditableTaskTitle> {
         onSubmitted: (_) => unawaited(_finishEditing()),
       );
     }
+    Offset? tapPosition;
     return MouseRegion(
       cursor: SystemMouseCursors.text,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: widget.task.canEdit ? _startEditing : null,
+        onTapUp: widget.task.canEdit
+            ? (details) => tapPosition = details.globalPosition
+            : null,
+        onTap: widget.task.canEdit ? () => _startEditing(tapPosition) : null,
         child: SizedBox(
           width: double.infinity,
-          child: Text(
-            widget.task.content,
-            key: const Key('task-title-display'),
-            style: style,
+          child: KeyedSubtree(
+            key: _displayKey,
+            child: Text(
+              widget.task.content,
+              key: const Key('task-title-display'),
+              style: style,
+            ),
           ),
         ),
       ),
     );
   }
 
-  void _startEditing() {
+  void _startEditing(Offset? tapPosition) {
     final provider = taskEditorViewModelProvider(widget.identity);
     final state = ref.read(provider);
     final draft = state.dirty || state.failed
         ? state.draft
         : widget.task.content;
+    final paragraph = _displayKey.currentContext?.findRenderObject();
+    final position =
+        tapPosition != null &&
+            paragraph is RenderParagraph &&
+            draft == widget.task.content
+        ? paragraph.getPositionForOffset(paragraph.globalToLocal(tapPosition))
+        : TextPosition(offset: draft.length);
     ref.read(provider.notifier).updateDraft(draft);
-    _controller.text = draft;
-    _controller.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _controller.text.length,
+    _controller.value = TextEditingValue(
+      text: draft,
+      selection: TextSelection.fromPosition(position),
     );
     setState(() => _editing = true);
   }
@@ -1575,6 +1568,71 @@ class _SubtasksSectionState extends ConsumerState<_SubtasksSection> {
   }
 }
 
+class _WeekdayPicker extends StatelessWidget {
+  const _WeekdayPicker({required this.selected, required this.onChanged});
+
+  final Set<int> selected;
+  final ValueChanged<Set<int>>? onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = context.appColors;
+    final first = AppDateFormatter.of(context).firstWeekday;
+    final days = List.generate(7, (i) => (first - 1 + i) % 7 + 1);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final day in days)
+              FilterChip(
+                key: ValueKey('task-recurrence-day-$day'),
+                label: Text(
+                  formatWeekday(context, day),
+                  semanticsLabel: formatWeekday(context, day, full: true),
+                ),
+                selected: selected.contains(day),
+                selectedColor: colors.accentTint,
+                checkmarkColor: colors.accent,
+                onSelected: onChanged == null
+                    ? null
+                    : (checked) {
+                        final next = {...selected};
+                        if (checked) {
+                          next.add(day);
+                        } else {
+                          next.remove(day);
+                        }
+                        if (next.isNotEmpty) onChanged!(next);
+                      },
+              ),
+          ],
+        ),
+        Wrap(
+          spacing: 4,
+          runSpacing: 4,
+          children: [
+            for (final (label, selection) in [
+              (l10n.recurrenceWorkdays, {1, 2, 3, 4, 5}),
+              (l10n.recurrenceWeekends, {6, 7}),
+              (l10n.recurrenceAllDays, days.toSet()),
+            ])
+              TextButton(
+                onPressed: onChanged == null
+                    ? null
+                    : () => onChanged!(selection),
+                child: Text(label),
+              ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
 class _RecurrenceActions extends ConsumerStatefulWidget {
   const _RecurrenceActions({required this.task});
 
@@ -1586,28 +1644,71 @@ class _RecurrenceActions extends ConsumerStatefulWidget {
 
 class _RecurrenceActionsState extends ConsumerState<_RecurrenceActions> {
   final _controller = TextEditingController();
-  final _focusNode = FocusNode();
+  late TaskRecurrenceUnit _unit;
+  late Set<int> _weekdays;
+  late String _seriesId;
   String? _errorText;
 
   @override
   void initState() {
     super.initState();
-    _showInterval(widget.task.schedule?.recurrence?.interval ?? 1);
+    _reset();
   }
 
   @override
   void didUpdateWidget(covariant _RecurrenceActions oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_focusNode.hasFocus) {
-      return;
+    if (widget.task.id != oldWidget.task.id ||
+        widget.task.schedule != oldWidget.task.schedule) {
+      _reset();
     }
-    _showInterval(widget.task.schedule?.recurrence?.interval ?? 1);
+  }
+
+  void _reset() {
+    final schedule = widget.task.schedule;
+    final rule = schedule?.recurrence;
+    _unit = rule?.unit ?? TaskRecurrenceUnit.day;
+    _seriesId = rule?.seriesId ?? _newRecurrenceSeriesId();
+    _weekdays =
+        rule?.weekdays?.values.toSet() ??
+        {if (schedule != null) schedule.recurrenceStart.weekday};
+    _controller.text = '${rule?.interval ?? 1}';
+    _errorText = null;
+  }
+
+  bool _hasChanges(TaskSchedule schedule) {
+    final rule = schedule.recurrence;
+    if (_unit != (rule?.unit ?? TaskRecurrenceUnit.day) ||
+        _controller.text != '${rule?.interval ?? 1}') {
+      return true;
+    }
+    if (_unit != TaskRecurrenceUnit.week) return false;
+    final original =
+        rule?.weekdays?.values ?? [schedule.recurrenceStart.weekday];
+    return _weekdays.length != original.length ||
+        !_weekdays.containsAll(original);
+  }
+
+  TaskSchedule? _draft(TaskSchedule schedule) {
+    final interval = int.tryParse(_controller.text);
+    if (interval == null || interval < 1 || interval > 999) return null;
+    final rule = TaskRecurrence(
+      interval: interval,
+      unit: _unit,
+      seriesId: _seriesId,
+      weekdays: _unit == TaskRecurrenceUnit.week
+          ? TaskWeekdays(_weekdays)
+          : null,
+    );
+    final draft = schedule.withRecurrence(rule);
+    return rule.weekdays == schedule.recurrence?.weekdays
+        ? draft
+        : draft.alignToWeekdays();
   }
 
   @override
   void dispose() {
     _controller.dispose();
-    _focusNode.dispose();
     super.dispose();
   }
 
@@ -1616,19 +1717,28 @@ class _RecurrenceActionsState extends ConsumerState<_RecurrenceActions> {
     final l10n = context.l10n;
     final schedule = widget.task.schedule;
     final recurrence = schedule?.recurrence;
-    final unit = recurrence?.unit ?? TaskRecurrenceUnit.day;
+    final enabled = schedule != null && widget.task.canEdit;
+    final draft = schedule != null && _unit == TaskRecurrenceUnit.week
+        ? _draft(schedule)
+        : null;
+    final nextDate = draft
+        ?.nextOccurrenceAfter(
+          ref.watch(taskScheduleViewModelProvider(widget.task)).now,
+          advanceFirst: true,
+        )
+        .displayDate;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         ShadInput(
           key: const Key('task-recurrence-interval-input'),
           controller: _controller,
-          focusNode: _focusNode,
-          enabled: schedule != null && widget.task.canEdit,
+          enabled: enabled,
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.done,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          onSubmitted: (_) => _save(unit),
+          onChanged: (_) => setState(() => _errorText = null),
+          onSubmitted: (_) => _save(),
           top: Text(l10n.recurrenceIntervalLabel),
           leading: const Icon(LucideIcons.repeat),
           bottom: _errorText == null
@@ -1644,32 +1754,51 @@ class _RecurrenceActionsState extends ConsumerState<_RecurrenceActions> {
           child: ShadTabs<TaskRecurrenceUnit>(
             scrollable: true,
             key: const Key('task-recurrence-unit-select'),
-            value: unit,
+            value: _unit,
             gap: 0,
             tabs: [
               ShadTab(
                 height: 44,
                 value: TaskRecurrenceUnit.day,
-                enabled: schedule != null && widget.task.canEdit,
+                enabled: enabled,
                 child: Text(l10n.recurrenceUnitDay),
               ),
               ShadTab(
                 height: 44,
                 value: TaskRecurrenceUnit.week,
-                enabled: schedule != null && widget.task.canEdit,
+                enabled: enabled,
                 child: Text(l10n.recurrenceUnitWeek),
               ),
               ShadTab(
                 height: 44,
                 value: TaskRecurrenceUnit.month,
-                enabled: schedule != null && widget.task.canEdit,
+                enabled: enabled,
                 child: Text(l10n.recurrenceUnitMonth),
               ),
             ],
-            onChanged: _save,
+            onChanged: (value) => setState(() => _unit = value),
           ),
         ),
-        const SizedBox(height: 10),
+        if (_unit == TaskRecurrenceUnit.week && schedule != null) ...[
+          const SizedBox(height: 8),
+          _WeekdayPicker(
+            selected: _weekdays,
+            onChanged: enabled
+                ? (days) => setState(() => _weekdays = days)
+                : null,
+          ),
+          if (draft != null && nextDate != null) ...[
+            const SizedBox(height: 8),
+            if (draft.displayDate != schedule.displayDate)
+              Text(
+                '${l10n.recurrenceFirstDate} · ${formatLocalDate(context, draft.displayDate)}',
+              ),
+            Text(
+              '${l10n.recurrenceNextDate} · ${formatLocalDate(context, nextDate)}',
+            ),
+          ],
+        ],
+        const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -1677,13 +1806,17 @@ class _RecurrenceActionsState extends ConsumerState<_RecurrenceActions> {
             ShadButton(
               height: 44,
               key: const Key('task-recurrence-save-button'),
-              onPressed: schedule == null || !widget.task.canEdit
-                  ? null
-                  : () => _save(unit),
-              enabled: !(schedule == null),
+              onPressed: enabled ? _save : null,
+              enabled: enabled,
               leading: const Icon(LucideIcons.repeat),
               child: Text(l10n.commonSave),
             ),
+            if (enabled && _hasChanges(schedule))
+              ShadButton.ghost(
+                height: 44,
+                onPressed: () => setState(_reset),
+                child: Text(l10n.commonCancel),
+              ),
             if (recurrence != null)
               ShadButton.ghost(
                 height: 44,
@@ -1707,35 +1840,20 @@ class _RecurrenceActionsState extends ConsumerState<_RecurrenceActions> {
     );
   }
 
-  void _showInterval(int interval) {
-    _controller.value = TextEditingValue(
-      text: '$interval',
-      selection: TextSelection.collapsed(offset: '$interval'.length),
-    );
-  }
-
-  Future<void> _save(TaskRecurrenceUnit unit) async {
+  Future<void> _save() async {
     final schedule = widget.task.schedule;
-    if (schedule == null) {
-      return;
-    }
-    final interval = int.tryParse(_controller.text);
-    if (interval == null || interval < 1 || interval > 999) {
+    if (schedule == null || !widget.task.canEdit) return;
+    final draft = _draft(schedule);
+    if (draft == null) {
       setState(() => _errorText = context.l10n.recurrenceInvalidInterval);
       return;
     }
-    setState(() => _errorText = null);
-    final existing = schedule.recurrence;
-    final recurrence = TaskRecurrence(
-      interval: interval,
-      unit: unit,
-      seriesId: existing?.seriesId ?? _newRecurrenceSeriesId(),
-    );
-    await _setTaskSchedule(
-      ref,
-      widget.task,
-      schedule.withRecurrence(recurrence),
-    );
+    if (draft == schedule) return;
+    try {
+      await _setTaskSchedule(ref, widget.task, draft);
+    } catch (_) {
+      if (mounted) _showEditFailure(context);
+    }
   }
 
   Future<void> _clear() async {

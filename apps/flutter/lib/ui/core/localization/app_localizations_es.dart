@@ -9,6 +9,46 @@ class AppLocalizationsEs extends AppLocalizations {
   AppLocalizationsEs([String locale = 'es']) : super(locale);
 
   @override
+  String get localModelFound => 'En este equipo';
+
+  @override
+  String get localModelPick => 'Elegir archivo GGUF…';
+
+  @override
+  String get localModelRefresh => 'Actualizar lista';
+
+  @override
+  String get localModelFolder => 'Permitir acceso a carpeta…';
+
+  @override
+  String get localModelFile => 'Archivo local';
+
+  @override
+  String get localModelRemove => 'Quitar de la lista';
+
+  @override
+  String get localModelApple => 'Dictado de Apple';
+
+  @override
+  String get localModelChecking => 'Verificando modelos…';
+
+  @override
+  String get localModelInvalid =>
+      'Elige un modelo GGUF de reconocimiento de voz compatible.';
+
+  @override
+  String get localModelUnavailable =>
+      'Modelo no disponible. Vuelve a elegir el archivo en Ajustes.';
+
+  @override
+  String get localModelEngineError =>
+      'No se pudo iniciar el reconocimiento local. Inténtalo de nuevo.';
+
+  @override
+  String get localModelActivate =>
+      'Selecciona el reconocimiento integrado para usar este modelo.';
+
+  @override
   String get whisperDefault => 'Predeterminado (Tiny)';
 
   @override
@@ -96,6 +136,12 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get voiceReviewNote => 'Nota';
+
+  @override
+  String get settingsTimeFormatTitle => 'Formato de hora';
+
+  @override
+  String get settingsWeekStartTitle => 'Primer día de la semana';
 
   @override
   String get settingsDateFormatTitle => 'Formato de fecha';
@@ -396,6 +442,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get accountEmail => 'Email';
+
+  @override
+  String get loginWelcomeBack => '¡Hola de nuevo!';
+
+  @override
+  String get loginGuestTimer => 'Temporizador sin iniciar sesión';
+
+  @override
+  String get loginGreetPomo => 'Saludar a Pomo';
+
+  @override
+  String loginContinueWith(String provider) {
+    return 'Continuar con $provider';
+  }
 
   @override
   String get loginTitle => 'Inicia sesión en Pomodoist';
@@ -1060,6 +1120,23 @@ class AppLocalizationsEs extends AppLocalizations {
       'Personaliza los comandos disponibles con un teclado físico.';
 
   @override
+  String get settingsShortcutsModifier => 'Modificador';
+
+  @override
+  String get settingsShortcutsAllCommands => 'Todos los comandos';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return 'Atajos con $modifier';
+  }
+
+  @override
+  String get settingsShortcutsEdit => 'Editar atajo';
+
+  @override
+  String get settingsShortcutsOr => 'o';
+
+  @override
   String get settingsShortcutsToggleSidebar =>
       'Mostrar u ocultar la barra lateral';
 
@@ -1567,6 +1644,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get priorityMatrixAxisNotImportant => 'No importante';
 
   @override
+  String priorityMatrixShowAll(int count) {
+    return 'Mostrar las $count tareas';
+  }
+
+  @override
+  String get priorityMatrixCollapse => 'Contraer';
+
+  @override
   String get timelineSubtitle =>
       'Planifica un día en una cuadrícula de tiempo.';
 
@@ -2060,6 +2145,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get timedBlock => 'Bloque con hora';
+
+  @override
+  String get recurrenceWorkdays => 'Entre semana';
+
+  @override
+  String get recurrenceWeekends => 'Fin de semana';
+
+  @override
+  String get recurrenceAllDays => 'Todos los días';
+
+  @override
+  String get recurrenceFirstDate => 'Primera fecha';
+
+  @override
+  String get recurrenceNextDate => 'Siguiente repetición';
 
   @override
   String get recurrenceTitle => 'Repeat';
@@ -3411,6 +3511,8 @@ class AppLocalizationsEs extends AppLocalizations {
           '$value debe usar RFC3339 con un desplazamiento UTC explícito.',
       'invalidTimeZone': 'time_zone debe ser un nombre IANA válido.',
       'endBeforeStart': 'end_at debe ser posterior a start_at.',
+      'invalidWeekdays':
+          'recurrence_weekdays — Para week, usa días distintos del 1 al 7 separados por |.',
       'invalidRecurrence': 'recurrence debe ser day, week o month.',
       'invalidInteger': '$value debe ser un entero de 1 a 999.',
       'intervalWithoutRecurrence': 'recurrence_interval requiere recurrence.',
@@ -4374,6 +4476,47 @@ class AppLocalizationsEs extends AppLocalizations {
   String get reportsDayInProgress => 'El día aún está en curso';
 
   @override
+  String get reportsFocusStats => 'Estadísticas de concentración';
+
+  @override
+  String get reportsYear => 'Año';
+
+  @override
+  String get reportsDailyAverage => 'Media diaria';
+
+  @override
+  String get reportsWeekMap => 'Mapa semanal';
+
+  @override
+  String get reportsHourHint =>
+      'Tiempo medio de concentración por hora de inicio';
+
+  @override
+  String get reportsTwoHourHint =>
+      'Tiempo medio de concentración por hora de inicio en bloques de dos horas';
+
+  @override
+  String get reportsPeak => 'Pico';
+
+  @override
+  String get reportsHours => 'Por hora';
+
+  @override
+  String get reportsDays => 'Por día';
+
+  @override
+  String get reportsWeeks => 'Por semana';
+
+  @override
+  String get reportsMonths => 'Por mes';
+
+  @override
+  String get reportsSessions => 'Sesiones';
+
+  @override
+  String get reportsFilterProject => 'Filtrar por proyecto';
+
+  @override
   String get reportsTimeByProject => 'En qué empleaste tu tiempo';
 
   @override
@@ -4462,6 +4605,37 @@ class AppLocalizationsEs extends AppLocalizations {
   String syncUnresolvedChanges(int rejected, int repair) {
     return 'Rechazados: $rejected. Pendientes de recuperación: $repair.';
   }
+
+  @override
+  String get externalCalendars => 'Calendarios externos';
+
+  @override
+  String get externalCalendarHint =>
+      'Mostrar eventos en el calendario. Solo lectura en este dispositivo.';
+
+  @override
+  String get externalCalendarWeb =>
+      'Solo lectura en esta pestaña. El servidor debe permitir el acceso del navegador (CORS).';
+
+  @override
+  String get externalName => 'Nombre del calendario';
+
+  @override
+  String get externalUsername => 'Usuario';
+
+  @override
+  String get externalPassword => 'Contraseña de aplicación';
+
+  @override
+  String get externalDeviceError =>
+      'Comprueba el permiso y los calendarios de Android disponibles.';
+
+  @override
+  String get externalReadError =>
+      'No se pudo leer el calendario. Revisa el enlace HTTPS directo, las credenciales y el acceso.';
+
+  @override
+  String get externalEvent => 'Evento sin título';
 
   @override
   String get outlookCalendarTitle => 'Outlook Calendar';
@@ -5307,7 +5481,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get customAnalysisSubtitle =>
-      'Elige el modelo que convierte la transcripción en borradores de tareas.';
+      'Elige el modelo que convierte la transcripción en borradores de tareas. También puedes pedirle a un agente MCP conectado que configure tu modelo en este dispositivo.';
 
   @override
   String get customDefault => 'Por defecto · Pomodoist';
@@ -5416,4 +5590,87 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get customSetupRequired =>
       'Para continuar, conecta tu modelo en los ajustes de entrada de voz.';
+
+  @override
+  String get focusBlockDistractingSites => 'Bloquear sitios que distraen';
+
+  @override
+  String get focusWebsiteSettings => 'Configuración de sitios web';
+
+  @override
+  String get focusWebsiteConnectBrowser => 'Conectar navegador';
+
+  @override
+  String get focusWebsiteBrowserRequired =>
+      'Conecta un navegador para bloquear sitios web.';
+
+  @override
+  String get focusWebsiteStrictLocked =>
+      'Termina Focus estricto para desactivar el bloqueo de sitios.';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      'Elige qué sitios bloquear durante Focus. La lista se guarda en este equipo y funciona sin una cuenta.';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      'Escribe un dominio por línea. Se incluyen los subdominios.';
+
+  @override
+  String get focusWebsiteInvalidDomain =>
+      'Introduce una dirección web válida en cada línea.';
+
+  @override
+  String get focusWebsiteSaveError =>
+      'No se pudo guardar la configuración de sitios web. Inténtalo de nuevo.';
+
+  @override
+  String get focusWebsiteSetupError =>
+      'No se pudo abrir la configuración del navegador. Inténtalo de nuevo.';
+
+  @override
+  String get focusWebsiteSafariSettings => 'Abrir ajustes de Safari';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return 'Bloqueo en $browser';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser conectado';
+  }
+
+  @override
+  String get focusBlockDistractingApps => 'Bloquear aplicaciones que distraen';
+
+  @override
+  String get focusChooseBlockedApps => 'Elegir aplicaciones';
+
+  @override
+  String get focusBlockedAppsDescription =>
+      'Pomodoist cubre las aplicaciones seleccionadas mientras Focus protege el trabajo.';
+
+  @override
+  String get focusNoInstalledApps =>
+      'No se encontraron aplicaciones que se puedan abrir.';
+
+  @override
+  String get focusAndroidSaveError =>
+      'No se pudo guardar el bloqueo de aplicaciones. Inténtalo de nuevo.';
+
+  @override
+  String get focusAccessibilityRequired =>
+      'Permite el acceso a accesibilidad para que Pomodoist pueda cubrir aplicaciones y sitios bloqueados.';
+
+  @override
+  String get focusAccessibilityEnable => 'Permitir acceso';
+
+  @override
+  String get focusAccessibilityReady =>
+      'El bloqueo de aplicaciones y sitios está activo en este dispositivo.';
+
+  @override
+  String get focusAccessibilityError =>
+      'No se pudo abrir los ajustes de accesibilidad. Inténtalo de nuevo.';
 }

@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -415,10 +416,9 @@ class _ProgressHabit extends ConsumerWidget {
     final colors = context.appColors;
     final minutes = row.habit.reminderMinutes;
     final metadata = minutes != null
-        ? MaterialLocalizations.of(context).formatTimeOfDay(
-            TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60),
-            alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-          )
+        ? AppDateFormatter.of(
+            context,
+          ).time(TimeOfDay(hour: minutes ~/ 60, minute: minutes % 60))
         : row.targets.keys
               .map((p) => habitDayPeriodLabel(context, p))
               .join(' · ');

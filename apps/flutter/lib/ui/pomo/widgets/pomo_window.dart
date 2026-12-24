@@ -29,6 +29,7 @@ import 'pomo_stage_canvas.dart';
 import 'pomo_model.dart';
 import 'pomo_scale_control.dart';
 import 'pomo_settings.dart';
+import 'pomo_toggle_button.dart';
 import '../view_models/pomo_window_host.dart';
 
 class PomoWindow extends ConsumerStatefulWidget {
@@ -43,15 +44,19 @@ class _PomoWindowState extends ConsumerState<PomoWindow> {
 
   @override
   Widget build(BuildContext context) {
-    final (scale, usesGnomeShell) = ref.watch(
+    final usesGnomeShell = ref.watch(
       pomoControllerProvider.select(
-        (c) => (c.effectiveScale, (c.host as PomoWindowHost).usesGnomeShell),
+        (c) => (c.host as PomoWindowHost).usesGnomeShell,
       ),
     );
-    final size = PomoLayout(scale).size;
-    final stageSize = widget.settingsPanel
-        ? PomoWindowHost.panelSize
-        : Size(size.width.ceilToDouble(), size.height.ceilToDouble());
+    var stageSize = PomoWindowHost.panelSize;
+    if (usesGnomeShell && !widget.settingsPanel) {
+      final scale = ref.watch(
+        pomoControllerProvider.select((c) => c.effectiveScale),
+      );
+      final size = PomoLayout(scale).size;
+      stageSize = Size(size.width.ceilToDouble(), size.height.ceilToDouble());
+    }
     final settings = ref.watch(appThemeSettingsProvider);
     final light = AppTheme.light(palette: settings.activeTheme.light);
     final dark = AppTheme.dark(palette: settings.activeTheme.dark);
@@ -147,9 +152,6 @@ class _SatellitesState extends ConsumerState<_Satellites> with WindowListener {
             [_openAppItem, _hideItem]
                 .map((key) => key.currentContext?.findRenderObject())
                 .whereType<RenderBox>(),
-            clip: (c.host as PomoWindowHost).usesGnomeShell
-                ? null
-                : Offset.zero & PomoLayout(c.effectiveScale).size,
           );
     if (_contextBounds == bounds) return;
     _contextBounds = bounds;
@@ -201,7 +203,8 @@ class _SatellitesState extends ConsumerState<_Satellites> with WindowListener {
       });
     }
     if (!c.visible) return const SizedBox.shrink();
-    final g = PomoLayout(c.effectiveScale);
+    final host = c.host as PomoWindowHost;
+    final g = host.layout;
     final f = ref.watch(pomoFocusProvider);
     final l = context.l10n;
     final colors = Theme.of(context).colorScheme;
@@ -248,7 +251,6 @@ class _SatellitesState extends ConsumerState<_Satellites> with WindowListener {
         ),
       ),
     );
-    final host = c.host as PomoWindowHost;
     return MouseRegion(
       onEnter: (_) => host.pointerOver(true),
       onExit: (_) => host.pointerOver(false),
@@ -400,10 +402,10 @@ class _SatellitesState extends ConsumerState<_Satellites> with WindowListener {
                                 f.hasRun ? time : l.startFocus,
                                 semanticsLabel: f.hasRun ? time : l.startFocus,
                                 style: Theme.of(context).textTheme.titleMedium
-                                    ?.copyWith(
-                                      fontFamily: f.hasRun ? 'GeistMono' : null,
-                                      fontSize: g.timerFontSize,
-                                    ),
+                                    ?.merge(
+                                      f.hasRun ? AppTheme.monoTextStyle : null,
+                                    )
+                                    .copyWith(fontSize: g.timerFontSize),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),
@@ -503,8 +505,12 @@ class _SettingsPanelState extends ConsumerState<_SettingsPanel>
   void onWindowBlur() => _close();
   @override
   Widget build(BuildContext context) {
-    final c = ref.watch(pomoControllerProvider);
+    final hasError = ref.watch(
+      pomoControllerProvider.select((c) => c.error != null),
+    );
     final l = context.l10n;
+    final colors = context.appColors;
+    final text = Theme.of(context).textTheme;
     return Shortcuts(
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
@@ -520,41 +526,53 @@ class _SettingsPanelState extends ConsumerState<_SettingsPanel>
         },
         child: Focus(
           autofocus: true,
-          child: Scaffold(
-            body: SafeArea(
+          child: Material(
+            color: colors.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: colors.border),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: SafeArea(
               child: SingleChildScrollView(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              l.pomoSettings,
-                              style: Theme.of(context).textTheme.titleMedium,
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        IconTheme.merge(
+                          data: IconThemeData(color: colors.accent),
+                          child: const PomoTomatoIcon(),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l.pomoSettings,
+                            style: text.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                          IconButton(
-                            tooltip: l.commonClose,
-                            onPressed: _close,
-                            icon: const Icon(LucideIcons.x, size: 20),
-                          ),
-                        ],
-                      ),
-                      const PomoScaleControl(),
-                      const PomoTimerControl(),
-                      if (c.error != null)
-                        Text(
-                          l.pomoError,
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.error,
-                          ),
                         ),
-                    ],
-                  ),
+                        IconButton(
+                          tooltip: l.commonClose,
+                          onPressed: _close,
+                          icon: const Icon(LucideIcons.x, size: 20),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    const PomoScaleControl(),
+                    const SizedBox(height: 4),
+                    const Divider(),
+                    const PomoTimerControl(),
+                    if (hasError)
+                      Text(
+                        l.pomoError,
+                        style: text.bodySmall?.copyWith(color: colors.error),
+                      ),
+                  ],
                 ),
               ),
             ),

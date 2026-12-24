@@ -126,7 +126,7 @@ class DriftTaskRepository implements TaskRepository {
     );
     final creator = await _access.actorId();
     final schedule =
-        input.schedule ??
+        await _tasks.withRecurrenceZone(input.schedule) ??
         (input.dueDate == null ? null : TaskSchedule.allDay(input.dueDate!));
     final durationSeconds =
         input.durationSeconds ?? schedule?.duration?.inSeconds;
@@ -383,7 +383,7 @@ class DriftTaskRepository implements TaskRepository {
         }
         final now = DateTime.now().toUtc();
         final schedule =
-            patch.schedule ??
+            await _tasks.withRecurrenceZone(patch.schedule) ??
             (patch.dueDate == null
                 ? null
                 : TaskSchedule.allDay(patch.dueDate!));
@@ -1012,18 +1012,13 @@ class DriftTaskRepository implements TaskRepository {
       final intervals = await _tasks.completedWorkIntervals(id);
       final totalSeconds = intervals.fold<int>(
         0,
-        (total, interval) =>
-            total +
-            (interval.completedAt ?? interval.startedAt)
-                .difference(interval.startedAt)
-                .inSeconds -
-            interval.pausedTotalSeconds,
+        (total, interval) => total + interval.creditedSeconds,
       );
       await _tasks.updateTask(
         id,
         TasksCompanion(
           completedFocusIntervals: Value(intervals.length),
-          totalFocusSeconds: Value(totalSeconds < 0 ? 0 : totalSeconds),
+          totalFocusSeconds: Value(totalSeconds),
           updatedAt: Value(DateTime.now().toUtc()),
         ),
       );
@@ -1351,6 +1346,7 @@ class DriftTaskRepository implements TaskRepository {
       TaskRecurrence(
         interval: recurrence.interval,
         unit: recurrence.unit,
+        weekdays: recurrence.weekdays,
         seriesId: seriesId,
       ),
     );

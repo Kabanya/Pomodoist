@@ -1,4 +1,5 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_map_desktop.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_diagram.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -233,6 +234,57 @@ void main() {
           );
         }
       }
+    },
+  );
+
+  test(
+    'desktop project places task children below the title and keeps project levels horizontal',
+    () {
+      final tree = data(completed: true, expansion: {'t:a': true, 't:b': true});
+      final sizes = {
+        for (final k in tree.visibleKeys) k: Size(k == 't:b' ? 350 : 204, 60),
+      };
+      final layout = layoutProjectTree(
+        tree,
+        sizes,
+        viewport: const Size(1400, 900),
+      );
+      final r = layout.rects;
+      expect(layout.size, const Size(1400, 900));
+      expect(r['p:child']!.left, greaterThan(r['p:root']!.right));
+      expect(r['t:a']!.left, greaterThan(r['p:child']!.right));
+      expect(r['t:b']!.top, greaterThan(r['t:a']!.bottom));
+      expect(r['t:b']!.left, inExclusiveRange(r['t:a']!.left, r['t:a']!.right));
+      expect(r['t:c']!.top, greaterThan(r['t:b']!.bottom));
+      expect(r['t:c']!.left, greaterThan(r['t:b']!.left));
+      final touch = layoutProjectTree(tree, sizes, desktop: false);
+      expect(touch.rects['t:b']!.left, greaterThan(touch.rects['t:a']!.right));
+    },
+  );
+
+  test(
+    'desktop node sizes distinguish tasks and projects and scale long labels',
+    () {
+      final tree = data();
+      final theme = ThemeData().textTheme;
+      Size measure(String key, String title, double scale) =>
+          desktopMapNodeSize(
+            tree.nodes[key]!,
+            title,
+            theme,
+            TextScaler.linear(scale),
+            TextDirection.ltr,
+            catalog: false,
+          );
+      final short = measure('t:own', 'Buy milk', 1);
+      expect(short.height, lessThan(measure('p:root', 'Work', 1).height));
+      final large = measure(
+        't:own',
+        'A long title that wraps across multiple lines at larger scales',
+        2,
+      );
+      expect(large.width, greaterThan(short.width));
+      expect(large.height, greaterThan(short.height));
     },
   );
 }

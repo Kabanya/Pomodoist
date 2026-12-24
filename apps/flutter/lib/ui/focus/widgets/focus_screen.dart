@@ -16,6 +16,9 @@ import 'package:pomodoist/ui/core/widgets/action_feedback.dart';
 import 'package:pomodoist/ui/core/widgets/resizable_dialog.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_stage.dart';
+import 'package:pomodoist/ui/focus/widgets/focus_android_controls.dart';
+import 'package:pomodoist/ui/focus/widgets/focus_website_controls.dart';
+import 'package:pomodoist/ui/focus/view_models/android_protection_view_model.dart';
 import 'package:pomodoist/domain/models/focus/focus_view_mode.dart';
 
 class FocusScreen extends ConsumerStatefulWidget {
@@ -32,20 +35,24 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(focusViewModelProvider);
+    final viewMode = widget.fixedViewMode ?? state.viewMode;
+    final minimal = viewMode == FocusViewMode.minimal;
+    final websiteControls = !widget.embedded && widget.fixedViewMode == null
+        ? ref.watch(androidProtectionAvailableProvider)
+              ? FocusAndroidControls(minimal: minimal)
+              : FocusWebsiteControls(minimal: minimal)
+        : null;
     final run = state.run;
     final interval = state.interval;
     final presets = state.presets;
     final intervals = state.intervals;
     final remaining = state.remaining;
-    final viewMode = widget.fixedViewMode ?? state.viewMode;
     final menuAction = CompactShellHeading.menuActionOf(context);
     final compactHeader =
         !widget.embedded && widget.fixedViewMode == null && menuAction != null;
     final showTitle = widget.embedded || !CompactShellHeading.isShown(context);
     final showExpand =
-        viewMode == FocusViewMode.minimal &&
-        widget.fixedViewMode == null &&
-        !compactHeader;
+        minimal && widget.fixedViewMode == null && !compactHeader;
     final timerVisualStyle = state.timerVisualStyle;
     final effectivePreset = state.effectivePreset;
     final activePreset = state.activePreset;
@@ -53,7 +60,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
     final loadError = state.loadError;
     final showStatusTitle =
         showTitle &&
-        (viewMode == FocusViewMode.minimal ||
+        (minimal ||
             loading ||
             loadError != null ||
             (run == null) != (interval == null) ||
@@ -118,7 +125,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                         ),
                     ],
                   ),
-                if (viewMode == FocusViewMode.minimal && !compactHeader)
+                if (minimal && !compactHeader)
                   SizedBox(height: desktop ? 24 : 20),
                 loadError != null
                     ? _FocusLoadError(error: loadError)
@@ -146,6 +153,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                                 double.infinity,
                               ),
                         showViewModeMenu: widget.fixedViewMode == null,
+                        websiteControls: websiteControls,
                         onViewModeChanged: _setViewMode,
                         onPresetSelected: _selectPreset,
                         onStart: effectivePreset == null
@@ -182,6 +190,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                                 double.infinity,
                               ),
                         showViewModeMenu: widget.fixedViewMode == null,
+                        websiteControls: websiteControls,
                         actions: actions,
                         onViewModeChanged: _setViewMode,
                         onPresetChanged: (presetId) =>

@@ -9,6 +9,42 @@ class AppLocalizationsKo extends AppLocalizations {
   AppLocalizationsKo([String locale = 'ko']) : super(locale);
 
   @override
+  String get localModelFound => '이 컴퓨터';
+
+  @override
+  String get localModelPick => 'GGUF 파일 선택…';
+
+  @override
+  String get localModelRefresh => '목록 새로 고침';
+
+  @override
+  String get localModelFolder => '폴더 접근 허용…';
+
+  @override
+  String get localModelFile => '로컬 파일';
+
+  @override
+  String get localModelRemove => '목록에서 제거';
+
+  @override
+  String get localModelApple => 'Apple 받아쓰기';
+
+  @override
+  String get localModelChecking => '모델 확인 중…';
+
+  @override
+  String get localModelInvalid => '호환되는 GGUF 음성 인식 모델을 선택하세요.';
+
+  @override
+  String get localModelUnavailable => '모델을 사용할 수 없습니다. 설정에서 파일을 다시 선택하세요.';
+
+  @override
+  String get localModelEngineError => '로컬 음성 인식에 실패했습니다. 다시 시도하세요.';
+
+  @override
+  String get localModelActivate => '이 모델을 사용하려면 내장 음성 인식을 선택하세요.';
+
+  @override
   String get whisperDefault => '기본값 (Tiny)';
 
   @override
@@ -84,6 +120,12 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get voiceReviewNote => '메모';
+
+  @override
+  String get settingsTimeFormatTitle => '시간 형식';
+
+  @override
+  String get settingsWeekStartTitle => '한 주의 시작 요일';
 
   @override
   String get settingsDateFormatTitle => '날짜 형식';
@@ -373,6 +415,20 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get accountEmail => '이메일';
+
+  @override
+  String get loginWelcomeBack => '다시 만나 반가워요!';
+
+  @override
+  String get loginGuestTimer => '로그인 없이 타이머 사용';
+
+  @override
+  String get loginGreetPomo => 'Pomo에게 인사하기';
+
+  @override
+  String loginContinueWith(String provider) {
+    return '$provider(으)로 계속';
+  }
 
   @override
   String get loginTitle => 'Pomodoist에 로그인';
@@ -1004,6 +1060,23 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsShortcutsSubtitle => '하드웨어 키보드에서 사용할 명령을 사용자화하세요.';
 
   @override
+  String get settingsShortcutsModifier => '보조 키';
+
+  @override
+  String get settingsShortcutsAllCommands => '모든 명령';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return '$modifier 단축키';
+  }
+
+  @override
+  String get settingsShortcutsEdit => '단축키 편집';
+
+  @override
+  String get settingsShortcutsOr => '또는';
+
+  @override
   String get settingsShortcutsToggleSidebar => '사이드바 전환';
 
   @override
@@ -1489,6 +1562,14 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => '중요하지 않음';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return '$count개 모두 보기';
+  }
+
+  @override
+  String get priorityMatrixCollapse => '접기';
 
   @override
   String get timelineSubtitle => '시간 격자에서 하루를 계획하세요.';
@@ -1980,6 +2061,21 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get timedBlock => '시간 블록';
+
+  @override
+  String get recurrenceWorkdays => '평일';
+
+  @override
+  String get recurrenceWeekends => '주말';
+
+  @override
+  String get recurrenceAllDays => '매일';
+
+  @override
+  String get recurrenceFirstDate => '첫 날짜';
+
+  @override
+  String get recurrenceNextDate => '다음 반복';
 
   @override
   String get recurrenceTitle => '반복';
@@ -3311,6 +3407,8 @@ class AppLocalizationsKo extends AppLocalizations {
       'invalidTimestamp': '$value는 명시적인 UTC 오프셋이 있는 RFC3339 형식이어야 합니다.',
       'invalidTimeZone': 'time_zone은 유효한 IANA 이름이어야 합니다.',
       'endBeforeStart': 'end_at은 start_at 이후여야 합니다.',
+      'invalidWeekdays':
+          'recurrence_weekdays — week에는 1~7 사이의 중복 없는 요일을 |로 구분하세요.',
       'invalidRecurrence': 'recurrence는 day, week 또는 month여야 합니다.',
       'invalidInteger': '$value는 1~999의 정수여야 합니다.',
       'intervalWithoutRecurrence': 'recurrence_interval에는 recurrence가 필요합니다.',
@@ -4213,6 +4311,45 @@ class AppLocalizationsKo extends AppLocalizations {
   String get reportsDayInProgress => '오늘은 아직 진행 중입니다';
 
   @override
+  String get reportsFocusStats => '집중 통계';
+
+  @override
+  String get reportsYear => '1년';
+
+  @override
+  String get reportsDailyAverage => '일평균';
+
+  @override
+  String get reportsWeekMap => '주간 집중 지도';
+
+  @override
+  String get reportsHourHint => '시작 시간별 평균 집중 시간';
+
+  @override
+  String get reportsTwoHourHint => '시작 시간별 평균 집중 시간 (2시간 단위)';
+
+  @override
+  String get reportsPeak => '최고';
+
+  @override
+  String get reportsHours => '시간별';
+
+  @override
+  String get reportsDays => '일별';
+
+  @override
+  String get reportsWeeks => '주별';
+
+  @override
+  String get reportsMonths => '월별';
+
+  @override
+  String get reportsSessions => '세션';
+
+  @override
+  String get reportsFilterProject => '프로젝트별 필터';
+
+  @override
   String get reportsTimeByProject => '시간을 어디에 썼나요';
 
   @override
@@ -4298,6 +4435,35 @@ class AppLocalizationsKo extends AppLocalizations {
   String syncUnresolvedChanges(int rejected, int repair) {
     return '거부됨: $rejected. 복구 대기 중: $repair.';
   }
+
+  @override
+  String get externalCalendars => '외부 캘린더';
+
+  @override
+  String get externalCalendarHint => '이 기기의 캘린더에 일정을 읽기 전용으로 표시합니다.';
+
+  @override
+  String get externalCalendarWeb =>
+      '이 탭에서만 읽을 수 있습니다. 서버에서 브라우저 접근(CORS)을 허용해야 합니다.';
+
+  @override
+  String get externalName => '캘린더 이름';
+
+  @override
+  String get externalUsername => '사용자 이름';
+
+  @override
+  String get externalPassword => '앱 비밀번호';
+
+  @override
+  String get externalDeviceError => '권한과 사용 가능한 Android 캘린더를 확인하세요.';
+
+  @override
+  String get externalReadError =>
+      '캘린더를 읽을 수 없습니다. HTTPS 직접 링크, 로그인 정보 및 권한을 확인하세요.';
+
+  @override
+  String get externalEvent => '제목 없는 일정';
 
   @override
   String get outlookCalendarTitle => 'Outlook Calendar';
@@ -5127,7 +5293,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get customAnalysisTitle => '작업 분석 모델';
 
   @override
-  String get customAnalysisSubtitle => '받아쓴 텍스트를 작업 초안으로 변환할 모델을 선택하세요.';
+  String get customAnalysisSubtitle =>
+      '받아쓴 텍스트를 작업 초안으로 변환할 모델을 선택하세요. 연결된 MCP 에이전트에게 이 기기에서 사용할 모델을 설정해 달라고 요청할 수도 있습니다.';
 
   @override
   String get customDefault => '기본값 · Pomodoist';
@@ -5228,4 +5395,78 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get customSetupRequired => '계속하려면 음성 입력 설정에서 내 모델을 연결하세요.';
+
+  @override
+  String get focusBlockDistractingSites => '집중을 방해하는 사이트 차단';
+
+  @override
+  String get focusWebsiteSettings => '웹사이트 설정';
+
+  @override
+  String get focusWebsiteConnectBrowser => '브라우저 연결';
+
+  @override
+  String get focusWebsiteBrowserRequired => '사이트를 차단하려면 브라우저를 연결하세요.';
+
+  @override
+  String get focusWebsiteStrictLocked => '사이트 차단을 끄려면 엄격한 집중 세션을 종료하세요.';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      '집중하는 동안 차단할 사이트를 선택하세요. 목록은 이 컴퓨터에 저장되며 계정 없이 작동합니다.';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      '한 줄에 도메인을 하나씩 입력하세요. 하위 도메인도 포함됩니다.';
+
+  @override
+  String get focusWebsiteInvalidDomain => '각 줄에 올바른 사이트 주소를 입력하세요.';
+
+  @override
+  String get focusWebsiteSaveError => '웹사이트 설정을 저장할 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String get focusWebsiteSetupError => '브라우저 설정을 열 수 없습니다. 다시 시도하세요.';
+
+  @override
+  String get focusWebsiteSafariSettings => 'Safari 설정 열기';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return '$browser에서 차단 중';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser 연결됨';
+  }
+
+  @override
+  String get focusBlockDistractingApps => '집중을 방해하는 앱 차단';
+
+  @override
+  String get focusChooseBlockedApps => '앱 선택';
+
+  @override
+  String get focusBlockedAppsDescription =>
+      'Focus가 작업을 보호하는 동안 선택한 앱은 Pomodoist로 가려집니다.';
+
+  @override
+  String get focusNoInstalledApps => '실행 가능한 앱을 찾지 못했습니다.';
+
+  @override
+  String get focusAndroidSaveError => '앱 차단을 저장하지 못했습니다. 다시 시도하세요.';
+
+  @override
+  String get focusAccessibilityRequired =>
+      'Pomodoist가 차단된 앱과 사이트를 가릴 수 있도록 접근성 접근을 허용하세요.';
+
+  @override
+  String get focusAccessibilityEnable => '접근 허용';
+
+  @override
+  String get focusAccessibilityReady => '이 기기에서 앱 및 사이트 차단이 활성화되어 있습니다.';
+
+  @override
+  String get focusAccessibilityError => '접근성 설정을 열지 못했습니다. 다시 시도하세요.';
 }

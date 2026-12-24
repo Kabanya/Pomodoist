@@ -310,10 +310,9 @@ class _TaskDraftItemState extends ConsumerState<_TaskDraftItem> {
                     children: [
                       Text(
                         widget.reviewNumber!,
-                        style: theme.bodySmall?.copyWith(
-                          color: colors.secondaryText,
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
+                        style: theme.bodySmall
+                            ?.merge(AppTheme.monoTextStyle)
+                            .copyWith(color: colors.secondaryText),
                       ),
                       Container(
                         height: 16,

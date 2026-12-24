@@ -14,7 +14,10 @@ import 'package:pomodoist/config/focus_dependencies.dart';
 import 'package:pomodoist/config/shared_focus_effects.dart';
 import 'package:pomodoist/data/services/local/focus_adoption_service.dart';
 import 'package:pomodoist/config/providers.dart';
+import 'package:pomodoist/data/repositories/distractions/android_protection_repository.dart';
+import 'package:pomodoist/data/repositories/distractions/android_protection_repository_impl.dart';
 import 'package:pomodoist/data/repositories/distractions/live_focus_repository.dart';
+import 'package:pomodoist/data/repositories/distractions/focus_website_settings.dart';
 import 'package:pomodoist/data/repositories/distractions/distraction_repository.dart';
 import 'package:pomodoist/config/distraction_repository.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
@@ -29,6 +32,49 @@ bool get desktopDistractionsAvailable =>
       TargetPlatform.windows,
       TargetPlatform.linux,
     ].contains(defaultTargetPlatform);
+
+/// Platforms with a native Focus protection backend.
+bool get nativeDistractionsAvailable =>
+    desktopDistractionsAvailable ||
+    (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+bool get androidDistractionsAvailable =>
+    !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+
+/// Native bridge shared by the protection coordinator and lightweight state
+/// reads, so reading accessibility state does not start protection work.
+final distractionNativeGatewayProvider = Provider<DistractionNativeGateway>(
+  (ref) => DistractionNativeGateway(),
+);
+
+final _focusWebsiteSettingsProvider = Provider<FocusWebsiteSettings?>((ref) {
+  if (!desktopDistractionsAvailable) return null;
+  final preferences = ref.watch(sharedPreferencesProvider).value;
+  return preferences == null
+      ? null
+      : FocusWebsiteSettings(preferences, flavor: appFlavor.name);
+});
+
+/// Device-local Android app and site selection. `null` until preferences or
+/// the Android native backend is available.
+final androidProtectionRepositoryProvider =
+    Provider<AndroidProtectionRepository?>((ref) {
+      if (!androidDistractionsAvailable) return null;
+      final preferences = ref.watch(sharedPreferencesProvider).value;
+      return preferences == null
+          ? null
+          : StoredAndroidProtectionRepository(
+              preferences,
+              flavor: appFlavor.name,
+            );
+    });
+
+/// Read-only native accessibility access used by the Focus controls.
+final androidAccessibilityAccessProvider = Provider<AndroidAccessibilityAccess>(
+  (ref) =>
+      GatewayAndroidAccessibility(ref.watch(distractionNativeGatewayProvider)),
+);
+
 final liveFocusRepositoryProvider = Provider<LiveFocusRepository>((ref) {
   ref.watch(
     accountAuthStateProvider.select(
@@ -47,6 +93,7 @@ final liveFocusRepositoryProvider = Provider<LiveFocusRepository>((ref) {
     owner: owner,
     deviceId: device,
     preferences: prefs,
+    websiteSettings: ref.watch(_focusWebsiteSettingsProvider),
     requireTaskFocus: (taskId) async =>
         (await ref.read(taskBlockingRepositoryProvider).policy())
             .availability(taskId)
@@ -107,7 +154,7 @@ final _protectionLifetimeProvider = Provider((ref) => _ProtectionLifetime());
 final protectionCoordinatorProvider = FutureProvider<ProtectionCoordinator?>((
   ref,
 ) async {
-  if (!desktopDistractionsAvailable) return null;
+  if (!nativeDistractionsAvailable) return null;
   final focus = ref.watch(liveFocusRepositoryProvider);
   final prefs = ref.watch(sharedPreferencesProvider).value;
   if (prefs == null) return null;
@@ -125,15 +172,21 @@ final protectionCoordinatorProvider = FutureProvider<ProtectionCoordinator?>((
   codec.dispose();
   if (!ref.mounted) return null;
   final db = ref.read(appDatabaseProvider);
+  final native = ref.watch(distractionNativeGatewayProvider);
   final service = ProtectionCoordinator(
     focus: focus,
-    native: DistractionNativeGateway(),
+    native: native,
     flavor: appFlavor.name,
     preferences: prefs,
     mascotImage: png?.buffer.asUint8List(),
     taskTitle: (id) async => (await (db.select(
       db.tasks,
     )..where((t) => t.id.equals(id))).getSingleOrNull())?.content,
+    android: androidDistractionsAvailable,
+    returnToFocus: () async {
+      ref.read(nativeLinkCoordinatorProvider)?.returnToFocus();
+      await native.showFocusWindow();
+    },
   );
   final starting = service.start();
   ref.onDispose(() {

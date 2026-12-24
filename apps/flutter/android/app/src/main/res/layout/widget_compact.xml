@@ -1,0 +1,15 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" style="@style/WidgetPanel"
+    android:orientation="horizontal">
+    <include layout="@layout/widget_timer" android:layout_width="0dp"
+        android:layout_weight="1" android:layout_height="40dp" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1.2" android:orientation="vertical"
+        android:layout_marginHorizontal="6dp">
+        <TextView android:id="@+id/widget_phase" style="@style/WidgetPhase" />
+        <TextView android:id="@+id/widget_title" style="@style/WidgetText"
+            android:text="Pomodoist" />
+    </LinearLayout>
+    <ImageButton android:id="@+id/widget_control" style="@style/WidgetControl"
+        android:background="@null" />
+</LinearLayout>

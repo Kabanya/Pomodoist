@@ -9,6 +9,42 @@ class AppLocalizationsJa extends AppLocalizations {
   AppLocalizationsJa([String locale = 'ja']) : super(locale);
 
   @override
+  String get localModelFound => 'このコンピュータ上';
+
+  @override
+  String get localModelPick => 'GGUF ファイルを選択…';
+
+  @override
+  String get localModelRefresh => 'リストを更新';
+
+  @override
+  String get localModelFolder => 'フォルダへのアクセスを許可…';
+
+  @override
+  String get localModelFile => 'ローカルファイル';
+
+  @override
+  String get localModelRemove => 'リストから削除';
+
+  @override
+  String get localModelApple => 'Apple の音声入力';
+
+  @override
+  String get localModelChecking => 'モデルを確認中…';
+
+  @override
+  String get localModelInvalid => '対応する音声認識用の GGUF モデルを選択してください。';
+
+  @override
+  String get localModelUnavailable => 'モデルを使用できません。設定でファイルを選択し直してください。';
+
+  @override
+  String get localModelEngineError => 'ローカル音声認識に失敗しました。もう一度お試しください。';
+
+  @override
+  String get localModelActivate => 'このモデルを使うには内蔵の音声認識を選択してください。';
+
+  @override
   String get whisperDefault => 'デフォルト（Tiny）';
 
   @override
@@ -84,6 +120,12 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get voiceReviewNote => 'メモ';
+
+  @override
+  String get settingsTimeFormatTitle => '時刻の形式';
+
+  @override
+  String get settingsWeekStartTitle => '週の開始日';
 
   @override
   String get settingsDateFormatTitle => '日付の形式';
@@ -372,6 +414,20 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get accountEmail => 'メール';
+
+  @override
+  String get loginWelcomeBack => 'おかえりなさい！';
+
+  @override
+  String get loginGuestTimer => 'ログインせずにタイマーを使う';
+
+  @override
+  String get loginGreetPomo => 'Pomo にあいさつする';
+
+  @override
+  String loginContinueWith(String provider) {
+    return '$providerで続ける';
+  }
 
   @override
   String get loginTitle => 'Pomodoistにログイン';
@@ -999,6 +1055,23 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsShortcutsSubtitle => '物理キーボードで使えるコマンドをカスタマイズします。';
 
   @override
+  String get settingsShortcutsModifier => '修飾キー';
+
+  @override
+  String get settingsShortcutsAllCommands => 'すべてのコマンド';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return '$modifier のショートカット';
+  }
+
+  @override
+  String get settingsShortcutsEdit => 'ショートカットを編集';
+
+  @override
+  String get settingsShortcutsOr => 'または';
+
+  @override
   String get settingsShortcutsToggleSidebar => 'サイドバーを切り替え';
 
   @override
@@ -1482,6 +1555,14 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => '重要ではない';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return '全$count件を表示';
+  }
+
+  @override
+  String get priorityMatrixCollapse => '折りたたむ';
 
   @override
   String get timelineSubtitle => '時間グリッドで1日の予定を立てます。';
@@ -1973,6 +2054,21 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get timedBlock => '時間枠';
+
+  @override
+  String get recurrenceWorkdays => '平日';
+
+  @override
+  String get recurrenceWeekends => '週末';
+
+  @override
+  String get recurrenceAllDays => '毎日';
+
+  @override
+  String get recurrenceFirstDate => '初回の日付';
+
+  @override
+  String get recurrenceNextDate => '次回の繰り返し';
 
   @override
   String get recurrenceTitle => '繰り返し';
@@ -3301,6 +3397,8 @@ class AppLocalizationsJa extends AppLocalizations {
       'invalidTimestamp': '$valueはUTCオフセットを明示したRFC3339形式にしてください。',
       'invalidTimeZone': 'time_zoneは有効なIANA名にしてください。',
       'endBeforeStart': 'end_atはstart_atより後にしてください。',
+      'invalidWeekdays':
+          'recurrence_weekdays — week の場合、1〜7 の異なる曜日を | で区切ってください。',
       'invalidRecurrence': 'recurrenceはday、week、monthのいずれかにしてください。',
       'invalidInteger': '$valueは1～999の整数にしてください。',
       'intervalWithoutRecurrence': 'recurrence_intervalにはrecurrenceが必要です。',
@@ -4203,6 +4301,45 @@ class AppLocalizationsJa extends AppLocalizations {
   String get reportsDayInProgress => '今日はまだ進行中です';
 
   @override
+  String get reportsFocusStats => '集中の統計';
+
+  @override
+  String get reportsYear => '1年';
+
+  @override
+  String get reportsDailyAverage => '1日あたりの平均';
+
+  @override
+  String get reportsWeekMap => '週間マップ';
+
+  @override
+  String get reportsHourHint => '開始時刻別の平均集中時間';
+
+  @override
+  String get reportsTwoHourHint => '開始時刻別の平均集中時間（2時間ごと）';
+
+  @override
+  String get reportsPeak => 'ピーク';
+
+  @override
+  String get reportsHours => '時間別';
+
+  @override
+  String get reportsDays => '日別';
+
+  @override
+  String get reportsWeeks => '週別';
+
+  @override
+  String get reportsMonths => '月別';
+
+  @override
+  String get reportsSessions => 'セッション';
+
+  @override
+  String get reportsFilterProject => 'プロジェクトで絞り込む';
+
+  @override
   String get reportsTimeByProject => '時間の使い道';
 
   @override
@@ -4288,6 +4425,34 @@ class AppLocalizationsJa extends AppLocalizations {
   String syncUnresolvedChanges(int rejected, int repair) {
     return '拒否: $rejected。復元待ち: $repair。';
   }
+
+  @override
+  String get externalCalendars => '外部カレンダー';
+
+  @override
+  String get externalCalendarHint => 'この端末のカレンダーに予定を読み取り専用で表示します。';
+
+  @override
+  String get externalCalendarWeb =>
+      'このタブでのみ閲覧できます。サーバーでブラウザからのアクセス（CORS）を許可してください。';
+
+  @override
+  String get externalName => 'カレンダー名';
+
+  @override
+  String get externalUsername => 'ユーザー名';
+
+  @override
+  String get externalPassword => 'アプリパスワード';
+
+  @override
+  String get externalDeviceError => '権限と Android のカレンダーを確認してください。';
+
+  @override
+  String get externalReadError => '読み込めません。HTTPS の直接リンク、認証情報、アクセス権を確認してください。';
+
+  @override
+  String get externalEvent => '無題の予定';
 
   @override
   String get outlookCalendarTitle => 'Outlook Calendar';
@@ -5113,7 +5278,8 @@ class AppLocalizationsJa extends AppLocalizations {
   String get customAnalysisTitle => 'タスク解析用のモデル';
 
   @override
-  String get customAnalysisSubtitle => '文字起こしをタスクの下書きに変換するモデルを選択します。';
+  String get customAnalysisSubtitle =>
+      '文字起こしをタスクの下書きに変換するモデルを選択します。接続済みの MCP エージェントに、この端末で使うモデルの設定を依頼することもできます。';
 
   @override
   String get customDefault => 'デフォルト · Pomodoist';
@@ -5213,4 +5379,78 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String get customSetupRequired => '続行するには、音声入力設定でお使いのモデルに接続してください。';
+
+  @override
+  String get focusBlockDistractingSites => '気が散るサイトをブロック';
+
+  @override
+  String get focusWebsiteSettings => 'サイトの設定';
+
+  @override
+  String get focusWebsiteConnectBrowser => 'ブラウザを接続';
+
+  @override
+  String get focusWebsiteBrowserRequired => 'サイトをブロックするにはブラウザを接続してください。';
+
+  @override
+  String get focusWebsiteStrictLocked => 'サイトのブロックを解除するには、厳格な集中セッションを終了してください。';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      '集中中にブロックするサイトを選択します。リストはこのコンピュータに保存され、アカウントなしで使えます。';
+
+  @override
+  String get focusWebsiteDomainInstructions =>
+      'ドメインを1行に1つ入力してください。サブドメインも対象になります。';
+
+  @override
+  String get focusWebsiteInvalidDomain => '各行に有効なサイトのアドレスを入力してください。';
+
+  @override
+  String get focusWebsiteSaveError => 'サイトの設定を保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get focusWebsiteSetupError => 'ブラウザの設定を開けませんでした。もう一度お試しください。';
+
+  @override
+  String get focusWebsiteSafariSettings => 'Safariの設定を開く';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return '$browserでブロック中';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browserに接続済み';
+  }
+
+  @override
+  String get focusBlockDistractingApps => '気が散るアプリをブロック';
+
+  @override
+  String get focusChooseBlockedApps => 'アプリを選択';
+
+  @override
+  String get focusBlockedAppsDescription =>
+      'Focus が作業を守っている間、選択したアプリは Pomodoist によって覆われます。';
+
+  @override
+  String get focusNoInstalledApps => '起動できるアプリが見つかりませんでした。';
+
+  @override
+  String get focusAndroidSaveError => 'アプリのブロックを保存できませんでした。もう一度お試しください。';
+
+  @override
+  String get focusAccessibilityRequired =>
+      'Pomodoist がブロックしたアプリやサイトを覆えるように、アクセシビリティへのアクセスを許可してください。';
+
+  @override
+  String get focusAccessibilityEnable => 'アクセスを許可';
+
+  @override
+  String get focusAccessibilityReady => 'このデバイスでアプリとサイトのブロックが有効です。';
+
+  @override
+  String get focusAccessibilityError => 'アクセシビリティ設定を開けませんでした。もう一度お試しください。';
 }

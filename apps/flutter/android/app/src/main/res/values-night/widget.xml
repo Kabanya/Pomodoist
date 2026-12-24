@@ -1,0 +1,7 @@
+<resources>
+    <color name="widget_surface">#141414</color>
+    <color name="widget_ink">#FAFAFA</color>
+    <color name="widget_muted">#B8B8B8</color>
+    <color name="widget_accent">#FF8176</color>
+    <color name="widget_mint">#86E0B8</color>
+</resources>

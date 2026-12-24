@@ -125,6 +125,28 @@ markup the build emitted. Every other flavor adopts its manifest first and falls
 back to the production identity when an asset is missing or unreadable, instead
 of leaving the page without an icon.
 
+## Stonode delivery
+
+The existing release workflow still builds and smoke-tests the private GHCR
+image. Set the repository variable `WEB_STAGING_DEPLOY_PLATFORM` or
+`WEB_PRODUCTION_DEPLOY_PLATFORM` to `stonode` only after that destination passes
+its pilot deploy. Each destination retains its existing image-deploy enable
+switch. With the selector unset, releases use the existing Coolify job.
+
+Configure the corresponding GitHub Actions environment with `STONODE_URL`,
+`STONODE_PROJECT_ID`, `STONODE_APPLICATION_ID`, `STONODE_ENVIRONMENT_ID`,
+`STONODE_SERVICE_ID`, `STONODE_CLUSTER_ID`, and `STONODE_WEB_URL`. Store a
+project-scoped, read/deploy Stonode credential as `STONODE_DEPLOY_TOKEN`. Configure
+a separate private GHCR pull credential on the Stonode service before deploying.
+
+Set `POMODOIST_RELEASE_FROM_IMAGE=1` on the Stonode service. Keep the explicit
+`POMODOIST_RELEASE` for the older image used as the initial baseline and for
+rollbacks to that image. Images that support this option read the revision
+stamped into the verified image. With the default setting, the explicit
+release value must match the stamp. Keep the environment-specific endpoint and
+other runtime settings. Start from a healthy baseline that can be restored.
+The workflow verifies health and the exact SHA via `/healthz` and `/version.json`.
+
 ## GitHub Actions and Coolify configuration
 
 `Deploy` starts directly on `develop` pushes and waits up to 30 minutes for a
@@ -209,6 +231,20 @@ recorded immutable digest rather than rebuilding an existing release.
 `server/compose.yaml` (service `web`) is the self-hosted equivalent: it passes
 `POMODOIST_BILLING_CHANNEL: stripe` and `RELEASE_SHA: ${POMODOIST_RELEASE}` and
 supplies the runtime environment separately.
+
+## Startup assets
+
+The release image serves CanvasKit and the startup Roboto font on the
+application origin. CanvasKit filenames stay stable across SDK upgrades, so
+clients can reuse their cached copies after validating them with nginx. The
+release HTML inlines the Flutter bootstrap after loading runtime configuration.
+
+The web build trims unused weighted Lucide families from Flutter's
+`FontManifest.json`. The build stops if the main bundle or a deferred chunk
+references a weight marked for removal. The regular Lucide family, Geist, and
+locale-specific fallback remain available. Flutter's
+`--no-web-resources-cdn` switch adds the bundled Roboto Regular TTF to the font
+manifest. Its Apache 2.0 license ships alongside the font.
 
 ## Checking the contract
 

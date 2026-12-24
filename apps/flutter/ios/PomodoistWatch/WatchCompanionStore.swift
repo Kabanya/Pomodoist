@@ -9,7 +9,7 @@ final class WatchCompanionStore: NSObject, ObservableObject {
   @Published var messageIsError = false
   @Published var busy = false
   @Published var syncStatus = "sync.offline"
-  @Published var selectedTab = 0
+  @Published var selectedTab: WatchTab = .focus
   @Published private(set) var pendingCommands = [WatchPendingCommand]()
 
   private let defaults: UserDefaults
@@ -168,6 +168,9 @@ final class WatchCompanionStore: NSObject, ObservableObject {
     // shortcut: direct Watch replies omit habits/reports; refresh their projection from iPhone until the Watch API provides it.
     if merged.widgets == nil, snapshot.widgets?.isCurrent(on: Date()) == true {
       merged.widgets = snapshot.widgets
+      if merged.focus.run?.taskId != snapshot.focus.run?.taskId {
+        merged.widgets?.focusTaskTitle = nil
+      }
       merged.locale = merged.locale ?? snapshot.locale
     }
     for pending in pendingCommands {
@@ -220,6 +223,9 @@ final class WatchCompanionStore: NSObject, ObservableObject {
       let incoming = WatchSnapshot.decode(from: context),
       incoming.widgets?.isCurrent(on: Date()) == true else { return }
     snapshot.widgets = incoming.widgets
+    if incoming.focus.run?.taskId != snapshot.focus.run?.taskId {
+      snapshot.widgets?.focusTaskTitle = nil
+    }
     snapshot.locale = incoming.locale
     persistSnapshot()
   }
@@ -385,9 +391,10 @@ final class WatchCompanionStore: NSObject, ObservableObject {
         addOptimisticTask(input, command: command, to: &snapshot)
       }
     case "task.commitDrafts":
-      for draft in command["tasks"] as? [[String: Any]] ?? [] {
+      let drafts = command["tasks"] as? [[String: Any]] ?? []
+      for (index, draft) in drafts.enumerated() {
         if let quickAdd = draft["quickAdd"] as? String {
-          addOptimisticTask(quickAdd, command: command, to: &snapshot)
+          addOptimisticTask(quickAdd, command: command, draftIndex: index, to: &snapshot)
         }
       }
     case "task.complete":
@@ -418,6 +425,7 @@ final class WatchCompanionStore: NSObject, ObservableObject {
   private func addOptimisticTask(
     _ input: String,
     command: [String: Any],
+    draftIndex: Int? = nil,
     to snapshot: inout WatchSnapshot
   ) {
     let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -425,7 +433,7 @@ final class WatchCompanionStore: NSObject, ObservableObject {
       return
     }
     let task = WatchTask(
-      id: "watch-\(commandId)",
+      id: "watch-\(commandId)" + (draftIndex.map { "-\($0)" } ?? ""),
       content: trimmed,
       description: nil,
       projectId: "inbox",
@@ -488,12 +496,15 @@ final class WatchCompanionStore: NSObject, ObservableObject {
     let taskId = command["taskId"] as? String
     let presetId = (command["presetId"] as? String) ?? preset?.id ?? snapshot.focus.presetId ?? "default"
     let presetName = preset?.name ?? snapshot.focus.presetName ?? "Pomodoro"
-    let plannedSeconds = preset?.workSeconds ?? 25 * 60
+    let plannedSeconds = snapshot.focus.workSeconds
     let defaultTarget = taskId == nil ? (preset?.intervalsBeforeLongBreak ?? 1) : 1
     let targetWorkIntervals = max(
       1,
       (command["targetWorkIntervals"] as? Int) ?? defaultTarget
     )
+    if snapshot.focus.run?.taskId != taskId {
+      snapshot.widgets?.focusTaskTitle = nil
+    }
     snapshot.focus.active = true
     snapshot.focus.presetId = presetId
     snapshot.focus.presetName = presetName
@@ -582,10 +593,9 @@ final class WatchCompanionStore: NSObject, ObservableObject {
       clearOptimisticFocus(in: &snapshot)
       return
     }
-    let preset = snapshot.focus.preset
     let nextIsBreak = interval.type == "work"
     let nextType = nextIsBreak ? "shortBreak" : "work"
-    let plannedSeconds = nextIsBreak ? (preset?.shortBreakSeconds ?? 5 * 60) : (preset?.workSeconds ?? 25 * 60)
+    let plannedSeconds = nextIsBreak ? snapshot.focus.breakSeconds : snapshot.focus.workSeconds
     run.status = "active"
     interval = WatchFocusInterval(
       id: "watch-interval-\(command["id"] as? String ?? UUID().uuidString)-next",

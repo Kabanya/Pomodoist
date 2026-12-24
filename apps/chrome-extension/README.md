@@ -2,6 +2,63 @@
 
 Manifest V3 companion for Pomodoist. It uses the same Supabase Auth account, account overview and schema-v1 synchronization contract as the Flutter clients.
 
+## Pomodoist Focus for desktop
+
+Pomodoist Focus is the browser extension for distraction protection during a
+Focus session in the desktop app. Open browser setup from Focus in Pomodoist,
+install or enable the extension in the browser it opens, and grant website
+access. Keep the setup page open or reopen it from the desktop app to finish
+pairing. Each browser profile connects separately. Start sessions and change
+website rules in the desktop app.
+
+| Browser | Distribution | Minimum |
+| --- | --- | --- |
+| Chrome | Chrome Web Store | Chrome 120 |
+| Edge | Microsoft Edge Add-ons | Edge 120 |
+| Firefox | Firefox Add-ons | Firefox 140 |
+| Safari | Included in the macOS app | macOS 13 with Safari 16.4 |
+
+On Safari, open the installed Pomodoist app once and enable **Pomodoist Focus**
+in **Safari → Settings → Extensions**. Grant website access there or in the
+browser's permission prompt. Safari profiles and Private Browsing permissions
+can be enabled separately.
+
+### Build store packages
+
+From the repository root, run `python3 apps/chrome-extension/package_focus.py`.
+It writes `pomodoist-focus-chrome.zip`, `pomodoist-focus-edge.zip` and
+`pomodoist-focus-firefox.zip` in `build/browser-focus`. The Browser extensions
+workflow uploads the same archives as `browser-focus-store-packages`. The build
+number and version come from `apps/flutter/pubspec.yaml`. Firefox uses the
+stable add-on ID `browser-focus@pomodoist.com`.
+
+- Submit each ZIP at the corresponding store, where signing and updates are
+  handled. Use [the Pomodoist Focus privacy policy](https://github.com/Kabanya/Pomodoist/blob/develop/apps/chrome-extension/FOCUS-PRIVACY.md). For review, provide a compatible
+  Pomodoist desktop build and the pairing steps above.
+- For local installation, extract the ZIP and choose **Load unpacked** in
+  `chrome://extensions` or `edge://extensions`. In Firefox, choose **Load
+  Temporary Add-on** in `about:debugging#/runtime/this-firefox` and select the
+  extracted `manifest.json`. Use the matching package for each browser.
+- The macOS Xcode project embeds `PomodoistBrowserFocusExtension.appex`. For
+  Mac App Store distribution, allow automatic provisioning for
+  `com.finchforge.pomodoist.browserfocus` when archiving the `Production` scheme.
+  Development and staging add the same `.browserfocus` suffix to their own app
+  IDs. The direct-download release script signs the extension and its containing
+  app with Developer ID, then notarizes the DMG. Local ad hoc builds require
+  Safari's unsigned extension setting to test activation.
+
+Configure published listings with the following Dart defines in the desktop
+build configuration. GitHub release workflows take them from repository or
+release-environment variables with the same names. For local release builds,
+set them in the appropriate profile in `.env.setup` and run `make setup-flutter`.
+Leave a value empty until the corresponding store listing is public.
+
+- `POMODOIST_BROWSER_FOCUS_CHROME_URL`
+- `POMODOIST_BROWSER_FOCUS_EDGE_URL`
+- `POMODOIST_BROWSER_FOCUS_FIREFOX_URL`
+
+The sections below document the Pomodoist account companion for Chrome.
+
 ## Included
 
 - Email/password and Google/Apple PKCE sign-in with token refresh.
@@ -95,7 +152,7 @@ for the exact proof encoding.
 Chrome 120 or later and Node 22 or later are required; the extension has no runtime npm dependencies.
 
 ```sh
-cd chrome-extension
+cd apps/chrome-extension
 export SUPABASE_URL='https://your-api.example.com'
 export SUPABASE_ANON_KEY='your-public-anon-or-sb_publishable-key'
 export WEB_APP_URL='https://your-web-app.example.com'
@@ -201,14 +258,74 @@ services and separate acceptance testing.
 
 See [PRIVACY.md](PRIVACY.md).
 
-## Chrome Web Store release checklist
+## Chrome Web Store release
 
-Source and packaging are prepared by this change, but publication is an operator action. Before closing the release portion of issue #22:
+These steps apply to the **Pomodoist account companion** (#300). The standalone
+Pomodoist Focus store package has a different manifest and must have its own ID.
 
-1. Build against the production backend and deploy the CAPTCHA page if used.
-2. Add the published extension ID to the OAuth redirect allowlist and verify email/password, Google and Apple sign-in.
-3. Smoke-test two-way synchronization with an existing Pomodoist client and verify the same entitlement/subscription is reported.
-4. Publish the privacy disclosure and complete the Chrome Web Store single-purpose, permission and data-use declarations.
-5. Upload the production ZIP with the authorized publisher account and record the listing URL.
+### First listing
 
-No store upload, backend deployment or subscription purchase is performed by this source change.
+1. Run the **Browser extensions** workflow manually, then extract the
+   `pomodoist-chrome-store` artifact. Alternatively, run
+   `node apps/chrome-extension/store.mjs package` from the repository root with
+   Node 22+, zip and unzip. The upload file is
+   `build/chrome-store/pomodoist-chrome.zip`. The builder reads the public
+   production settings from `https://app.pomodoist.com/config.js` as JSON.
+   The separate validation artifact contains test endpoints.
+2. [Create the item in the Developer Dashboard](https://chrome.google.com/webstore/devconsole)
+   using the ZIP. [Google requires this initial dashboard step](https://developer.chrome.com/docs/webstore/using-api).
+   Record the publisher and extension IDs. Register the exact extension's
+   `https://<extension-id>.chromiumapp.org/auth-callback*` redirect in production.
+3. Check email/password with Turnstile, Google and Apple sign-in, two-way task
+   sync, subscription status and optional protection with the assigned ID.
+   Complete the listing, distribution, review instructions and data disclosures.
+   Publish [the privacy disclosure](PRIVACY.md) with a support contact and the
+   service policy. Submit the first stable version for review and record the
+   listing URL. A release candidate can be packaged for inspection. Use a
+   higher numeric manifest version for every subsequent upload.
+4. Enable automated updates only after checking the listing identity and
+   distribution settings. The upload API cannot create or identify a new listing
+   from the name of the ZIP.
+
+### Updates from stable tags
+
+Enable the Chrome Web Store and IAM Service Account Credentials APIs in the
+Google Cloud project. Link a dedicated [service account](https://developer.chrome.com/docs/webstore/service-accounts)
+to the publisher under **Account** in the Developer Dashboard. It can manage
+all items under that publisher.
+
+Configure [GitHub OIDC through Workload Identity Federation](https://github.com/google-github-actions/auth#workload-identity-federation-through-a-service-account).
+Grant the restricted principal `roles/iam.workloadIdentityUser` on that service
+account. Protect release tags. Restrict the provider to this repository ID,
+the release workflow, the environment, and stable tag pushes. For example,
+use this provider attribute condition for Kabanya/Pomodoist with the GitHub issuer:
+
+```text
+assertion.repository_id == '1328784466' &&
+assertion.event_name == 'push' &&
+assertion.environment == 'chrome-production' &&
+assertion.ref.matches('^refs/tags/v[0-9]+[.][0-9]+[.][0-9]+$') &&
+assertion.workflow_ref == 'Kabanya/Pomodoist/.github/workflows/chrome-extension.yml@' + assertion.ref
+```
+
+Set the following GitHub Actions variables in the `chrome-production` environment.
+
+| Variable | Value |
+| --- | --- |
+| `CWS_IDENTITY_PROVIDER` | Full `projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` resource name |
+| `CWS_SERVICE_ACCOUNT` | Linked service account email |
+| `CWS_PUBLISHER_ID` | Publisher ID from the dashboard |
+| `CWS_EXTENSION_ID` | 32-letter ID of the account companion |
+
+Set **repository** variable `CWS_AUTO_PUBLISH=true` to opt in. Remove it to
+pause submissions. A stable `vX.Y.Z` tag must match the release in
+`apps/flutter/pubspec.yaml`. The workflow runs tests, packages the extension,
+obtains a short-lived access token, checks item status and uploads the ZIP.
+It waits for processing and requests publication upon approval. Manual runs
+only build artifacts. Pull requests, branch pushes and RC tags never submit.
+
+`PENDING_REVIEW` means Google is reviewing the submission. Check the dashboard
+for the final result and rollout. If an upload times out or submission fails,
+inspect the dashboard draft before retrying. Complete an already uploaded
+draft there to avoid reusing its version. The workflow leaves pending and
+staged releases untouched.

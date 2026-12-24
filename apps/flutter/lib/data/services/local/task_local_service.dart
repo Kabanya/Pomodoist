@@ -1,4 +1,7 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/services.dart'
+    show MissingPluginException, PlatformException;
+import 'package:flutter_timezone/flutter_timezone.dart';
 
 import 'package:pomodoist/data/services/local/database/app_database.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
@@ -9,6 +12,31 @@ class TaskLocalService {
   TaskLocalService(this._db);
 
   final AppDatabase _db;
+
+  // Store the originating zone so another device can calculate the same date.
+  Future<TaskSchedule?> withRecurrenceZone(TaskSchedule? schedule) async {
+    if (schedule == null ||
+        schedule.isAllDay ||
+        schedule.timeZone != null ||
+        schedule.recurrence?.weekdays == null) {
+      return schedule;
+    }
+    try {
+      final zone = await FlutterTimezone.getLocalTimezone();
+      return TaskSchedule.timed(
+        start: schedule.start!,
+        end: schedule.end!,
+        timeZone: zone.identifier,
+        recurrence: schedule.recurrence,
+      );
+    } on MissingPluginException {
+      return schedule;
+    } on UnsupportedError {
+      return schedule;
+    } on PlatformException {
+      return schedule;
+    }
+  }
 
   Stream<List<TaskWithScope>> watchTasks(TaskQuery query) {
     final statement = _db.select(_db.tasks)

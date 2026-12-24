@@ -262,7 +262,7 @@ select throws_ok(
     '20000000-0000-4000-8000-000000000005',
     '[{"opId":"stale-command","entityType":"task","entityId":"stale-command","operation":"upsert","payload":{"id":"stale-command","status":"open"},"clientUpdatedAt":"2026-08-03T12:00:00Z"}]'
   )$$,
-  '40001',
+  'PT409',
   'Telegram mapping changed',
   'command cannot write through a stale guest mapping after linking'
 );
@@ -334,7 +334,7 @@ insert into public.sync_entities (
 
 select throws_ok(
   $$select public.unlink_pomodoist_telegram(46, '10000000-0000-4000-8000-000000000009', '10000000-0000-4000-8000-000000000012')$$,
-  '40001',
+  'PT409',
   'Telegram mapping changed',
   'unlink rejects a stale expected account without changing the mapping'
 );

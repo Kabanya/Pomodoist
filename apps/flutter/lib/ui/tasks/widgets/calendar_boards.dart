@@ -18,6 +18,7 @@ class _CalendarMonthBoard extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       final width = math.max(875.0, constraints.maxWidth);
+      final agenda = _CalendarFeeds.of(context).days;
       final colors = context.appColors;
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -122,7 +123,11 @@ class _CalendarMonthBoard extends StatelessWidget {
                                         ),
                                       ),
                                       Expanded(
-                                        child: day.tasks.isEmpty
+                                        child:
+                                            day.tasks.isEmpty &&
+                                                agenda[day.date]!
+                                                    .external
+                                                    .isEmpty
                                             ? _CalendarAddTarget(
                                                 date: day.date,
                                                 alignment:
@@ -131,19 +136,29 @@ class _CalendarMonthBoard extends StatelessWidget {
                                                     actions.onAdd(day.date),
                                               )
                                             : ListView.separated(
-                                                itemCount: day.tasks.length,
+                                                itemCount:
+                                                    day.tasks.length +
+                                                    agenda[day.date]!
+                                                        .external
+                                                        .length,
                                                 separatorBuilder: (_, _) =>
                                                     const SizedBox(height: 4),
                                                 itemBuilder: (_, i) =>
-                                                    _CalendarTaskCard(
-                                                      task: day.tasks[i],
-                                                      project:
-                                                          projects[day
-                                                              .tasks[i]
-                                                              .projectId],
-                                                      actions: actions,
-                                                      compact: true,
-                                                    ),
+                                                    i >= day.tasks.length
+                                                    ? _ExternalCard(
+                                                        agenda[day.date]!
+                                                            .external[i -
+                                                            day.tasks.length],
+                                                      )
+                                                    : _CalendarTaskCard(
+                                                        task: day.tasks[i],
+                                                        project:
+                                                            projects[day
+                                                                .tasks[i]
+                                                                .projectId],
+                                                        actions: actions,
+                                                        compact: true,
+                                                      ),
                                               ),
                                       ),
                                     ],
@@ -287,6 +302,33 @@ class _CalendarRoutineBoard extends StatelessWidget {
                           ),
                       ],
                     ),
+                    if (_CalendarFeeds.of(
+                      context,
+                    ).days.values.any((d) => d.external.isNotEmpty))
+                      TableRow(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: Text(
+                              context.l10n.externalCalendars,
+                              style: Theme.of(context).textTheme.labelSmall,
+                            ),
+                          ),
+                          for (final value in days)
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                for (final event in _CalendarFeeds.of(
+                                  context,
+                                ).days[value.day.date]!.external)
+                                  Padding(
+                                    padding: const EdgeInsets.all(4),
+                                    child: _ExternalCard(event),
+                                  ),
+                              ],
+                            ),
+                        ],
+                      ),
                     TableRow(
                       children: [
                         Padding(

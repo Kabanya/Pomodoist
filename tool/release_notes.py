@@ -10,8 +10,9 @@ from urllib.request import Request, urlopen
 
 TAG = re.compile(r'v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-rc\.(0|[1-9][0-9]*))?')
 MODEL = 'openai/gpt-oss-120b'
-FOOTER = ('Linux: portable x86_64 AppImage. Windows: unsigned EXE installer; '
+FOOTER = ('Linux: portable AppImage. Windows: unsigned EXE installer. '
           'Microsoft Defender SmartScreen may show a warning. '
+          'For native ARM64, choose the aarch64 AppImage or arm64 installer when available. '
           'macOS DMG, when available: universal for Apple silicon and Intel, '
           'signed with Developer ID and notarized by Apple. '
           'Android: signed APK for sideloading; the Google Play bundle ships as a '

@@ -25,7 +25,9 @@ try{
   let worker=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker');
   const extensionId=new URL(worker.url()).host;
   const popup=await context.newPage();await popup.goto(`chrome-extension://${extensionId}/popup.html`);
-  await popup.waitForFunction(()=>document.getElementById('startup').hidden);
+  // Extension pages run under `script-src 'self'`, so string-evaluated waits
+  // (waitForFunction) are refused by Chrome. Locator waits use callFunctionOn.
+  await popup.locator('#startup').waitFor({state:'hidden'});
   const pairing=popup.getByTestId('desktop-pairing-toggle');
   await pairing.evaluate(node=>{node.textContent='Desktop link';});
   await pairing.click();assert.equal(await popup.locator('#pair-code').isVisible(),true);
@@ -59,11 +61,14 @@ try{
   const restrictedCdp=await context.newCDPSession(restricted);await restrictedCdp.send('Accessibility.enable');
   const tree=await restrictedCdp.send('Accessibility.getFullAXTree');assert.ok(tree.nodes.some(n=>n.name?.value==='Focus'&&!n.ignored)||restricted.frames().some(f=>f.url().startsWith(`chrome-extension://${extensionId}/blocked.html`)),'restrictive CSP retains generic shield or extension frame');
   await cached.goBack().catch(()=>{});
-  await cached.waitForFunction(()=>location.protocol==='chrome-extension:'||document.querySelector('[data-testid=blocking-overlay]'));
+  await Promise.race([
+    cached.waitForURL(/^chrome-extension:/),
+    cached.locator('[data-testid=blocking-overlay]').waitFor(),
+  ]);
   await page.evaluate(()=>history.pushState({},'','/spa?private=yes#fragment'));
   const fresh=await context.newPage();await fresh.goto(address+'/new').catch(()=>{});
   await fresh.waitForURL(`chrome-extension://${extensionId}/blocked.html`);
-  await fresh.waitForFunction(()=>document.getElementById('task').textContent==='PRIVATE TASK TITLE');
+  await fresh.locator('#task',{hasText:'PRIVATE TASK TITLE'}).waitFor();
   assert.equal(await fresh.locator('#task').textContent(),'PRIVATE TASK TITLE');
   // Kill the worker; its next activation must reload the durable lease and rules.
   const browserSession=await context.newCDPSession(page);
@@ -77,10 +82,24 @@ try{
   await page.locator('#draft').click();await page.keyboard.press('End');await page.keyboard.type(' restored');
   assert.equal(await page.locator('#draft').inputValue(),'keep my form restored');
   // Stale DNR redirects release on the packaged page; they never redirect back into a loop.
-  await fresh.reload();await fresh.waitForFunction(()=>!document.getElementById('released').hidden);
+  await fresh.reload();await fresh.locator('#released').waitFor({state:'visible'});
   await fresh.goto(address+'/released');assert.ok(fresh.url().startsWith(address));
-  worker=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker');
-  const inventory=await worker.evaluate(async()=> (await chrome.storage.local.get('pomodoist-protection-v1'))['pomodoist-protection-v1'].discovered);
+  // A stopped worker restarts with a fresh execution context; retry until one
+  // answers instead of failing on the destroyed context.
+  async function readInventory(){
+    for(let attempt=0;attempt<12;attempt++){
+      for(const candidate of [...context.serviceWorkers()].reverse()){
+        try{
+          return await candidate.evaluate(async()=> (await chrome.storage.local.get('pomodoist-protection-v1'))['pomodoist-protection-v1'].discovered);
+        }catch{}
+      }
+      await new Promise(resolve=>setTimeout(resolve,250));
+    }
+    // Chrome may leave the stopped worker dormant; the same durable record is
+    // readable from any extension page.
+    return await popup.evaluate(async()=> (await chrome.storage.local.get('pomodoist-protection-v1'))['pomodoist-protection-v1'].discovered);
+  }
+  const inventory=await readInventory();
   assert.ok(inventory.includes('localhost'));assert.ok(inventory.every(h=>!h.includes('/')&&!h.includes('?')&&!h.includes('#')));
   console.log('PASS real Chromium: popup, existing/cache/SPA/form/media guard, private iframe, DNR redirect, worker stop, offline expiry, release without navigation/autoplay, hostname-only discovery.');
 }finally{await context?.close();await new Promise(r=>server.close(r));await rm(temp,{recursive:true,force:true});}

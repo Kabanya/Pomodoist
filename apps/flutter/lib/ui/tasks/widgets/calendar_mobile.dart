@@ -140,6 +140,8 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final feeds = _CalendarFeeds.of(context);
+    final external = feeds.days[day.date]!.external;
     final colors = context.appColors;
     final selection = TaskSelectionScope.maybeOf(context)!;
     final vm = ref.read(calendarViewModelProvider.notifier);
@@ -152,6 +154,48 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
         ? MaterialLocalizations.of(context).formatMonthYear(widget.day)
         : intl.DateFormat.MMMEd(locale).format(widget.day);
     final onMenuPressed = CompactShellHeading.menuActionOf(context);
+    Widget projectOption(ProjectItem? project) {
+      final label = project?.displayName(l10n) ?? l10n.calendarAllProjects;
+      final selected = widget.state.projectId == project?.id;
+      return ShadContextMenuItem(
+        height: math.max(48.0, MediaQuery.textScalerOf(context).scale(16) + 24),
+        leading: project == null
+            ? Icon(
+                LucideIcons.listFilter,
+                size: 20,
+                color: colors.secondaryText,
+              )
+            : ProjectChoiceIcon(project: project),
+        trailing: Icon(
+          selected ? LucideIcons.check : null,
+          color: colors.info,
+          size: 18,
+        ),
+        backgroundColor: selected
+            ? colors.quickAddBackground(colors.info)
+            : null,
+        onPressed: () => vm.setProject(project?.id),
+        child: Semantics(
+          selected: selected,
+          child: Tooltip(
+            message: label,
+            excludeFromSemantics: true,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final projects = alphabeticalProjects(
+      widget.presentation.projectsById.values,
+    );
     final overflow = AppActionMenu(
       tooltip: l10n.taskMore,
       items: [
@@ -180,31 +224,12 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
             child: Text(l10n.calendarEditRoutine),
           ),
         Divider(height: 8, color: colors.border),
-        ShadContextMenuItem(
-          height: 44,
-          leading: Icon(
-            widget.state.projectId == null ? LucideIcons.check : null,
-            size: 16,
-          ),
-          onPressed: () => vm.setProject(null),
-          child: Semantics(
-            selected: widget.state.projectId == null,
-            child: Text(l10n.calendarAllProjects),
-          ),
-        ),
-        for (final project in widget.presentation.projectsById.values)
-          ShadContextMenuItem(
-            height: 44,
-            leading: Icon(
-              widget.state.projectId == project.id ? LucideIcons.check : null,
-              size: 16,
-            ),
-            onPressed: () => vm.setProject(project.id),
-            child: Semantics(
-              selected: widget.state.projectId == project.id,
-              child: Text(project.displayName(l10n)),
-            ),
-          ),
+        projectOption(null),
+        for (final project in projects) ...[
+          projectOption(project),
+          if (project.id == inboxProjectId && projects.length > 1)
+            Divider(height: 8, color: colors.border),
+        ],
       ],
       child: Icon(LucideIcons.ellipsis, color: colors.secondaryText),
     );
@@ -427,6 +452,7 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
                   ),
                 ),
                 SliverToBoxAdapter(child: _dates()),
+                SliverToBoxAdapter(child: feeds.status),
                 if (mode == CalendarMobileMode.month)
                   SliverToBoxAdapter(
                     child: TextButton.icon(
@@ -459,6 +485,15 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
                       ),
                     ),
                   ),
+                if (mode == CalendarMobileMode.routine ||
+                    mode == CalendarMobileMode.month)
+                  for (final event in external)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: _ExternalCard(event),
+                      ),
+                    ),
                 if (mode == CalendarMobileMode.routine)
                   ..._routine()
                 else if (mode == CalendarMobileMode.month)
@@ -585,7 +620,13 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
                                           height: 3,
                                           decoration: BoxDecoration(
                                             shape: BoxShape.circle,
-                                            color: count == 0
+                                            color:
+                                                count == 0 &&
+                                                    (_CalendarFeeds.of(context)
+                                                            .days[date]
+                                                            ?.external
+                                                            .isEmpty ??
+                                                        true)
                                                 ? Colors.transparent
                                                 : colors.secondaryText,
                                           ),
@@ -608,7 +649,9 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
   }
 
   List<Widget> _taskList(List<TaskItem> tasks) => tasks.isEmpty
-      ? [SliverToBoxAdapter(child: _empty())]
+      ? (_CalendarFeeds.of(context).days[day.date]!.external.isEmpty
+            ? [SliverToBoxAdapter(child: _empty())]
+            : [])
       : [
           SliverPadding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -641,10 +684,11 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
 
   List<Widget> _timeline() {
     // Time labels and free windows carry scale; overlapping tasks stay readable.
-    final events = day.events;
+    final agenda = _CalendarFeeds.of(context).days[day.date]!;
+    final events = agenda.timed;
     var end = 0;
     final rows = <Widget>[];
-    if (day.allDay.isNotEmpty) {
+    if (day.allDay.isNotEmpty || agenda.allDay.isNotEmpty) {
       rows.add(
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -654,6 +698,14 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
           ),
         ),
       );
+      for (final event in agenda.allDay) {
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _ExternalCard(event),
+          ),
+        );
+      }
       for (final task in day.allDay) {
         rows.add(
           Padding(
@@ -699,7 +751,11 @@ class _CalendarMobileState extends ConsumerState<_CalendarMobile> {
                   ),
                 ),
               ),
-              Expanded(child: _card(event.task)),
+              Expanded(
+                child: event.external != null
+                    ? _ExternalCard(event.external!)
+                    : _card(event.task!.task),
+              ),
             ],
           ),
         ),

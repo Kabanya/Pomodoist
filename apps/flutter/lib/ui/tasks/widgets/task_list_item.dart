@@ -241,10 +241,12 @@ class TaskListItem extends ConsumerWidget {
     this.subtaskProgress,
     this.enableSubtaskDrop = true,
     this.compactDetails = false,
+    this.matrixRowHeight,
     this.quietDay,
     this.presentation = TaskListItemPresentation.standard,
     this.project,
     this.diagram = false,
+    this.diagramActionsVisible,
     this.onAddSubtask,
     this.onDiagramMove,
     super.key,
@@ -257,10 +259,17 @@ class TaskListItem extends ConsumerWidget {
   final TaskSubtaskProgress? subtaskProgress;
   final bool enableSubtaskDrop;
   final bool compactDetails;
+
+  /// Wide matrix rows share the task actions but only show title and timing.
+  final double? matrixRowHeight;
   final DateTime? quietDay;
   final TaskListItemPresentation presentation;
   final ProjectItem? project;
   final bool diagram;
+
+  /// Null retains the stacked touch layout. Desktop reserves the overflow
+  /// target as the pointer and keyboard focus move between rows.
+  final bool? diagramActionsVisible;
   final VoidCallback? onAddSubtask;
   final VoidCallback? onDiagramMove;
 
@@ -341,10 +350,11 @@ class TaskListItem extends ConsumerWidget {
     final hasDescription = description != null && description.isNotEmpty;
     final hasMeta = _hasListMeta(task, focusEstimate);
     final isAgenda = presentation == TaskListItemPresentation.agenda;
+    final isMatrix = matrixRowHeight != null;
     final quiet = quietDay != null && !isAgenda;
     final withinDate = isAgenda && quietDay == null;
     final isModern = viewState.listStyle == TaskListStyle.modern;
-    final verticalPadding = compactDetails
+    final verticalPadding = compactDetails || isMatrix
         ? 0.0
         : TaskRowGeometry.verticalPadding(viewState.rowSpacing);
     final rowProject =
@@ -361,7 +371,11 @@ class TaskListItem extends ConsumerWidget {
     Widget overflowAction() => AppActionMenu(
       key: ValueKey('agenda-overflow-action-${task.id}'),
       tooltip: l10n.moreFocusActions,
-      items: _quickActionItems(context, ref, includeFocus: isModern),
+      items: _quickActionItems(
+        context,
+        ref,
+        includeFocus: isModern || isMatrix,
+      ),
     );
 
     Future<void> toggleCompletion() async {
@@ -459,104 +473,136 @@ class TaskListItem extends ConsumerWidget {
               displayMode: timeDisplayMode,
               defaultTimedBlockMinutes: defaultTimedBlockMinutes,
             );
+      final desktop = diagramActionsVisible != null;
+      final title = InkWell(
+        borderRadius: BorderRadius.circular(8),
+        hoverColor: Colors.transparent,
+        mouseCursor: task.canEdit
+            ? SystemMouseCursors.text
+            : SystemMouseCursors.click,
+        onTap: () => selection?.active == true
+            ? selection!.toggle(task.id)
+            : task.canEdit
+            ? unawaited(showTaskTitleDialog(context, task))
+            : openTaskDetails(context, task.id),
+        child: Tooltip(
+          message: task.content,
+          child: Text(
+            task.content,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style:
+                (desktop
+                        ? Theme.of(context).textTheme.bodyLarge
+                        : Theme.of(context).textTheme.bodyMedium)
+                    ?.copyWith(
+                      color: task.isCompleted
+                          ? colors.secondaryText
+                          : colors.primaryText,
+                      decoration: task.isCompleted
+                          ? TextDecoration.lineThrough
+                          : null,
+                    ),
+          ),
+        ),
+      );
+      final completion = SizedBox(
+        width: 44,
+        height: 48,
+        child: Center(
+          child: TaskCompletionControl(
+            taskId: task.id,
+            hitSize: 44,
+            isCompleted: task.isCompleted,
+            color: _priorityColor(task.priority, colorScheme, colors),
+            fillColor: colors.accentFill,
+            tooltip: task.isCompleted ? l10n.markOpen : l10n.markComplete,
+            onPressed: task.canEdit ? toggleCompletion : null,
+          ),
+        ),
+      );
+      final summary = [
+        ?label,
+        if (focusEstimate != null)
+          '${task.completedFocusIntervals}/$focusEstimate',
+        if (desktop && progress != null && progress.total > 0) progress.label,
+      ].join(' · ');
+      final metadata = Text(
+        summary,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: Theme.of(
+          context,
+        ).textTheme.labelSmall?.copyWith(color: colors.secondaryText),
+      );
+      final actions = AppActionMenu(
+        tooltip: l10n.taskMore,
+        items: menu,
+        width: desktop ? 44 : 48,
+        child: Icon(LucideIcons.ellipsis, size: desktop ? 18 : 24),
+      );
       return AppContextMenuRegion(
         items: menu,
         child: Material(
           color: selection?.isSelected(task.id) == true
               ? colors.accentTint
               : Colors.transparent,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(8),
-                      hoverColor: Colors.transparent,
-                      mouseCursor: task.canEdit
-                          ? SystemMouseCursors.text
-                          : SystemMouseCursors.click,
-                      onTap: () => selection?.active == true
-                          ? selection!.toggle(task.id)
-                          : task.canEdit
-                          ? unawaited(showTaskTitleDialog(context, task))
-                          : openTaskDetails(context, task.id),
-                      child: Tooltip(
-                        message: task.content,
-                        child: Text(
-                          task.content,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodyMedium
-                              ?.copyWith(
-                                color: task.isCompleted
-                                    ? colors.secondaryText
-                                    : colors.primaryText,
-                                decoration: task.isCompleted
-                                    ? TextDecoration.lineThrough
-                                    : null,
-                              ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  [
-                    ?label,
-                    if (focusEstimate != null)
-                      '${task.completedFocusIntervals}/$focusEstimate',
-                  ].join(' · '),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelSmall?.copyWith(color: colors.secondaryText),
-                ),
-              ),
-              Row(
-                children: [
-                  SizedBox(
-                    width: 44,
-                    height: 48,
-                    child: Center(
-                      child: TaskCompletionControl(
-                        taskId: task.id,
-                        hitSize: 44,
-                        isCompleted: task.isCompleted,
-                        color: _priorityColor(
-                          task.priority,
-                          colorScheme,
-                          colors,
-                        ),
-                        fillColor: colors.accentFill,
-                        tooltip: task.isCompleted
-                            ? l10n.markOpen
-                            : l10n.markComplete,
-                        onPressed: task.canEdit ? toggleCompletion : null,
-                      ),
-                    ),
-                  ),
-                  if (progress != null && progress.total > 0)
+          borderRadius: BorderRadius.circular(8),
+          child: desktop
+              ? Row(
+                  children: [
+                    completion,
                     Expanded(
-                      child: TaskBranchProgressButton(
-                        taskId: task.id,
-                        progress: progress,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          title,
+                          if (summary.isNotEmpty)
+                            Tooltip(message: summary, child: metadata),
+                        ],
                       ),
-                    )
-                  else
-                    const Spacer(),
-                  AppActionMenu(tooltip: l10n.taskMore, items: menu),
-                ],
-              ),
-            ],
-          ),
+                    ),
+                    Opacity(
+                      opacity: diagramActionsVisible! ? 1 : 0,
+                      alwaysIncludeSemantics: true,
+                      child: actions,
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: title,
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: metadata,
+                    ),
+                    Row(
+                      children: [
+                        completion,
+                        if (progress != null && progress.total > 0)
+                          Expanded(
+                            child: TaskBranchProgressButton(
+                              taskId: task.id,
+                              progress: progress,
+                            ),
+                          )
+                        else
+                          const Spacer(),
+                        actions,
+                      ],
+                    ),
+                  ],
+                ),
         ),
       );
     }
@@ -612,6 +658,82 @@ class TaskListItem extends ConsumerWidget {
             ),
           )
         : null;
+
+    Widget matrixContent(bool active) {
+      final schedule = task.schedule;
+      final text = Theme.of(context).textTheme;
+      final timing = schedule == null
+          ? null
+          : Tooltip(
+              message: formatTaskListSchedule(
+                context,
+                schedule,
+                displayMode: timeDisplayMode,
+                defaultTimedBlockMinutes: defaultTimedBlockMinutes,
+              ),
+              triggerMode: TooltipTriggerMode.manual,
+              child: _TaskTimeMetaText(
+                taskId: task.id,
+                label: formatMatrixSchedule(context, schedule),
+                state: taskTimeState,
+                color: taskTimeState == null
+                    ? colors.secondaryText
+                    : colors.taskTimeColor(taskTimeState),
+                textStyle: text.labelMedium,
+              ),
+            );
+      final title = Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            task.content,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: _taskTitleStyle(context, task, modern: isModern),
+          ),
+          ?statusLabel,
+        ],
+      );
+      return ConstrainedBox(
+        constraints: BoxConstraints(minHeight: matrixRowHeight!),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, end: 8),
+          child: Row(
+            children: [
+              completionControl(true),
+              Expanded(
+                child: _TaskTextDragSource(
+                  task: task,
+                  enabled: !(selection?.active ?? false),
+                  child: timing == null
+                      ? title
+                      : LayoutBuilder(
+                          builder: (context, constraints) => Row(
+                            children: [
+                              Expanded(child: title),
+                              const SizedBox(width: 8),
+                              ConstrainedBox(
+                                constraints: BoxConstraints(
+                                  maxWidth: constraints.maxWidth * .45,
+                                ),
+                                child: timing,
+                              ),
+                            ],
+                          ),
+                        ),
+                ),
+              ),
+              ?statusBadge,
+              if (active &&
+                  !usesTouchTaskInteraction &&
+                  !(selection?.active ?? false))
+                overflowAction(),
+            ],
+          ),
+        ),
+      );
+    }
 
     Widget row(
       bool accepting, {
@@ -674,7 +796,9 @@ class TaskListItem extends ConsumerWidget {
                   4,
                   verticalPadding,
                 ),
-                child: compactDetails
+                child: isMatrix
+                    ? matrixContent(showAgendaFocusAction)
+                    : compactDetails
                     ? Row(
                         children: [
                           completionControl(true),
@@ -918,6 +1042,17 @@ class TaskListItem extends ConsumerWidget {
           candidateData.isNotEmpty,
           agendaDesktop: agendaDesktop,
           showAgendaFocusAction: showAgendaFocusAction,
+        ),
+      );
+    }
+
+    if (isMatrix) {
+      return TaskMotionItem(
+        taskId: task.id,
+        child: _AgendaInteractionRegion(
+          taskId: task.id,
+          builder: (_, active) =>
+              row(false, agendaDesktop: false, showAgendaFocusAction: active),
         ),
       );
     }
@@ -1481,6 +1616,22 @@ class TaskListDivider extends ConsumerWidget {
   }
 }
 
+TextStyle _taskTitleStyle(
+  BuildContext context,
+  TaskItem task, {
+  required bool modern,
+}) {
+  final colors = context.appColors;
+  final style = Theme.of(context).textTheme.titleMedium!;
+  return style.copyWith(
+    height: style.height ?? 1.5,
+    fontWeight: modern ? FontWeight.w600 : null,
+    color: task.isCompleted ? colors.mutedText : colors.primaryText,
+    decoration: task.isCompleted ? TextDecoration.lineThrough : null,
+    decorationColor: colors.mutedText,
+  );
+}
+
 TaskRowGeometry _mobileGeometry(BuildContext context) {
   final style = Theme.of(context).textTheme.titleMedium!;
   final scaler = MediaQuery.textScalerOf(context);
@@ -1785,12 +1936,7 @@ class _MobileTaskContent extends StatelessWidget {
     final colors = context.appColors;
     final geometry = _mobileGeometry(context);
     final blockGap = TaskRowGeometry.mobileBlockGap(rowSpacing);
-    final titleStyle = Theme.of(context).textTheme.titleMedium!.copyWith(
-      height: Theme.of(context).textTheme.titleMedium!.height ?? 1.5,
-      fontWeight: modern ? FontWeight.w600 : null,
-      color: task.isCompleted ? colors.mutedText : colors.primaryText,
-      decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-    );
+    final titleStyle = _taskTitleStyle(context, task, modern: modern);
     final schedule = _TaskScheduleBlock.buildIfPresent(
       context,
       task: task,
@@ -2048,13 +2194,7 @@ class _AgendaTaskContent extends StatelessWidget {
           children: [
             Text(
               task.content,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                fontWeight: modern ? FontWeight.w600 : null,
-                color: task.isCompleted ? colors.mutedText : colors.primaryText,
-                decoration: task.isCompleted
-                    ? TextDecoration.lineThrough
-                    : null,
-              ),
+              style: _taskTitleStyle(context, task, modern: modern),
             ),
             if (statusLabel != null) ...[
               SizedBox(height: TaskRowGeometry.blockGap(rowSpacing, 2)),
@@ -2116,12 +2256,7 @@ class _AgendaTaskContent extends StatelessWidget {
           ? Duration.zero
           : const Duration(milliseconds: 340),
       curve: modern ? AppMotion.curve : Curves.linear,
-      style: Theme.of(context).textTheme.titleMedium!.copyWith(
-        fontWeight: modern ? FontWeight.w600 : null,
-        color: task.isCompleted ? colors.mutedText : colors.primaryText,
-        decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-        decorationColor: colors.mutedText,
-      ),
+      style: _taskTitleStyle(context, task, modern: modern),
       child: Text(
         task.content,
         maxLines: modern && !withinDate ? 2 : 1,
@@ -2320,11 +2455,7 @@ class _TaskContent extends StatelessWidget {
           duration: MediaQuery.disableAnimationsOf(context)
               ? Duration.zero
               : const Duration(milliseconds: 340),
-          style: Theme.of(context).textTheme.titleMedium!.copyWith(
-            color: task.isCompleted ? colors.mutedText : colors.primaryText,
-            decoration: task.isCompleted ? TextDecoration.lineThrough : null,
-            decorationColor: colors.mutedText,
-          ),
+          style: _taskTitleStyle(context, task, modern: false),
           child: Text(
             task.content,
             maxLines: 2,

@@ -25,6 +25,7 @@ import 'package:pomodoist/ui/tasks/view_models/project_diagram_view_model.dart';
 import 'project_localizations.dart';
 import 'project_context_menu.dart';
 import 'project_diagram.dart';
+import 'project_map_desktop.dart';
 import 'quick_add_bar.dart';
 import 'task_list_view.dart';
 
@@ -98,12 +99,18 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
         ? null
         : ref.watch(projectDiagramViewModelProvider(widget.projectId));
     final onMenu = CompactShellHeading.menuActionOf(context);
+    final desktopMap = diagram != null && usesDesktopProjectMap(context);
     final value = files ? 'files' : mode.name;
     final showComposer =
         !usesCompactMobileLayout(context) &&
         !files &&
         project?.canEdit == true &&
         project?.isArchived == false;
+    final tabHeight = desktopMap
+        ? math.max(44.0, MediaQuery.textScalerOf(context).scale(16) + 16)
+        : onMenu == null
+        ? null
+        : 44.0;
     final viewTabs = ShadTabs<String>(
       value: value,
       onChanged: _selectView,
@@ -112,21 +119,32 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
       gap: 0,
       tabs: [
         ShadTab(
-          height: onMenu == null ? null : 44,
+          height: tabHeight,
           onPressed: onMenu == null ? null : _views.hide,
           value: 'list',
+          leading: desktopMap ? const Icon(LucideIcons.list, size: 18) : null,
           child: Text(l10n.projectViewList),
         ),
         ShadTab(
-          height: onMenu == null ? null : 44,
+          height: tabHeight,
           onPressed: onMenu == null ? null : _views.hide,
           value: 'map',
+          leading: desktopMap
+              ? const Icon(LucideIcons.network, size: 18)
+              : null,
+          selectedBackgroundColor: desktopMap
+              ? context.appColors.accentTint
+              : null,
+          selectedForegroundColor: desktopMap ? context.appColors.accent : null,
           child: Text(l10n.projectViewMap),
         ),
         ShadTab(
-          height: onMenu == null ? null : 44,
+          height: tabHeight,
           onPressed: onMenu == null ? null : _views.hide,
           value: 'files',
+          leading: desktopMap
+              ? const Icon(LucideIcons.folderOpen, size: 18)
+              : null,
           child: Text(l10n.filesTitle),
         ),
       ],
@@ -173,8 +191,22 @@ class _ProjectContentState extends ConsumerState<_ProjectContent> {
                     ),
                   if (onMenu == null && (showTitle || showProjectMenu))
                     const SizedBox(height: 12),
-                  if (onMenu == null) viewTabs,
-                  if (diagram != null)
+                  if (desktopMap)
+                    DesktopMapToolbar(
+                      tabs: viewTabs,
+                      showCompleted: diagram.showCompleted,
+                      onCompleted: ref
+                          .read(
+                            projectDiagramViewModelProvider(
+                              widget.projectId,
+                            ).notifier,
+                          )
+                          .showCompleted,
+                      fullscreenButton: const ProjectMapFullscreenButton(),
+                    )
+                  else if (onMenu == null)
+                    viewTabs,
+                  if (diagram != null && !desktopMap)
                     Wrap(
                       crossAxisAlignment: WrapCrossAlignment.center,
                       spacing: 12,

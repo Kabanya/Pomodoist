@@ -35,6 +35,8 @@ $requiredLines = @(
     'PrivilegesRequired=lowest',
     'PrivilegesRequiredOverridesAllowed=',
     'MinVersion=10.0.19041',
+    'ArchitecturesAllowed=arm64',
+    'ArchitecturesInstallIn64BitMode=arm64',
     'ArchitecturesAllowed=x64compatible',
     'ArchitecturesInstallIn64BitMode=x64compatible',
     'OutputBaseFilename={#SetupBaseFilename}',
@@ -148,7 +150,7 @@ foreach ($compilerArgument in @(
         '/DAppDisplayName=$($flavorConfig.DisplayName)',
         '/DAppUrlScheme=$($flavorConfig.UrlScheme)',
         '/DAppToastGuid=$($flavorConfig.ToastGuid)',
-        '/DSetupBaseFilename=$($flavorConfig.SetupBaseName)'
+        '/DSetupBaseFilename=$setupName'
     )) {
     Assert-FileContains `
         -Path $installerBuildScript `

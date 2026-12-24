@@ -69,12 +69,15 @@ expect 'staging install name' 'pomodoist-stg' \
 expect 'production install name' 'pomodoist' \
   "$(pomodoist_flavor_install_name production)"
 
+machine="$(uname -m)"
+flutter_arch=x64
+if [[ "$machine" == aarch64 ]]; then flutter_arch=arm64; fi
 # Production keeps the published artifact name; the other flavors are suffixed.
-expect 'development artifact name' 'Pomodoist-Dev-x86_64.AppImage' \
+expect 'development artifact name' "Pomodoist-Dev-$machine.AppImage" \
   "$(pomodoist_flavor_artifact_name development)"
-expect 'staging artifact name' 'Pomodoist-Stg-x86_64.AppImage' \
+expect 'staging artifact name' "Pomodoist-Stg-$machine.AppImage" \
   "$(pomodoist_flavor_artifact_name staging)"
-expect 'production artifact name' 'Pomodoist-x86_64.AppImage' \
+expect 'production artifact name' "Pomodoist-$machine.AppImage" \
   "$(pomodoist_flavor_artifact_name production)"
 
 # Flavor resolution. make passes POMODOIST_LINUX_BUNDLE, whose path already names
@@ -84,10 +87,10 @@ expect 'uppercase flavor' 'staging' "$(POMODOIST_FLAVOR=STAGING pomodoist_flavor
 expect 'POMODOIST_FLAVOR wins' 'development' \
   "$(POMODOIST_FLAVOR=development pomodoist_flavor_name)"
 expect 'bundle path selects the flavor' 'staging' \
-  "$(POMODOIST_LINUX_BUNDLE=build/flutter/linux/x64/staging/release/bundle \
+  "$(POMODOIST_LINUX_BUNDLE=build/flutter/linux/$flutter_arch/staging/release/bundle \
     pomodoist_flavor_name)"
 expect 'unflavored bundle path stays production' 'production' \
-  "$(POMODOIST_LINUX_BUNDLE=build/flutter/linux/x64/release/bundle \
+  "$(POMODOIST_LINUX_BUNDLE=build/flutter/linux/$flutter_arch/release/bundle \
     pomodoist_flavor_name)"
 
 if POMODOIST_FLAVOR=bogus pomodoist_flavor_name > /dev/null 2>&1; then
@@ -95,7 +98,7 @@ if POMODOIST_FLAVOR=bogus pomodoist_flavor_name > /dev/null 2>&1; then
   exit 1
 fi
 if POMODOIST_FLAVOR=staging \
-  POMODOIST_LINUX_BUNDLE=build/flutter/linux/x64/production/release/bundle \
+  POMODOIST_LINUX_BUNDLE=build/flutter/linux/$flutter_arch/production/release/bundle \
   pomodoist_flavor_name > /dev/null 2>&1; then
   echo 'FAIL: a flavor that disagrees with its bundle path was accepted' >&2
   exit 1
@@ -105,14 +108,14 @@ fi
 # own bundle. Production also accepts the unflavored path, which is what a build
 # without --flavor produces.
 expect 'development bundle dir' \
-  "$app_root/build/linux/x64/development/release/bundle" \
+  "$app_root/build/linux/$flutter_arch/development/release/bundle" \
   "$(pomodoist_flavor_bundle_dir development "$app_root")"
 expect 'staging bundle dir' \
-  "$app_root/build/linux/x64/staging/release/bundle" \
+  "$app_root/build/linux/$flutter_arch/staging/release/bundle" \
   "$(pomodoist_flavor_bundle_dir staging "$app_root")"
 case "$(pomodoist_flavor_bundle_dir production "$app_root")" in
-  "$app_root/build/linux/x64/production/release/bundle" | \
-    "$app_root/build/linux/x64/release/bundle") ;;
+  "$app_root/build/linux/$flutter_arch/production/release/bundle" | \
+    "$app_root/build/linux/$flutter_arch/release/bundle") ;;
   *)
     echo 'FAIL: production resolved to an unexpected bundle directory' >&2
     exit 1

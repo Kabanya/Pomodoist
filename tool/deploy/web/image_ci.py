@@ -71,11 +71,17 @@ def is_latest(branch, sha):
 def require_validation(branch, sha, timeout=0):
     # workflow_run is only a wakeup signal: independently verify the exact SHA.
     deadline = time.monotonic() + timeout
+    workflow = f'repos/{REPOSITORY}/actions/workflows/validate.yml/runs'
     while True:
-        runs = gh(f'repos/{REPOSITORY}/actions/workflows/validate.yml/runs?head_sha={sha}&event=push&per_page=100')['workflow_runs']
-        runs = [run for run in runs if run['head_sha'] == sha and run['head_branch'] == branch
-                and run['event'] == 'push'
-                and run['head_repository']['full_name'].lower() == REPOSITORY.lower()]
+        # GitHub's SHA index can omit an existing run. Apply the same exact
+        # criteria to the recent workflow runs when the index misses it.
+        for query in (f'head_sha={sha}&event=push&per_page=100', 'per_page=100'):
+            runs = [run for run in gh(f'{workflow}?{query}')['workflow_runs']
+                    if run['head_sha'] == sha and run['head_branch'] == branch
+                    and run['event'] == 'push'
+                    and run['head_repository']['full_name'].lower() == REPOSITORY.lower()]
+            if runs:
+                break
         if any(run['conclusion'] == 'success' for run in runs):
             return
         if (not timeout or (runs and all(run['conclusion'] is not None for run in runs))
@@ -269,13 +275,49 @@ def deploy(api, uuid, sha, digest, latest, observe, preflight, timeout=300):
     return report
 
 
+def smoke_startup_assets(url):
+    with urllib.request.urlopen(url + '/', timeout=10) as response:
+        index = response.read().decode()
+    assert re.search(r'"useLocalCanvasKit"\s*:\s*true', index), 'CanvasKit is not local'
+    assert '{{flutter_bootstrap_js}}' not in index, 'Flutter bootstrap was not inlined'
+
+    for path in ('/canvaskit/canvaskit.wasm', '/canvaskit/chromium/canvaskit.wasm'):
+        with urllib.request.urlopen(url + path, timeout=10) as response:
+            assert response.headers.get_content_type() == 'application/wasm', path
+            assert response.headers['Cache-Control'] == 'no-cache', path
+            assert response.headers.get('ETag'), path
+            assert response.read(4) == b'\x00asm', path
+    missing_wasm = '/canvaskit/missing.wasm'
+    try:
+        urllib.request.urlopen(url + missing_wasm, timeout=10)
+    except urllib.error.HTTPError as error:
+        assert error.code == 404, missing_wasm
+    else:
+        raise AssertionError(f'Missing WASM served successfully: {missing_wasm}')
+
+    with urllib.request.urlopen(url + '/assets/FontManifest.json', timeout=10) as response:
+        fonts = {entry['family']: entry['fonts'] for entry in json.load(response)}
+    assert 'packages/lucide_icons_flutter/Lucide' in fonts
+    assert not any(re.fullmatch(r'packages/lucide_icons_flutter/Lucide[1-6]00', name)
+                   for name in fonts), 'Unused Lucide weights are loaded during startup'
+    assert fonts.get('Roboto') == [{'asset': 'fonts/fallback/Roboto-Regular.ttf'}]
+    with urllib.request.urlopen(url + '/assets/fonts/fallback/Roboto-Regular.ttf', timeout=10) as response:
+        assert response.read(4) == b'\x00\x01\x00\x00', 'Roboto is not a TrueType font'
+    with urllib.request.urlopen(url + '/assets/fonts/fallback/Roboto-LICENSE.txt', timeout=10) as response:
+        assert b'Apache License' in response.read(), 'Roboto license is missing'
+
+
 def smoke(image, sha):
     """The exact same prebuilt image must support both runtime environments."""
-    for environment in ('staging', 'production'):
+    stale_release = '0' * 40 if sha != '0' * 40 else '1' * 40
+    cases = [('staging', sha, False), ('production', sha, False), ('staging', stale_release, True)]
+    for environment, configured_release, use_image_release in cases:
         web = 'https://app-test.pomodoist.com' if environment == 'staging' else 'https://app.pomodoist.com'
         supabase = 'https://supabase-test.pomodoist.com' if environment == 'staging' else 'https://pomodoist.supabase.co'
         args = ['docker', 'run', '--detach', '--publish', '127.0.0.1::8080']
-        for key, value in {'POMODOIST_ENVIRONMENT': environment, 'POMODOIST_RELEASE': sha,
+        if use_image_release:
+            args += ['--env', 'POMODOIST_RELEASE_FROM_IMAGE=1']
+        for key, value in {'POMODOIST_ENVIRONMENT': environment, 'POMODOIST_RELEASE': configured_release,
                            'POMODOIST_WEB_URL': web, 'SUPABASE_URL': supabase,
                            'SUPABASE_ANON_KEY': 'ci-public-placeholder', 'TURNSTILE_SITE_KEY': 'ci-public-placeholder'}.items():
             args += ['--env', f'{key}={value}']
@@ -294,6 +336,7 @@ def smoke(image, sha):
                     time.sleep(1)
             config = urllib.request.urlopen(url + '/config.js', timeout=10).read().decode()
             assert supabase in config and web in config
+            smoke_startup_assets(url)
             for path in ('/main.dart.js.map', '/.env', '/GoogleOAuth.env'):
                 try:
                     urllib.request.urlopen(url + path, timeout=10)
@@ -306,7 +349,7 @@ def smoke(image, sha):
         finally:
             subprocess.run(['docker', 'rm', '--force', container], check=True, stdout=subprocess.DEVNULL)
     rejected = subprocess.run(['docker', 'run', '--rm', '--env', 'POMODOIST_ENVIRONMENT=staging',
-        '--env', 'POMODOIST_RELEASE=' + ('0' * 40 if sha != '0' * 40 else '1' * 40),
+        '--env', 'POMODOIST_RELEASE=' + stale_release,
         '--env', 'POMODOIST_WEB_URL=https://app-test.pomodoist.com',
         '--env', 'SUPABASE_URL=https://supabase-test.pomodoist.com',
         '--env', 'SUPABASE_ANON_KEY=ci-public-placeholder', image], capture_output=True, text=True)

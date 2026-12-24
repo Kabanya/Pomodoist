@@ -3,6 +3,12 @@ import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/data/repositories/habits/habit_repository.dart';
 import 'package:pomodoist/data/repositories/habits/habit_repository_impl.dart';
 import 'package:pomodoist/domain/models/habits/habit_models.dart';
+import 'package:pomodoist/domain/models/settings/app_date_format.dart';
+import 'package:pomodoist/ui/core/view_models/app_date_format_view_model.dart';
+
+final habitWeekStartProvider = Provider<AppWeekStart>(
+  (ref) => ref.watch(appWeekStartProvider),
+);
 
 final habitRepositoryProvider = Provider<HabitRepository>(
   (ref) => DriftHabitRepository(

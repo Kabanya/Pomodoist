@@ -159,7 +159,23 @@ class _TimelineProjectMenuDialog extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(project.displayName(l10n)),
+                    Row(
+                      children: [
+                        ProjectChoiceIcon(project: project),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Tooltip(
+                            message: project.displayName(l10n),
+                            excludeFromSemantics: true,
+                            child: Text(
+                              project.displayName(l10n),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                     Wrap(
                       spacing: 4,
                       children: [

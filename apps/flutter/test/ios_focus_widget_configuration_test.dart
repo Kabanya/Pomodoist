@@ -4,6 +4,17 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('the widget and Live Activity both stop at the interval end', () async {
+    final source = await File(
+      'apple/FocusWidget/PomodoistFocusWidget.swift',
+    ).readAsString();
+    final timers = RegExp(r'Text\(timerInterval:[^)]+\)').allMatches(source);
+    expect(timers, hasLength(2));
+    for (final timer in timers) {
+      expect(timer.group(0), contains('...end, pauseTime: end'));
+    }
+  });
+
   test('shared Apple widgets compile for iOS 15', () async {
     if (!Platform.isMacOS) return;
     final sdk = await Process.run('xcrun', [

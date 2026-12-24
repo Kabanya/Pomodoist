@@ -277,7 +277,13 @@ schema readers and migration-only adapters are not architecture requirements.
   entitlement state. Shared subscription access is repository state and works
   without a paywall or ViewModel being mounted.
 - Voice adapters wrap `app_voice`, audio capture and transcription behind
-  domain requests and results; capture lifetime follows the retained session.
+  domain requests and results. Capture lifetime follows the retained session.
+  Desktop GGUF files are read in place. The bundled `pomodoist_gguf` process
+  inspects headers, validates speech sessions and transcribes in-memory PCM.
+  Desktop builds require CMake (also on the Xcode build path). The first build
+  fetches the pinned, SHA-256-verified transcribe.cpp source. To build just the
+  helper, configure and build `apps/flutter/desktop/gguf` with CMake. The macOS
+  runner signs the helper and passes a temporary file bookmark to each process.
 - Google Calendar, notifications, haptics, updates and other platform features
   are implemented by data-layer adapters and exposed through domain-facing
   repository contracts.

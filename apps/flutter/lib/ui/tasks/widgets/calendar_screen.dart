@@ -1,3 +1,7 @@
+import 'package:pomodoist/ui/tasks/view_models/project_picker_options.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_select.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_picker.dart';
+import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_branch_widgets.dart';
 import 'package:pomodoist/ui/core/widgets/app_action_menu.dart';
@@ -38,6 +42,9 @@ import 'package:pomodoist/ui/tasks/widgets/quick_add_dialog.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_completion_feedback.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_selection_region.dart';
 
+import 'package:pomodoist/ui/tasks/view_models/external_calendar_view_model.dart';
+
+part 'calendar_external.dart';
 part 'calendar_time_grid.dart';
 part 'calendar_boards.dart';
 part 'calendar_task_card.dart';
@@ -218,10 +225,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final selected = widget.selectedDate ?? state.now;
     final day = DateTime(selected.year, selected.month, selected.day);
     final mode = state.settings.mode;
-    final material = MaterialLocalizations.of(context);
-    final firstWeekday = material.firstDayOfWeekIndex == 0
-        ? 7
-        : material.firstDayOfWeekIndex;
+    final firstWeekday = AppDateFormatter.of(context).firstWeekday;
     final presentation = mobile
         ? vm.mobilePresentation(day, firstWeekday: firstWeekday)
         : vm.presentation(day, mode, firstWeekday: firstWeekday);
@@ -253,7 +257,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
     final colors = context.appColors;
     final l10n = context.l10n;
-    return SafeArea(
+    final last = presentation.days.last.date;
+    final provider = externalEventsProvider((
+      start: presentation.days.first.date,
+      end: DateTime(last.year, last.month, last.day + 1),
+    ));
+    final read = ref.watch(provider);
+    final data = read.asData?.value;
+    final body = SafeArea(
       bottom: false,
       child: TaskSelectionRegion(
         visibleTasks: mobile
@@ -486,63 +497,24 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                       ),
                                     ],
                                   ),
-                                  AppActionMenu(
-                                    tooltip: l10n.calendarAllProjects,
-                                    width: null,
-                                    items: [
-                                      ShadContextMenuItem(
-                                        height: 44,
-                                        onPressed: () => vm.setProject(null),
-                                        child: Text(l10n.calendarAllProjects),
+                                  ConstrainedBox(
+                                    constraints: const BoxConstraints(
+                                      maxWidth: 240,
+                                    ),
+                                    child: ProjectSelect(
+                                      projects:
+                                          presentation.projectsById.values,
+                                      selectedId: state.projectId,
+                                      specialOption: (
+                                        label: l10n.calendarAllProjects,
+                                        icon: LucideIcons.listFilter,
                                       ),
-                                      for (final project
-                                          in presentation.projectsById.values)
-                                        ShadContextMenuItem(
-                                          height: 44,
-                                          onPressed: () =>
-                                              vm.setProject(project.id),
-                                          child: Text(
-                                            project.displayName(context.l10n),
-                                          ),
-                                        ),
-                                    ],
-                                    child: Padding(
-                                      padding: const EdgeInsets.all(12),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(
-                                            LucideIcons.listFilter,
-                                            size: 16,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          ConstrainedBox(
-                                            constraints: const BoxConstraints(
-                                              maxWidth: 180,
-                                            ),
-                                            child: Text(
-                                              state.projectId == null
-                                                  ? l10n.calendarAllProjects
-                                                  : presentation
-                                                            .projectsById[state
-                                                                .projectId!]
-                                                            ?.displayName(
-                                                              context.l10n,
-                                                            ) ??
-                                                        l10n.calendarAllProjects,
-                                              maxLines: 1,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: Theme.of(
-                                                context,
-                                              ).textTheme.bodySmall,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                      onChanged: vm.setProject,
                                     ),
                                   ),
                                 ],
                               ),
+                              _CalendarFeeds.of(context).status,
                               if (state.settingsError != null)
                                 TextButton(
                                   onPressed: vm.retry,
@@ -657,6 +629,28 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         ),
       ),
     );
+    return _CalendarFeeds(
+      days: {
+        for (final d in presentation.days)
+          d.date: CalendarAgenda(d, data?.events ?? const []),
+      },
+      status: read.hasError || (data?.failed.isNotEmpty ?? false)
+          ? TextButton(
+              onPressed: () {
+                if (read.hasError) ref.invalidate(externalCalendarsProvider);
+                ref.invalidate(provider);
+              },
+              child: Text(
+                '${l10n.calendarFailed(data?.failed.join(", ") ?? l10n.externalCalendars)} · ${l10n.commonRetry}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            )
+          : read.isLoading
+          ? const LinearProgressIndicator(minHeight: 2)
+          : const SizedBox.shrink(),
+      child: body,
+    );
   }
 }
 
@@ -689,10 +683,9 @@ String _calendarClock(int minute) =>
     '${(minute ~/ 60).toString().padLeft(2, '0')}:${(minute % 60).toString().padLeft(2, '0')}';
 String _calendarTime(BuildContext context, int minute) => minute == 1440
     ? _calendarTime(context, 0)
-    : MaterialLocalizations.of(context).formatTimeOfDay(
-        TimeOfDay(hour: minute ~/ 60, minute: minute % 60),
-        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
-      );
+    : AppDateFormatter.of(
+        context,
+      ).time(TimeOfDay(hour: minute ~/ 60, minute: minute % 60));
 bool _sameCalendarDay(DateTime a, DateTime b) =>
     a.year == b.year && a.month == b.month && a.day == b.day;
 DateTime _shiftCalendarDate(DateTime day, CalendarMode mode, int direction) =>

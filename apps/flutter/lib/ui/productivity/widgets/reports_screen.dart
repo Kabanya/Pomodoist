@@ -1,6 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart'
+    show defaultTargetPlatform, kIsWeb, listEquals;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart' as intl;
+import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
+import 'package:pomodoist/ui/core/themes/app_motion.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons, ShadButton;
@@ -16,6 +22,11 @@ import 'package:pomodoist/domain/models/productivity/productivity_models.dart';
 import 'package:pomodoist/ui/productivity/widgets/achievement_widgets.dart';
 import 'package:pomodoist/domain/models/tasks/project_colors.dart';
 import 'package:pomodoist/routing/task_detail_navigation.dart';
+
+part 'report_dashboard.dart';
+part 'report_projects.dart';
+part 'report_trend.dart';
+part 'report_week_map.dart';
 
 const _wideReportsBreakpoint = 760.0;
 const _reportsMaxWidth = 1160.0;
@@ -42,22 +53,27 @@ class ReportsScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (!CompactShellHeading.isShown(context)) ...[
-                    Text(
-                      l10n.reportsTitle,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 4),
-                  ],
-                  Text(
-                    MaterialLocalizations.of(context).formatFullDate(today),
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 30),
                   summary.when(
                     data: (item) => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (state.report case final report?) ...[
+                          _ReportDashboard(
+                            report: report,
+                            state: state,
+                            viewModel: ref.read(
+                              reportsViewModelProvider.notifier,
+                            ),
+                          ),
+                          const SizedBox(height: 30),
+                        ],
+                        Text(
+                          MaterialLocalizations.of(
+                            context,
+                          ).formatFullDate(today),
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                        const SizedBox(height: 12),
                         _TodayStory(
                           key: const Key('reports-today-story'),
                           summary: item,
@@ -69,17 +85,6 @@ class ReportsScreen extends ConsumerWidget {
                           key: const Key('reports-weekly-story'),
                           days: item.lastSevenDays,
                           today: today,
-                        ),
-                        const SizedBox(height: 30),
-                        const Divider(),
-                        const SizedBox(height: 24),
-                        _ProjectFocusSection(
-                          key: const Key('reports-project-focus'),
-                          summary: item,
-                          state: state,
-                          viewModel: ref.read(
-                            reportsViewModelProvider.notifier,
-                          ),
                         ),
                         const SizedBox(height: 30),
                         const Divider(),
@@ -589,275 +594,6 @@ class _WeeklyFocusBars extends StatelessWidget {
       ),
     );
   }
-}
-
-class _ProjectFocusSection extends StatelessWidget {
-  const _ProjectFocusSection({
-    required this.summary,
-    required this.state,
-    required this.viewModel,
-    super.key,
-  });
-
-  final ProductivitySummary summary;
-  final ReportsState state;
-  final ReportsViewModel viewModel;
-
-  Color _color(BuildContext context, ProjectFocusSummary project) =>
-      project.project == null
-      ? context.appColors.mutedText
-      : parseThemeColor(effectiveProjectColor(project.project!))!;
-
-  String _title(BuildContext context, ProjectFocusSummary project) {
-    final l10n = context.l10n;
-    if (project.projectId == null) return l10n.reportsNoProject;
-    if (project.name == null) return l10n.reportsUnknownProject;
-    return project.isUnavailable
-        ? l10n.reportsUnavailableName(project.name!)
-        : project.name!;
-  }
-
-  String _taskTitle(BuildContext context, TaskFocusSummary task) {
-    final l10n = context.l10n;
-    if (task.taskId == null) return l10n.reportsNoTask;
-    if (task.name == null) return l10n.reportsUnknownTask;
-    return task.canOpen ? task.name! : l10n.reportsUnavailableName(task.name!);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final textTheme = Theme.of(context).textTheme;
-    final projects = state.projectPeriod == ReportsProjectPeriod.today
-        ? summary.todayProjects
-        : summary.lastSevenDaysProjects;
-    final total = projects.fold<int>(
-      0,
-      (sum, project) => sum + project.totalFocusSeconds,
-    );
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.reportsTimeByProject, style: textTheme.titleLarge),
-        const SizedBox(height: 12),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final period in ReportsProjectPeriod.values)
-              Semantics(
-                selected: state.projectPeriod == period,
-                child: ShadButton.ghost(
-                  key: ValueKey('reports-project-period-${period.name}'),
-                  height: 0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 12,
-                  ),
-                  backgroundColor: state.projectPeriod == period
-                      ? context.appColors.surfaceTint
-                      : null,
-                  onPressed: () => viewModel.setProjectPeriod(period),
-                  child: Text(
-                    period == ReportsProjectPeriod.today
-                        ? l10n.navToday
-                        : l10n.lastSevenDaysLabel,
-                  ),
-                ),
-              ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        Text(
-          formatFocusTime(context, total),
-          style: AppTheme.monoTextStyle.copyWith(
-            fontSize: 36,
-            fontWeight: FontWeight.w600,
-            color: context.appColors.primaryText,
-          ),
-        ),
-        if (total > 0) ...[
-          const SizedBox(height: 20),
-          ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: SizedBox(
-                height: 12,
-                child: Row(
-                  children: [
-                    for (final project in projects)
-                      if (project.totalFocusSeconds > 0)
-                        Expanded(
-                          flex: project.totalFocusSeconds,
-                          child: ColoredBox(
-                            color: _color(context, project),
-                            child: const SizedBox.expand(),
-                          ),
-                        ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
-        if (projects.isEmpty)
-          Text(l10n.reportsNoProjectFocus, style: textTheme.bodySmall),
-        for (final project in projects) _projectRow(context, project, total),
-      ],
-    );
-  }
-
-  Widget _projectRow(
-    BuildContext context,
-    ProjectFocusSummary project,
-    int total,
-  ) {
-    final expanded = state.expandedProjectIds.contains(project.projectId);
-    final duration = formatFocusTime(context, project.totalFocusSeconds);
-    final share = total == 0
-        ? null
-        : context.l10n.reportsProjectShare(
-            MaterialLocalizations.of(
-              context,
-            ).formatDecimal((100 * project.totalFocusSeconds / total).round()),
-          );
-    final textTheme = Theme.of(context).textTheme;
-    return Column(
-      key: ValueKey(project.projectId),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          expanded: expanded,
-          child: ShadButton.ghost(
-            width: double.infinity,
-            expands: true,
-            height: 0,
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
-            onPressed: () => viewModel.toggleProject(project.projectId),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final title = Row(
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: _color(context, project),
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        _title(context, project),
-                        textAlign: TextAlign.start,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Icon(
-                      expanded
-                          ? LucideIcons.chevronDown
-                          : LucideIcons.chevronRight,
-                      size: 16,
-                    ),
-                  ],
-                );
-                final value = Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      duration,
-                      style: AppTheme.monoTextStyle.copyWith(
-                        color: context.appColors.primaryText,
-                      ),
-                    ),
-                    if (share != null) Text(share, style: textTheme.bodySmall),
-                  ],
-                );
-                if (constraints.maxWidth < 480 ||
-                    MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      title,
-                      const SizedBox(height: 8),
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(start: 20),
-                        child: value,
-                      ),
-                    ],
-                  );
-                }
-                return Row(
-                  children: [
-                    Expanded(child: title),
-                    const SizedBox(width: 24),
-                    value,
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-        if (expanded)
-          for (final task in project.tasks)
-            Padding(
-              padding: const EdgeInsetsDirectional.only(start: 20),
-              child: task.canOpen
-                  ? ShadButton.ghost(
-                      width: double.infinity,
-                      expands: true,
-                      height: 0,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 12,
-                      ),
-                      onPressed: () => openTaskDetails(context, task.taskId!),
-                      child: _taskRow(context, task),
-                    )
-                  : Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 12,
-                      ),
-                      child: _taskRow(context, task),
-                    ),
-            ),
-        const Divider(height: 1),
-      ],
-    );
-  }
-
-  Widget _taskRow(BuildContext context, TaskFocusSummary task) => LayoutBuilder(
-    builder: (context, constraints) {
-      final title = Text(
-        _taskTitle(context, task),
-        textAlign: TextAlign.start,
-        style: task.canOpen ? null : Theme.of(context).textTheme.bodySmall,
-      );
-      final time = Text(
-        formatFocusTime(context, task.totalFocusSeconds),
-        style: AppTheme.monoTextStyle.copyWith(
-          color: context.appColors.secondaryText,
-        ),
-      );
-      if (constraints.maxWidth < 480 ||
-          MediaQuery.textScalerOf(context).scale(1) > 1.3) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [title, const SizedBox(height: 4), time],
-        );
-      }
-      return Row(
-        children: [
-          Expanded(child: title),
-          const SizedBox(width: 16),
-          time,
-        ],
-      );
-    },
-  );
 }
 
 class _WeeklyTotals extends StatelessWidget {

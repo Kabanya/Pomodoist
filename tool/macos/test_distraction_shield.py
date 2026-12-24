@@ -27,6 +27,11 @@ if match is None:
 checks = r'''
 import AppKit
 
+final class ShieldCounter: NSObject {
+  static var presses = 0
+  @objc func press(_ sender: Any?) { ShieldCounter.presses += 1 }
+}
+
 @main
 struct DistractionShieldChecks {
   static func main() {
@@ -56,8 +61,22 @@ struct DistractionShieldChecks {
       precondition(!panel.performKeyEquivalent(with: event),
         "Shield shortcut filter swallowed an unrelated key equivalent")
     }
+
+    // Return must reach NSWindow so the default "Return to task" button stays
+    // operable, while every other key remains swallowed by the shield.
+    let counter = ShieldCounter()
+    let button = NSButton(title: "Return to task", target: counter,
+                          action: #selector(ShieldCounter.press(_:)))
+    button.keyEquivalent = "\r"
+    panel.contentView?.addSubview(button)
+    precondition(panel.defaultButtonCell != nil, "Shield must expose a default button")
+    panel.keyDown(with: key("\r", 36))
+    precondition(ShieldCounter.presses == 1, "Return must reach the default button")
+    panel.keyDown(with: key("x", 7))
+    precondition(ShieldCounter.presses == 1, "Non-return keys must stay swallowed")
+
     precondition(!panel.isVisible, "Check must stay offscreen")
-    print("Distraction shield: key eligibility, activation, deactivation safety, Cmd-W/Escape and unrelated key equivalents passed")
+    print("Distraction shield: key eligibility, activation, deactivation safety, Cmd-W/Escape, return button and unrelated key equivalents passed")
   }
 }
 '''

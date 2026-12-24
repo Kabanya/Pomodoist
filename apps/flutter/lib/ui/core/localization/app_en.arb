@@ -1,4 +1,16 @@
 {
+  "localModelFound": "On this computer",
+  "localModelPick": "Choose GGUF file…",
+  "localModelRefresh": "Refresh list",
+  "localModelFolder": "Allow access to folder…",
+  "localModelFile": "Local file",
+  "localModelRemove": "Remove from list",
+  "localModelApple": "Apple Dictation",
+  "localModelChecking": "Checking models…",
+  "localModelInvalid": "Choose a compatible GGUF speech recognition model.",
+  "localModelUnavailable": "Model unavailable. Choose the file again in Settings.",
+  "localModelEngineError": "The local speech engine could not run. Try again.",
+  "localModelActivate": "Select Built-in to use this model.",
   "whisperDefault": "Default (Tiny)",
   "whisperFast": "Fast",
   "whisperBalanced": "Balanced speed and accuracy",
@@ -69,6 +81,8 @@
       }
     }
   },
+  "settingsTimeFormatTitle": "Time format",
+  "settingsWeekStartTitle": "First day of week",
   "settingsDateFormatTitle": "Date format",
   "settingsDateFormatSubtitle": "Automatic follows the app language.",
   "settingsDateFormatAutomatic": "Automatic",
@@ -204,6 +218,17 @@
   "accountApple": "Apple",
   "accountGoogle": "Google",
   "accountEmail": "Email",
+  "loginWelcomeBack": "Welcome back!",
+  "loginGuestTimer": "Timer without signing in",
+  "loginGreetPomo": "Say hello to Pomo",
+  "loginContinueWith": "Continue with {provider}",
+  "@loginContinueWith": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "loginTitle": "Sign in to Pomodoist",
   "accountChecking": "Checking your account",
   "oauthConsentTitle": "Connect an agent",
@@ -501,6 +526,18 @@
   "settingsPlanPro": "Pomodoist Pro",
   "settingsShortcutsTitle": "Keyboard shortcuts",
   "settingsShortcutsSubtitle": "Customize commands available from a hardware keyboard.",
+  "settingsShortcutsModifier": "Modifier",
+  "settingsShortcutsAllCommands": "All commands",
+  "settingsShortcutsByModifier": "{modifier} shortcuts",
+  "settingsShortcutsEdit": "Edit shortcut",
+  "settingsShortcutsOr": "or",
+  "@settingsShortcutsByModifier": {
+    "placeholders": {
+      "modifier": {
+        "type": "String"
+      }
+    }
+  },
   "settingsShortcutsToggleSidebar": "Toggle sidebar",
   "settingsShortcutsToggleTaskDetails": "Toggle task details",
   "settingsShortcutsToggleTaskDetailsAlternate": "Toggle task details (second shortcut)",
@@ -698,6 +735,15 @@
   "priorityMatrixAxisNotUrgent": "Not urgent",
   "priorityMatrixAxisImportant": "Important",
   "priorityMatrixAxisNotImportant": "Not important",
+  "priorityMatrixShowAll": "Show all {count}",
+  "@priorityMatrixShowAll": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "priorityMatrixCollapse": "Collapse",
   "timelineSubtitle": "Plan one day on a time grid.",
   "timelineAllDay": "All-day",
   "timelineBeforeHours": "Before visible hours",
@@ -1032,6 +1078,11 @@
   "scheduleTitle": "Schedule",
   "allDay": "All-day",
   "timedBlock": "Timed block",
+  "recurrenceWorkdays": "Weekdays",
+  "recurrenceWeekends": "Weekends",
+  "recurrenceAllDays": "All days",
+  "recurrenceFirstDate": "First date",
+  "recurrenceNextDate": "Next repeat",
   "recurrenceTitle": "Repeat",
   "recurrenceNeedsSchedule": "Add a date or time before repeating.",
   "recurrenceIntervalLabel": "Interval",
@@ -1740,7 +1791,7 @@
       }
     }
   },
-  "csvImportIssueMessage": "{code, select, fileTooLarge{CSV file exceeds 16 MiB.} invalidUtf8{CSV must be valid UTF-8.} missingHeader{CSV header is missing.} malformed{Malformed CSV.} unknownHeader{Unknown header \"{value}\".} duplicateHeader{Duplicate header \"{value}\".} contentHeaderRequired{content header is required.} tooManyTasks{CSV cannot contain more than 1000 tasks.} tooManyFields{Row has more fields than the header.} contentRequired{content is required.} invalidPriority{priority must be an integer from 1 to 4.} invalidDate{{value} must use YYYY-MM-DD.} mixedSchedule{Due date cannot be combined with a timed schedule.} timedFieldsRequired{A timed schedule requires start_at, end_at and time_zone.} invalidTimestamp{{value} must be RFC3339 with an explicit UTC offset.} invalidTimeZone{time_zone must be a valid IANA name.} endBeforeStart{end_at must be after start_at.} invalidRecurrence{recurrence must be day, week or month.} invalidInteger{{value} must be an integer from 1 to 999.} intervalWithoutRecurrence{recurrence_interval requires recurrence.} recurrenceWithoutSchedule{recurrence requires a schedule.} doneTask{Done tasks cannot be imported.} invalidKey{{value} has an invalid format.} empty{CSV contains no tasks.} duplicateKey{Duplicate key \"{value}\".} parentCycle{parent_key references form a cycle.} missingParent{parent_key \"{value}\" does not exist.} childProject{A child task must use the same project as its parent.} other{The file could not be imported.}}",
+  "csvImportIssueMessage": "{code, select, fileTooLarge{CSV file exceeds 16 MiB.} invalidUtf8{CSV must be valid UTF-8.} missingHeader{CSV header is missing.} malformed{Malformed CSV.} unknownHeader{Unknown header \"{value}\".} duplicateHeader{Duplicate header \"{value}\".} contentHeaderRequired{content header is required.} tooManyTasks{CSV cannot contain more than 1000 tasks.} tooManyFields{Row has more fields than the header.} contentRequired{content is required.} invalidPriority{priority must be an integer from 1 to 4.} invalidDate{{value} must use YYYY-MM-DD.} mixedSchedule{Due date cannot be combined with a timed schedule.} timedFieldsRequired{A timed schedule requires start_at, end_at and time_zone.} invalidTimestamp{{value} must be RFC3339 with an explicit UTC offset.} invalidTimeZone{time_zone must be a valid IANA name.} endBeforeStart{end_at must be after start_at.} invalidWeekdays{recurrence_weekdays — Use week with unique days from 1 to 7 separated by |.} invalidRecurrence{recurrence must be day, week or month.} invalidInteger{{value} must be an integer from 1 to 999.} intervalWithoutRecurrence{recurrence_interval requires recurrence.} recurrenceWithoutSchedule{recurrence requires a schedule.} doneTask{Done tasks cannot be imported.} invalidKey{{value} has an invalid format.} empty{CSV contains no tasks.} duplicateKey{Duplicate key \"{value}\".} parentCycle{parent_key references form a cycle.} missingParent{parent_key \"{value}\" does not exist.} childProject{A child task must use the same project as its parent.} other{The file could not be imported.}}",
   "@csvImportIssueMessage": {
     "placeholders": {
       "code": {
@@ -2192,6 +2243,19 @@
   "accountAvatarFlags": "Flags",
   "reportsPlanEstimates": "Estimates for open tasks due today or earlier",
   "reportsDayInProgress": "Today is still in progress",
+  "reportsFocusStats": "Focus statistics",
+  "reportsYear": "Year",
+  "reportsDailyAverage": "Daily average",
+  "reportsWeekMap": "Week map",
+  "reportsHourHint": "Average focus time by starting hour",
+  "reportsTwoHourHint": "Average focus time by two-hour start window",
+  "reportsPeak": "Peak",
+  "reportsHours": "By hour",
+  "reportsDays": "By day",
+  "reportsWeeks": "By week",
+  "reportsMonths": "By month",
+  "reportsSessions": "Sessions",
+  "reportsFilterProject": "Filter by project",
   "reportsTimeByProject": "Where your time went",
   "reportsNoProject": "No project",
   "reportsNoTask": "No linked task",
@@ -2244,6 +2308,15 @@
       }
     }
   },
+  "externalCalendars": "External calendars",
+  "externalCalendarHint": "Show events in Calendar. Read-only, on this device only.",
+  "externalCalendarWeb": "Read-only for this tab. The server must allow browser access (CORS).",
+  "externalName": "Calendar name",
+  "externalUsername": "Username",
+  "externalPassword": "App password",
+  "externalDeviceError": "Check calendar permission and available Android calendars.",
+  "externalReadError": "Could not read the calendar. Check the direct HTTPS link, credentials and access.",
+  "externalEvent": "Untitled event",
   "outlookCalendarTitle": "Outlook Calendar",
   "calendarDisconnectedSubtitle": "Connect an account to sync scheduled tasks.",
   "calendarFailed": "Calendar error: {message}",
@@ -2686,7 +2759,7 @@
     }
   },
   "customAnalysisTitle": "Model for task analysis",
-  "customAnalysisSubtitle": "Choose which model turns the transcript into task drafts.",
+  "customAnalysisSubtitle": "Choose which model turns the transcript into task drafts. You can also ask a connected MCP agent to set up your model on this device.",
   "customDefault": "Default · Pomodoist",
   "customEndpoint": "Custom API or server",
   "customBaseUrl": "OpenAI-compatible API base URL",
@@ -2737,5 +2810,41 @@
   "customUseText": "Use text as a task",
   "customAnalysisFailed": "Your model could not turn this text into tasks.",
   "customAccessExpired": "Access to your custom model is unavailable.",
-  "customSetupRequired": "To continue, connect your model in voice input settings."
+  "customSetupRequired": "To continue, connect your model in voice input settings.",
+  "focusBlockDistractingSites": "Block distracting sites",
+  "focusWebsiteSettings": "Website settings",
+  "focusWebsiteConnectBrowser": "Connect browser",
+  "focusWebsiteBrowserRequired": "Connect a browser to apply website blocking.",
+  "focusWebsiteStrictLocked": "Finish strict Focus to turn off website blocking.",
+  "focusWebsiteLocalDescription": "Choose sites to block during Focus. The list stays on this computer and works without an account.",
+  "focusWebsiteDomainInstructions": "Enter one domain per line. Subdomains are included.",
+  "focusWebsiteInvalidDomain": "Enter a valid website address on each line.",
+  "focusWebsiteSaveError": "Couldn’t save website settings. Try again.",
+  "focusWebsiteSetupError": "Couldn’t open browser setup. Try again.",
+  "focusWebsiteSafariSettings": "Open Safari settings",
+  "focusWebsiteApplied": "Blocking in {browser}",
+  "focusWebsiteConnected": "{browser} connected",
+  "@focusWebsiteApplied": {
+    "placeholders": {
+      "browser": {
+        "type": "String"
+      }
+    }
+  },
+  "@focusWebsiteConnected": {
+    "placeholders": {
+      "browser": {
+        "type": "String"
+      }
+    }
+  },
+  "focusBlockDistractingApps": "Block distracting apps",
+  "focusChooseBlockedApps": "Choose apps",
+  "focusBlockedAppsDescription": "Selected apps are covered by Pomodoist while Focus protects work.",
+  "focusNoInstalledApps": "No launchable apps were found.",
+  "focusAndroidSaveError": "Couldn’t save app blocking. Try again.",
+  "focusAccessibilityRequired": "Allow accessibility access so Pomodoist can cover blocked apps and sites.",
+  "focusAccessibilityEnable": "Allow access",
+  "focusAccessibilityReady": "App and site blocking is active on this device.",
+  "focusAccessibilityError": "Couldn’t open accessibility settings. Try again."
 }

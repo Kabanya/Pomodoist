@@ -53,6 +53,7 @@ extension AccountSyncPull on AccountSyncEngine {
     _checkSession();
     await _db.transaction(() async {
       final removed = {...revokedScopeIds};
+      final focusTaskIds = <String>{};
       // Inspect the complete page before applying rows: tasks may precede their
       // projects. A returned personal project replaces the old shared cache.
       for (final change in result.changes) {
@@ -112,7 +113,19 @@ extension AccountSyncPull on AccountSyncEngine {
           await _applyDelete(change);
         } else {
           await _applyUpsert(change);
+          final seconds = change.data['totalFocusSeconds'];
+          final taskId = change.data['taskId'];
+          if (change.entityType == 'task' && seconds is num && seconds > 0) {
+            focusTaskIds.add(change.entityId);
+          } else if (change.entityType == 'focus_interval' &&
+              change.data['status'] == 'completed' &&
+              taskId is String) {
+            focusTaskIds.add(taskId);
+          }
         }
+      }
+      if (focusTaskIds.isNotEmpty) {
+        await _db.repairOverdueFocusTotals(taskIds: focusTaskIds);
       }
       _checkSession();
       await _saveCursor(result.nextCursor);

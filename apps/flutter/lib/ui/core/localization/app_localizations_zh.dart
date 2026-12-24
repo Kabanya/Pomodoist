@@ -9,6 +9,42 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
+  String get localModelFound => '此电脑上的模型';
+
+  @override
+  String get localModelPick => '选择 GGUF 文件…';
+
+  @override
+  String get localModelRefresh => '刷新列表';
+
+  @override
+  String get localModelFolder => '允许访问文件夹…';
+
+  @override
+  String get localModelFile => '本地文件';
+
+  @override
+  String get localModelRemove => '从列表中移除';
+
+  @override
+  String get localModelApple => 'Apple 听写';
+
+  @override
+  String get localModelChecking => '正在检查模型…';
+
+  @override
+  String get localModelInvalid => '请选择兼容的 GGUF 语音识别模型。';
+
+  @override
+  String get localModelUnavailable => '模型不可用。请在设置中重新选择文件。';
+
+  @override
+  String get localModelEngineError => '本地语音识别失败。请重试。';
+
+  @override
+  String get localModelActivate => '选择内置语音识别以使用此模型。';
+
+  @override
   String get whisperDefault => '默认（Tiny）';
 
   @override
@@ -84,6 +120,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceReviewNote => '备注';
+
+  @override
+  String get settingsTimeFormatTitle => '时间格式';
+
+  @override
+  String get settingsWeekStartTitle => '每周起始日';
 
   @override
   String get settingsDateFormatTitle => '日期格式';
@@ -365,6 +407,20 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get accountEmail => '邮箱';
+
+  @override
+  String get loginWelcomeBack => '欢迎回来！';
+
+  @override
+  String get loginGuestTimer => '免登录使用计时器';
+
+  @override
+  String get loginGreetPomo => '和 Pomo 打个招呼';
+
+  @override
+  String loginContinueWith(String provider) {
+    return '使用$provider继续';
+  }
 
   @override
   String get loginTitle => '登录 Pomodoist';
@@ -977,6 +1033,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get settingsShortcutsSubtitle => '自定义实体键盘可用的命令。';
 
   @override
+  String get settingsShortcutsModifier => '修饰键';
+
+  @override
+  String get settingsShortcutsAllCommands => '所有命令';
+
+  @override
+  String settingsShortcutsByModifier(String modifier) {
+    return '$modifier 快捷键';
+  }
+
+  @override
+  String get settingsShortcutsEdit => '编辑快捷键';
+
+  @override
+  String get settingsShortcutsOr => '或';
+
+  @override
   String get settingsShortcutsToggleSidebar => '显示或隐藏侧边栏';
 
   @override
@@ -1444,6 +1517,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get priorityMatrixAxisNotImportant => '不重要';
+
+  @override
+  String priorityMatrixShowAll(int count) {
+    return '显示全部 $count 项';
+  }
+
+  @override
+  String get priorityMatrixCollapse => '收起';
 
   @override
   String get timelineSubtitle => '在时间网格上规划一天。';
@@ -1930,6 +2011,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get timedBlock => '时间块';
+
+  @override
+  String get recurrenceWorkdays => '工作日';
+
+  @override
+  String get recurrenceWeekends => '周末';
+
+  @override
+  String get recurrenceAllDays => '每天';
+
+  @override
+  String get recurrenceFirstDate => '首次日期';
+
+  @override
+  String get recurrenceNextDate => '下次重复';
 
   @override
   String get recurrenceTitle => 'Repeat';
@@ -3221,6 +3317,8 @@ class AppLocalizationsZh extends AppLocalizations {
       'invalidTimestamp': '$value 必须是带有明确 UTC 偏移的 RFC3339 时间。',
       'invalidTimeZone': 'time_zone 必须是有效的 IANA 名称。',
       'endBeforeStart': 'end_at 必须晚于 start_at。',
+      'invalidWeekdays':
+          'recurrence_weekdays — 仅适用于 week，请用 | 分隔 1 至 7 之间不重复的数字。',
       'invalidRecurrence': 'recurrence 必须是 day、week 或 month。',
       'invalidInteger': '$value 必须是 1 到 999 的整数。',
       'intervalWithoutRecurrence': 'recurrence_interval 需要 recurrence。',
@@ -4114,6 +4212,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get reportsDayInProgress => '今天尚未结束';
 
   @override
+  String get reportsFocusStats => '专注统计';
+
+  @override
+  String get reportsYear => '一年';
+
+  @override
+  String get reportsDailyAverage => '日均时长';
+
+  @override
+  String get reportsWeekMap => '每周热力图';
+
+  @override
+  String get reportsHourHint => '按开始时间统计的平均专注时长';
+
+  @override
+  String get reportsTwoHourHint => '按开始时间统计的平均专注时长（每两小时）';
+
+  @override
+  String get reportsPeak => '高峰';
+
+  @override
+  String get reportsHours => '按小时';
+
+  @override
+  String get reportsDays => '按天';
+
+  @override
+  String get reportsWeeks => '按周';
+
+  @override
+  String get reportsMonths => '按月';
+
+  @override
+  String get reportsSessions => '专注次数';
+
+  @override
+  String get reportsFilterProject => '按项目筛选';
+
+  @override
   String get reportsTimeByProject => '时间花在哪里';
 
   @override
@@ -4199,6 +4336,33 @@ class AppLocalizationsZh extends AppLocalizations {
   String syncUnresolvedChanges(int rejected, int repair) {
     return '已拒绝：$rejected。等待恢复：$repair。';
   }
+
+  @override
+  String get externalCalendars => '外部日历';
+
+  @override
+  String get externalCalendarHint => '仅在此设备的日历中以只读方式显示日程。';
+
+  @override
+  String get externalCalendarWeb => '仅在此标签页内只读。服务器必须允许浏览器访问（CORS）。';
+
+  @override
+  String get externalName => '日历名称';
+
+  @override
+  String get externalUsername => '用户名';
+
+  @override
+  String get externalPassword => '应用专用密码';
+
+  @override
+  String get externalDeviceError => '请检查日历权限和可用的 Android 日历。';
+
+  @override
+  String get externalReadError => '无法读取日历。请检查 HTTPS 直链、账号密码和访问权限。';
+
+  @override
+  String get externalEvent => '无标题日程';
 
   @override
   String get outlookCalendarTitle => 'Outlook Calendar';
@@ -5015,7 +5179,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get customAnalysisTitle => '任务解析模型';
 
   @override
-  String get customAnalysisSubtitle => '选择将转写文本转换为任务草稿的模型。';
+  String get customAnalysisSubtitle =>
+      '选择将转写文本转换为任务草稿的模型。也可以让已连接的 MCP 智能体在此设备上配置你的模型。';
 
   @override
   String get customDefault => '默认 · Pomodoist';
@@ -5114,4 +5279,75 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get customSetupRequired => '如要继续，请在语音输入设置中连接你的模型。';
+
+  @override
+  String get focusBlockDistractingSites => '屏蔽分心网站';
+
+  @override
+  String get focusWebsiteSettings => '网站设置';
+
+  @override
+  String get focusWebsiteConnectBrowser => '连接浏览器';
+
+  @override
+  String get focusWebsiteBrowserRequired => '连接浏览器以启用网站屏蔽。';
+
+  @override
+  String get focusWebsiteStrictLocked => '结束严格专注后即可关闭网站屏蔽。';
+
+  @override
+  String get focusWebsiteLocalDescription =>
+      '选择专注期间要屏蔽的网站。列表仅保存在此电脑上，无需账号即可使用。';
+
+  @override
+  String get focusWebsiteDomainInstructions => '每行输入一个域名。子域名也会被屏蔽。';
+
+  @override
+  String get focusWebsiteInvalidDomain => '请在每行输入有效的网址。';
+
+  @override
+  String get focusWebsiteSaveError => '无法保存网站设置。请重试。';
+
+  @override
+  String get focusWebsiteSetupError => '无法打开浏览器设置。请重试。';
+
+  @override
+  String get focusWebsiteSafariSettings => '打开 Safari 设置';
+
+  @override
+  String focusWebsiteApplied(String browser) {
+    return '正在 $browser 中屏蔽网站';
+  }
+
+  @override
+  String focusWebsiteConnected(String browser) {
+    return '$browser 已连接';
+  }
+
+  @override
+  String get focusBlockDistractingApps => '屏蔽分心应用';
+
+  @override
+  String get focusChooseBlockedApps => '选择应用';
+
+  @override
+  String get focusBlockedAppsDescription => 'Focus 保护工作期间，Pomodoist 会遮挡所选应用。';
+
+  @override
+  String get focusNoInstalledApps => '未找到可启动的应用。';
+
+  @override
+  String get focusAndroidSaveError => '无法保存应用屏蔽设置，请重试。';
+
+  @override
+  String get focusAccessibilityRequired => '允许无障碍权限，以便 Pomodoist 遮挡被屏蔽的应用和网站。';
+
+  @override
+  String get focusAccessibilityEnable => '允许访问';
+
+  @override
+  String get focusAccessibilityReady => '此设备上的应用和网站屏蔽已启用。';
+
+  @override
+  String get focusAccessibilityError => '无法打开无障碍设置，请重试。';
 }

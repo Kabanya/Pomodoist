@@ -256,7 +256,10 @@ class _TimelineGridState extends ConsumerState<_TimelineGrid> {
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        final gutter = math.max(_mobileGutter, textScaler.scale(48));
+        final gutter = math.max(
+          _timelineRulerTail(context),
+          math.max(_mobileGutter, textScaler.scale(48)),
+        );
         final viewport = math.max(1.0, constraints.maxWidth - gutter);
         final minimumLaneWidth = math.max(144.0, textScaler.scale(104) + 44);
         final trackWidth = math.max(viewport, lanes * minimumLaneWidth);
@@ -364,7 +367,7 @@ class _TimelineGridState extends ConsumerState<_TimelineGrid> {
                               start: 0,
                               end: 6,
                               child: Text(
-                                _formatMinutes(minute),
+                                _formatMinutes(context, minute),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: textTheme.labelSmall?.copyWith(
@@ -763,7 +766,7 @@ class _TimelineGridState extends ConsumerState<_TimelineGrid> {
                 start: math.max(0, (minute - start) * _pixelsPerMinute + 6),
                 width: _timelineRulerTail(context) - 6,
                 child: Text(
-                  _formatMinutes(minute),
+                  _formatMinutes(context, minute),
                   maxLines: 1,
                   style: Theme.of(
                     context,
@@ -835,7 +838,7 @@ class _TimelineGridState extends ConsumerState<_TimelineGrid> {
     return _InlineAddField(
       key: const Key('timeline-inline-add-timed'),
       hintText: context.l10n.timelineAddTimedHint(
-        _formatMinutes(_addingAtMinutes!),
+        _formatMinutes(context, _addingAtMinutes!),
       ),
       onCancel: _clearInlineAdd,
       onSubmit: (input) async {

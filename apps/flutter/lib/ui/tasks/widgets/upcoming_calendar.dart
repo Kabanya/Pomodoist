@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart'
@@ -60,9 +61,7 @@ class _UpcomingCalendarState extends State<UpcomingCalendar> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final firstDayOfWeekIndex = MaterialLocalizations.of(
-      context,
-    ).firstDayOfWeekIndex;
+    final firstDayOfWeekIndex = AppDateFormatter.of(context).firstWeekday % 7;
     if (_pageStart == null || _firstDayOfWeekIndex != firstDayOfWeekIndex) {
       _firstDayOfWeekIndex = firstDayOfWeekIndex;
       final anchor = _localDate(widget.selectedDate ?? widget.today);

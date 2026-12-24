@@ -2,6 +2,7 @@ import 'package:pomodoist/config/habit_notification_dependencies.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:pomodoist/config/account_providers.dart';
+import 'package:pomodoist/config/platform/android_focus_widget.dart';
 import 'package:pomodoist/config/platform/watch_companion.dart';
 import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/config/distraction_dependencies.dart';
@@ -19,4 +20,5 @@ final startupBackgroundWiringProvider = Provider<void>((ref) {
   ref.watch(habitReminderStatusProvider);
   ref.watch(reengagementNotificationCoordinatorProvider);
   ref.watch(watchCompanionServiceProvider);
+  ref.watch(androidFocusWidgetProvider);
 });

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RendererBinding;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -25,6 +26,8 @@ import 'package:pomodoist/ui/tasks/view_models/task_detail_view_model.dart';
 import 'project_context_menu.dart';
 import 'project_icon.dart';
 import 'project_localizations.dart';
+import 'project_map_desktop.dart';
+import 'project_map_painter.dart';
 import 'project_tree_controls.dart';
 import 'task_branch_widgets.dart';
 import 'task_list_item.dart';
@@ -56,6 +59,33 @@ Size projectDiagramNodeSize(
   return Size(width, height);
 }
 
+class ProjectMapFullscreenButton extends StatelessWidget {
+  const ProjectMapFullscreenButton({this.enabled = true, super.key});
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final fullscreen = isProjectMapFullscreen(GoRouterState.of(context).uri);
+    return IconButton(
+      key: const Key('project-map-fullscreen'),
+      tooltip: fullscreen
+          ? context.l10n.projectMapCollapse
+          : context.l10n.projectMapExpand,
+      style: IconButton.styleFrom(
+        backgroundColor: context.appColors.surface,
+        minimumSize: const Size(48, 48),
+      ),
+      onPressed: enabled
+          ? () => setProjectMapFullscreen(context, !fullscreen)
+          : null,
+      icon: Icon(
+        fullscreen ? LucideIcons.minimize : LucideIcons.maximize,
+        size: 18,
+      ),
+    );
+  }
+}
+
 class ProjectDiagram extends ConsumerStatefulWidget {
   const ProjectDiagram({this.projectId, this.isActive = true, super.key});
   final String? projectId;
@@ -69,6 +99,7 @@ class _ProjectDiagramState extends ConsumerState<ProjectDiagram> {
   final _viewport = GlobalKey();
   final _projectTree = ProjectTreeController();
   Timer? _autoScroll;
+  bool _centered = false;
   Offset? _dragPoint;
   ProjectDiagramViewModel get _model =>
       ref.read(projectDiagramViewModelProvider(widget.projectId).notifier);
@@ -191,27 +222,12 @@ class _ProjectDiagramState extends ConsumerState<ProjectDiagram> {
             fit: StackFit.expand,
             children: [
               _buildMap(context),
-              PositionedDirectional(
-                top: 8,
-                end: 24,
-                child: IconButton(
-                  key: const Key('project-map-fullscreen'),
-                  tooltip: fullscreen
-                      ? context.l10n.projectMapCollapse
-                      : context.l10n.projectMapExpand,
-                  style: IconButton.styleFrom(
-                    backgroundColor: context.appColors.surface,
-                    minimumSize: const Size(48, 48),
-                  ),
-                  onPressed: widget.isActive
-                      ? () => setProjectMapFullscreen(context, !fullscreen)
-                      : null,
-                  icon: Icon(
-                    fullscreen ? LucideIcons.minimize : LucideIcons.maximize,
-                    size: 18,
-                  ),
+              if (fullscreen || !usesDesktopProjectMap(context))
+                PositionedDirectional(
+                  top: 8,
+                  end: 24,
+                  child: ProjectMapFullscreenButton(enabled: widget.isActive),
                 ),
-              ),
             ],
           ),
         ),
@@ -239,22 +255,85 @@ class _ProjectDiagramState extends ConsumerState<ProjectDiagram> {
       );
     }
     final colors = context.appColors;
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    final style = Theme.of(context).textTheme.bodyMedium!;
-    final sizes = {
-      for (final key in tree.visibleKeys)
-        key: projectDiagramNodeSize(
-          tree.nodes[key]!.project?.displayName(l10n) ??
-              tree.nodes[key]!.task?.content ??
-              l10n.navProjects,
-          style,
-          MediaQuery.textScalerOf(context),
-          Directionality.of(context),
-        ),
-    };
-    final layout = layoutProjectTree(tree, sizes, rtl: rtl);
+    final desktop = usesDesktopProjectMap(context);
+    final catalog = widget.projectId == null;
+    final theme = Theme.of(context).textTheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    final direction = Directionality.of(context);
+    final rtl = direction == TextDirection.rtl;
+    final branchColors = desktop ? projectMapColors(tree) : null;
+    final sizes = <String, Size>{};
+    for (final key in tree.visibleKeys) {
+      final node = tree.nodes[key]!;
+      final title =
+          node.project?.displayName(l10n) ??
+          node.task?.content ??
+          (desktop ? l10n.searchAllProjects : l10n.navProjects);
+      sizes[key] = desktop
+          ? desktopMapNodeSize(
+              node,
+              title,
+              theme,
+              scaler,
+              direction,
+              catalog: catalog,
+            )
+          : projectDiagramNodeSize(title, theme.bodyMedium!, scaler, direction);
+    }
     final selectedId = GoRouterState.of(context).uri.queryParameters['task'];
     final tasks = [for (final key in tree.visibleKeys) ?tree.nodes[key]!.task];
+    Widget buildNode(BuildContext context, String key) {
+      final node = tree.nodes[key]!;
+      return _DiagramNode(
+        branchColor: branchColors?[key] ?? colors.accent,
+        desktop: desktop,
+        tree: tree,
+        node: node,
+        selected: selectedId != null && node.task?.id == selectedId,
+        onExpand: () =>
+            _action(() => _model.expand(key, !tree.expandedKeys.contains(key))),
+        onDrop: (target) {
+          _stopDrag();
+          unawaited(_action(() => _model.place(target)));
+        },
+        onDrag: _drag,
+        onDragEnd: _stopDrag,
+        onAddTask: () => _action(() async {
+          await _model.reveal(key);
+          if (context.mounted) {
+            showQuickAddDialog(context, projectId: node.project!.id);
+          }
+        }),
+        onAddSubtask: () => _addSubtask(node.task!),
+        onMoveTask: () => _moveTask(tree, key),
+      );
+    }
+
+    Widget buildCanvas(BuildContext context, ProjectTreeLayout layout) => Stack(
+      children: [
+        Positioned.fill(
+          child: IgnorePointer(
+            child: CustomPaint(
+              painter: ProjectMapConnections(
+                layout,
+                tree,
+                desktop
+                    ? Color.lerp(colors.border, colors.secondaryText, .42)!
+                    : colors.border,
+                branchColors,
+                rtl,
+              ),
+            ),
+          ),
+        ),
+        for (final entry in layout.rects.entries)
+          Positioned.fromRect(
+            key: ValueKey(entry.key),
+            rect: entry.value,
+            child: buildNode(context, entry.key),
+          ),
+      ],
+    );
     return Column(
       children: [
         if (state.loading) const LinearProgressIndicator(),
@@ -275,100 +354,34 @@ class _ProjectDiagramState extends ConsumerState<ProjectDiagram> {
                 controller: _projectTree,
                 child: SizedBox.expand(
                   key: _viewport,
-                  child: ScrollConfiguration(
-                    behavior: ScrollConfiguration.of(
-                      context,
-                    ).copyWith(scrollbars: false),
-                    child: Scrollbar(
-                      controller: _vertical,
-                      thumbVisibility: true,
-                      scrollbarOrientation: ScrollbarOrientation.right,
-                      notificationPredicate: (n) =>
-                          n.metrics.axis == Axis.vertical,
-                      child: Scrollbar(
-                        controller: _horizontal,
-                        thumbVisibility: true,
-                        notificationPredicate: (n) =>
-                            n.metrics.axis == Axis.horizontal,
-                        child: SingleChildScrollView(
-                          controller: _horizontal,
-                          scrollDirection: Axis.horizontal,
-                          child: SizedBox(
-                            width: layout.size.width,
-                            child: SingleChildScrollView(
-                              controller: _vertical,
-                              child: SizedBox(
-                                width: layout.size.width,
-                                height: layout.size.height,
-                                child: Stack(
-                                  children: [
-                                    Positioned.fill(
-                                      child: IgnorePointer(
-                                        child: CustomPaint(
-                                          painter: _Connections(
-                                            layout,
-                                            colors.border,
-                                            rtl,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    for (final entry in layout.rects.entries)
-                                      Positioned.fromRect(
-                                        rect: entry.value,
-                                        child: _DiagramNode(
-                                          key: ValueKey(entry.key),
-                                          tree: tree,
-                                          node: tree.nodes[entry.key]!,
-                                          selected:
-                                              selectedId != null &&
-                                              tree.nodes[entry.key]!.task?.id ==
-                                                  selectedId,
-                                          onExpand: () => _action(
-                                            () => _model.expand(
-                                              entry.key,
-                                              !tree.expandedKeys.contains(
-                                                entry.key,
-                                              ),
-                                            ),
-                                          ),
-                                          onDrop: (target) {
-                                            _stopDrag();
-                                            unawaited(
-                                              _action(
-                                                () => _model.place(target),
-                                              ),
-                                            );
-                                          },
-                                          onDrag: _drag,
-                                          onDragEnd: _stopDrag,
-                                          onAddTask: () => _action(() async {
-                                            await _model.reveal(entry.key);
-                                            if (context.mounted) {
-                                              showQuickAddDialog(
-                                                context,
-                                                projectId: tree
-                                                    .nodes[entry.key]!
-                                                    .project!
-                                                    .id,
-                                              );
-                                            }
-                                          }),
-                                          onAddSubtask: () => _addSubtask(
-                                            tree.nodes[entry.key]!.task!,
-                                          ),
-                                          onMoveTask: () =>
-                                              _moveTask(tree, entry.key),
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final layout = layoutProjectTree(
+                        tree,
+                        sizes,
+                        rtl: rtl,
+                        desktop: desktop,
+                        viewport: desktop ? constraints.biggest : Size.zero,
+                      );
+                      if (desktop &&
+                          widget.isActive &&
+                          !_centered &&
+                          !state.loading) {
+                        _centerOnRoot(layout, tree.rootKey, rtl);
+                      }
+                      return CustomPaint(
+                        painter: catalog && desktop
+                            ? ProjectMapGrid(
+                                colors.border.withValues(alpha: .72),
+                              )
+                            : null,
+                        child: _scrollableMap(
+                          context,
+                          layout.size,
+                          buildCanvas(context, layout),
                         ),
-                      ),
-                    ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -378,6 +391,57 @@ class _ProjectDiagramState extends ConsumerState<ProjectDiagram> {
       ],
     );
   }
+
+  // Only center the initial view. Panning, opening details and changing the
+  // fullscreen state must not reset the user's position.
+  void _centerOnRoot(ProjectTreeLayout layout, String key, bool rtl) {
+    _centered = true;
+    final center = layout.rects[key]!.center;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !widget.isActive) return;
+      void centerOn(ScrollController controller, double coordinate) {
+        if (!controller.hasClients) return;
+        final position = controller.position;
+        final offset = (coordinate - position.viewportDimension / 2).clamp(
+          0.0,
+          position.maxScrollExtent,
+        );
+        if (offset != position.pixels) controller.jumpTo(offset);
+      }
+
+      if (key == projectCatalogRootKey) {
+        centerOn(_horizontal, rtl ? layout.size.width - center.dx : center.dx);
+      }
+      centerOn(_vertical, center.dy);
+    });
+  }
+
+  Widget _scrollableMap(BuildContext context, Size size, Widget canvas) =>
+      ScrollConfiguration(
+        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
+        child: Scrollbar(
+          controller: _vertical,
+          thumbVisibility: true,
+          scrollbarOrientation: ScrollbarOrientation.right,
+          notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+          child: Scrollbar(
+            controller: _horizontal,
+            thumbVisibility: true,
+            notificationPredicate: (n) => n.metrics.axis == Axis.horizontal,
+            child: SingleChildScrollView(
+              controller: _horizontal,
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(
+                width: size.width,
+                child: SingleChildScrollView(
+                  controller: _vertical,
+                  child: SizedBox.fromSize(size: size, child: canvas),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
 
   Future<void> _addSubtask(TaskItem task) async {
     final saved = await showDialog<bool>(
@@ -438,6 +502,8 @@ class _DiagramNode extends ConsumerStatefulWidget {
   const _DiagramNode({
     required this.tree,
     required this.node,
+    required this.desktop,
+    required this.branchColor,
     required this.selected,
     required this.onExpand,
     required this.onDrop,
@@ -446,11 +512,11 @@ class _DiagramNode extends ConsumerStatefulWidget {
     required this.onAddTask,
     required this.onAddSubtask,
     required this.onMoveTask,
-    super.key,
   });
   final ProjectTreeData tree;
   final ProjectTreeNode node;
-  final bool selected;
+  final bool selected, desktop;
+  final Color branchColor;
   final VoidCallback onExpand, onDragEnd, onAddTask, onAddSubtask, onMoveTask;
   final ValueChanged<ProjectDiagramDrop> onDrop;
   final ValueChanged<Offset> onDrag;
@@ -459,6 +525,7 @@ class _DiagramNode extends ConsumerStatefulWidget {
 }
 
 class _DiagramNodeState extends ConsumerState<_DiagramNode> {
+  bool _over = false, _focused = false;
   ProjectDropPosition? _hover;
   PointerDeviceKind? _pointer;
   String? _source(Object data) => switch (data) {
@@ -498,163 +565,193 @@ class _DiagramNodeState extends ConsumerState<_DiagramNode> {
     final root = node.key == tree.rootKey;
     final canMove = canMoveProjectDiagramNode(tree, node.key);
     final canDrag = canMove && !usesTouchTaskInteraction;
-    Widget content = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: node.isCatalogRoot
-              ? Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.navProjects,
-                        style: Theme.of(context).textTheme.bodyMedium,
+    final showActions =
+        _over ||
+        _focused ||
+        widget.selected ||
+        !RendererBinding.instance.mouseTracker.mouseIsConnected;
+    final catalog = tree.rootKey == projectCatalogRootKey;
+    final label = widget.desktop && isMapBranchLabel(node, catalog);
+    final disclosure = node.children.isEmpty || root
+        ? null
+        : SizedBox.square(
+            dimension: 44,
+            child: Semantics(
+              expanded: expanded,
+              child: IconButton(
+                onPressed: widget.onExpand,
+                tooltip: expanded
+                    ? l10n.projectCollapseBranch
+                    : l10n.projectExpandBranch,
+                icon: Icon(
+                  expanded ? LucideIcons.chevronDown : LucideIcons.chevronRight,
+                  size: 16,
+                ),
+              ),
+            ),
+          );
+    Widget content;
+    if (node.isCatalogRoot) {
+      content = widget.desktop
+          ? ProjectMapHub(node: node)
+          : Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.navProjects,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const Spacer(),
+                  Text(
+                    node.progress.label,
+                    style: Theme.of(context).textTheme.labelSmall,
+                  ),
+                  if (node.children.isEmpty)
+                    Text(
+                      l10n.noProjects,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                ],
+              ),
+            );
+    } else if (project == null) {
+      content = TaskListItem(
+        task: node.task!,
+        diagram: true,
+        diagramActionsVisible: widget.desktop ? showActions : null,
+        enableSubtaskDrop: false,
+        subtaskProgress: node.progress,
+        onAddSubtask: widget.onAddSubtask,
+        onDiagramMove: tree.movesEnabled ? widget.onMoveTask : null,
+      );
+      if (widget.desktop && disclosure != null) {
+        content = Row(
+          children: [
+            Expanded(child: content),
+            disclosure,
+          ],
+        );
+      }
+    } else {
+      Widget? menu;
+      if (project.canEdit) {
+        menu = SizedBox.square(
+          dimension: widget.desktop ? 44 : 48,
+          child: ProjectContextMenu(
+            project: project,
+            showMenuButton: true,
+            allowMove: tree.movesEnabled,
+            child: const SizedBox.shrink(),
+          ),
+        );
+      } else if (canMove) {
+        menu = AppActionMenu(
+          width: 44,
+          tooltip: l10n.taskMore,
+          items: [
+            ShadContextMenuItem(
+              height: 44,
+              onPressed: () => showMoveProjectDialog(context, ref, project),
+              leading: const Icon(LucideIcons.folderInput, size: 16),
+              child: Text(l10n.moveProject),
+            ),
+          ],
+        );
+      }
+      content = widget.desktop
+          ? DesktopMapProject(
+              node: node,
+              color: widget.branchColor,
+              catalog: catalog,
+              showActions: showActions,
+              onOpen: root ? null : () => context.go('/project/${project.id}'),
+              onAdd: project.canEdit && !project.isArchived
+                  ? widget.onAddTask
+                  : null,
+              disclosure: disclosure,
+              menu: menu,
+            )
+          : Column(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(8),
+                    hoverColor: Colors.transparent,
+                    onTap: root
+                        ? null
+                        : () => context.go('/project/${project.id}'),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      child: Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          project.displayName(l10n),
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
                       ),
-                      const Spacer(),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Row(
+                    children: [
+                      Icon(
+                        projectIconData(project.icon),
+                        size: 16,
+                        color: colors.secondaryText,
+                      ),
+                      const SizedBox(width: 8),
                       Text(
                         node.progress.label,
                         style: Theme.of(context).textTheme.labelSmall,
                       ),
-                      if (node.children.isEmpty)
-                        Text(
-                          l10n.noProjects,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      const Spacer(),
                     ],
                   ),
-                )
-              : project == null
-              ? TaskListItem(
-                  task: node.task!,
-                  diagram: true,
-                  enableSubtaskDrop: false,
-                  subtaskProgress: node.progress,
-                  onAddSubtask: widget.onAddSubtask,
-                  onDiagramMove: tree.movesEnabled ? widget.onMoveTask : null,
-                )
-              : Column(
+                ),
+                Row(
                   children: [
-                    Expanded(
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        hoverColor: Colors.transparent,
-                        onTap: root
-                            ? null
-                            : () => context.go('/project/${project.id}'),
-                        child: Padding(
-                          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              project.displayName(l10n),
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: Theme.of(context).textTheme.bodyMedium,
-                            ),
-                          ),
-                        ),
+                    if (project.canEdit && !project.isArchived)
+                      IconButton(
+                        onPressed: widget.onAddTask,
+                        tooltip: l10n.addTask,
+                        icon: const Icon(LucideIcons.plus, size: 18),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      child: Row(
-                        children: [
-                          Icon(
-                            projectIconData(project.icon),
-                            size: 16,
-                            color: colors.secondaryText,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            node.progress.label,
-                            style: Theme.of(context).textTheme.labelSmall,
-                          ),
-                          const Spacer(),
-                        ],
-                      ),
-                    ),
-                    Row(
-                      children: [
-                        if (project.canEdit && !project.isArchived)
-                          IconButton(
-                            onPressed: widget.onAddTask,
-                            tooltip: l10n.addTask,
-                            icon: const Icon(LucideIcons.plus, size: 18),
-                          ),
-                        const Spacer(),
-                        if (!project.canEdit && canMove)
-                          AppActionMenu(
-                            tooltip: l10n.taskMore,
-                            items: [
-                              ShadContextMenuItem(
-                                height: 44,
-                                onPressed: () => showMoveProjectDialog(
-                                  context,
-                                  ref,
-                                  project,
-                                ),
-                                leading: const Icon(
-                                  LucideIcons.folderInput,
-                                  size: 16,
-                                ),
-                                child: Text(l10n.moveProject),
-                              ),
-                            ],
-                          ),
-                        if (project.canEdit)
-                          SizedBox(
-                            width: 48,
-                            height: 48,
-                            child: ProjectContextMenu(
-                              project: project,
-                              showMenuButton: true,
-                              allowMove: tree.movesEnabled,
-                              child: const SizedBox.shrink(),
-                            ),
-                          ),
-                      ],
-                    ),
+                    const Spacer(),
+                    ?menu,
                   ],
                 ),
-        ),
-        SizedBox(
-          height: 44,
-          child: Row(
-            children: [
-              if (node.children.isNotEmpty && !root)
-                Expanded(
-                  child: Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Semantics(
-                      expanded: expanded,
-                      child: IconButton(
-                        onPressed: widget.onExpand,
-                        tooltip: expanded
-                            ? l10n.projectCollapseBranch
-                            : l10n.projectExpandBranch,
-                        icon: Icon(
-                          expanded
-                              ? LucideIcons.chevronDown
-                              : LucideIcons.chevronRight,
-                          size: 16,
-                        ),
-                      ),
-                    ),
+              ],
+            );
+    }
+    if (!widget.desktop) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: content),
+          SizedBox(
+            height: 44,
+            child: Row(
+              children: [
+                ?disclosure,
+                const Spacer(),
+                if (canDrag)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 12),
+                    child: Icon(LucideIcons.gripVertical, size: 14),
                   ),
-                ),
-              if (canDrag)
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 12),
-                  child: Icon(LucideIcons.gripVertical, size: 14),
-                ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
-    );
+        ],
+      );
+    }
     if (node.task case final task?) {
       final selection = TaskSelectionScope.maybeOf(context);
       content = Material(
@@ -669,15 +766,26 @@ class _DiagramNodeState extends ConsumerState<_DiagramNode> {
         ),
       );
     }
+    final outlined = _hover != null || widget.selected || _focused;
     content = DecoratedBox(
       decoration: BoxDecoration(
-        color: project == null ? colors.surface : colors.surfaceTint,
+        color: widget.desktop
+            ? outlined
+                  ? colors.accentTint
+                  : label
+                  ? Colors.transparent
+                  : colors.surface
+            : project == null
+            ? colors.surface
+            : colors.surfaceTint,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: _hover != null || widget.selected
+          color: outlined
               ? colors.accent
+              : label
+              ? Colors.transparent
               : colors.border,
-          width: _hover != null || widget.selected ? 2 : 1,
+          width: outlined ? 2 : 1,
         ),
       ),
       child: Stack(
@@ -695,6 +803,18 @@ class _DiagramNodeState extends ConsumerState<_DiagramNode> {
         ],
       ),
     );
+    if (widget.desktop) {
+      content = Focus(
+        canRequestFocus: false,
+        onFocusChange: (value) => setState(() => _focused = value),
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _over = true),
+          onExit: (_) => setState(() => _over = false),
+          cursor: canDrag ? SystemMouseCursors.grab : MouseCursor.defer,
+          child: content,
+        ),
+      );
+    }
     if (canDrag) {
       // Touch scroll stays native on the web as well as native mobile targets.
       content = Listener(
@@ -744,38 +864,6 @@ class _DiagramNodeState extends ConsumerState<_DiagramNode> {
       builder: (_, _, _) => content,
     );
   }
-}
-
-class _Connections extends CustomPainter {
-  _Connections(this.layout, this.color, this.rtl);
-  final ProjectTreeLayout layout;
-  final Color color;
-  final bool rtl;
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
-    for (final (parent, child) in layout.edges) {
-      final a = layout.rects[parent], b = layout.rects[child];
-      if (a == null || b == null) continue;
-      final path = Path();
-      final start = rtl ? a.centerLeft : a.centerRight,
-          end = rtl ? b.centerRight : b.centerLeft;
-      final mid = (start.dx + end.dx) / 2;
-      path
-        ..moveTo(start.dx, start.dy)
-        ..lineTo(mid, start.dy)
-        ..lineTo(mid, end.dy)
-        ..lineTo(end.dx, end.dy);
-      canvas.drawPath(path, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_Connections old) =>
-      old.layout != layout || old.color != color || old.rtl != rtl;
 }
 
 class _DiagramSubtaskDialog extends ConsumerStatefulWidget {
