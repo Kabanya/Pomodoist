@@ -1,3 +1,4 @@
+import { taskImage, type ImageSettings } from "./images.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { pomodoistState } from "../_shared/pomodoist_state.ts";
 import type { telegramCommandOps } from "../_shared/pomodoist_commands.ts";
@@ -11,7 +12,7 @@ export type TelegramRuntime = {
   telegramSnapshot: typeof telegramSnapshot;
 };
 
-export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, runtime: TelegramRuntime): TelegramStore {
+export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, runtime: TelegramRuntime, images: ImageSettings = { enabled: false }): TelegramStore {
   async function createGuest() {
     const created = await admin.auth.admin.createUser({ email: `tg-${crypto.randomUUID()}@telegram.invalid`,
       email_confirm: true, app_metadata: { account_kind: "telegram_guest" } });
@@ -170,7 +171,12 @@ export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, ru
     if (guestUserId != null) await deleteGuest(admin, guestUserId);
     return { linked: true, email: authenticated.data.user.email ?? null };
   }
-  return { identity, bootstrap, snapshot, command, beginLink, unlinkAccount, completeLink };
+  async function image(account: TelegramIdentity, input: JsonMap, now: Date) {
+    const result = await taskImage(admin, images, account, input);
+    if (input.action === "finishUpload") await hint(account, now);
+    return result;
+  }
+  return { identity, bootstrap, snapshot, command, image, beginLink, unlinkAccount, completeLink };
 }
 async function deleteGuest(admin: SupabaseClient, userId: string) {
   const found = await admin.auth.admin.getUserById(userId), user = found.data.user;

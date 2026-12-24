@@ -22,11 +22,28 @@ const isLinked = () => fixture.linked;
 let blockCompletion = false, unavailable = false, unlinkUnavailable = false, holdCommand, releaseCommand, dropReply;
 let snapshotRequests = 0, unlinkRequests = 0;
 const commands = [], receipts = new Set();
+const images = new Map(), imageBytes = new Map();
+let imagePermission = true, failUpload = false;
 await context.addInitScript(telegramStubSource + `
   window.Telegram.WebApp.initDataUnsafe.user.language_code = new URLSearchParams(location.search).get('lang') || 'ru';
 `);
 async function serve(route) {
   const url = new URL(route.request().url());
+  if (url.pathname.startsWith('/storage/v1/object/')) {
+    const key = url.pathname.split('/').at(-1);
+    const item = images.get(key);
+    assert.ok(item);
+    assert.equal(route.request().headers()['x-telegram-init-data'], undefined);
+    if (route.request().method() === 'PUT') {
+      if (failUpload) return route.fulfill({ status: 503, body: '' });
+      assert.equal(route.request().headers()['x-upsert'], 'false');
+      const buffer = route.request().postDataBuffer();
+      assert.equal(buffer.length, item.bytes);
+      imageBytes.set(key, buffer);
+      return route.fulfill({ body: '{}' });
+    }
+    return route.fulfill({ contentType: item.contentType, body: imageBytes.get(key) });
+  }
   if (url.hostname === 'telegram.org') return route.fulfill({ body: '', contentType: 'text/javascript' });
   if (url.pathname === '/config.js') return route.fulfill({ contentType: 'text/javascript', body: 'window.pomodoistRuntimeConfig = {environment: "staging", supabaseUrl: "https://mini.example", supabaseAnonKey:"fixture"};' });
   if (url.pathname.startsWith('/telegram/')) {
@@ -36,6 +53,22 @@ async function serve(route) {
   if (!url.pathname.endsWith('/pomodoist-telegram')) return route.fulfill({ status: 404, body: '' });
   const body = route.request().postDataJSON();
   assert.equal(body.apiVersion, 1);
+  if (body.action === 'image') {
+    const { action, taskId, uploadId, attachmentId, contentType, bytes, name } = body.image;
+    assert.ok(fixture.linked && model.tasks.has(taskId));
+    const respond = data => route.fulfill({ json: { ok: true, data } });
+    if (action === 'capabilities') return respond({ canUpload: imagePermission, reason: imagePermission ? null : 'pro_required',
+      maxFileBytes: 20000000, images: [...images.values()].filter(i => i.taskId === taskId && i.finished) });
+    if (action === 'reserveUpload') {
+      assert.ok(imagePermission);
+      images.set(uploadId, { id: uploadId, taskId, name, bytes, contentType });
+    } else if (action === 'finishUpload') {
+      assert.ok(imageBytes.has(uploadId));
+      images.get(uploadId).finished = true;
+      return respond({});
+    } else assert.equal(action, 'download');
+    return respond({ url: 'https://mini.example/storage/v1/object/test/' + (uploadId || attachmentId) });
+  }
   if (blockCompletion && body.command?.type === 'task.complete') {
     return route.fulfill({ status: 409, json: { ok: false, code: 'task_blocked' } });
   }
@@ -130,6 +163,7 @@ try {
   assert.equal(await page.locator('.task-title').textContent(), 'Задача проекта');
   await nav('today'); await waitView('Сегодня');
   await task(1).click(); await page.locator('#edit-title:enabled').waitFor();
+  assert.match(await page.locator('#image-status').textContent(), /привяжите аккаунт/);
   await page.locator('#edit-title').fill('Улучшить Telegram Mini App');
   await page.locator('#edit-note').fill('Карточка задачи, расписание и приоритет');
   await page.locator('#edit-priority').selectOption('2');
@@ -228,6 +262,36 @@ try {
   await page.locator('#close-settings').click(); await page.locator('#refresh-button').click();
   await page.waitForFunction(() => document.querySelector('#link-account').hidden);
   assert.equal(await page.locator('#sign-out').getAttribute('hidden'), null);
+  await nav('inbox'); await waitView('Входящие');
+  await task(2).click(); await page.locator('#attach-images:enabled').waitFor();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+  const file = { name: 'Файл.png', mimeType: 'image/png', buffer: png };
+  const picker = page.locator('#image-files');
+  await picker.setInputFiles({ ...file, mimeType: 'image/svg+xml', name: 'bad.svg' });
+  await page.locator('#image-status').filter({ hasText: '20 МБ' }).waitFor();
+  assert.equal(images.size, 0);
+  failUpload = true;
+  await picker.setInputFiles(file);
+  await page.locator('#image-status').filter({ hasText: 'Не удалось' }).waitFor();
+  assert.equal(imageBytes.size, 0);
+  failUpload = false;
+  await picker.setInputFiles([file, { ...file, name: 'very-long-'.repeat(12) + '.png' }]);
+  await page.locator('.task-image img').nth(1).waitFor();
+  assert.equal(imageBytes.size, 2);
+  await page.locator('.task-image').first().click();
+  await page.locator('#image-preview[open] img').waitFor();
+  assert.equal(await page.locator('#image-name').textContent(), file.name);
+  await page.evaluate(() => window.Telegram.WebApp.BackButton.click());
+  await page.locator('#image-preview').waitFor({ state: 'hidden' });
+  assert.ok(await page.locator('#task-dialog').isVisible());
+  await closeTask();
+  imagePermission = false;
+  await task(2).click();
+  await page.locator('#image-status').filter({ hasText: 'Pomodoist Pro' }).waitFor();
+  assert.ok(await page.locator('#attach-images').isDisabled());
+  assert.equal(await page.locator('.task-image').count(), 2);
+  await closeTask();
+  imagePermission = true;
   for (const theme of ['light', 'dark']) {
     await page.evaluate(theme => { window.Telegram.WebApp.colorScheme = theme; window.testTelegram.handlers.themeChanged(); }, theme);
     assert.equal(await page.locator('html').getAttribute('data-theme'), theme);
@@ -341,5 +405,5 @@ try {
     )].every(el => el.scrollWidth <= el.clientWidth + 1)), language);
   }
   assert.deepEqual(errors, []);
-  console.log('Mini App browser checks passed: task lifecycle, Quick Add, search, blocking, drafts, conflicts, focus, replay, linking, logout, polling, themes, mobile layout.');
+  console.log('Mini App browser checks passed: delayed SDK, task images, task lifecycle, Quick Add, search, blocking, drafts, conflicts, focus, replay, linking, logout, polling, themes, mobile layout.');
 } finally { await browser.close(); }

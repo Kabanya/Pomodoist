@@ -1,11 +1,12 @@
 import { quickAdd } from './quick-add.js';
 import { dayInZone, type JsonMap, object, stableUuid, TelegramError, validateCommand } from './commands.ts';
 import { copy, launcher, type Screen } from './bot_ui.ts';
-import type { TelegramStore } from './pomodoist_telegram.ts';
+import { deterministicCommandUuid } from '../_shared/pomodoist_state.ts';
+import type { TelegramIdentity, TelegramStore } from './pomodoist_telegram.ts';
 export type TelegramApi = (method: string, body: JsonMap) => Promise<JsonMap>;
 export type BotDeps = {
   secret: string; botToken: string; webAppUrl: string; timeZone?: string;
-  store: TelegramStore; call: TelegramApi; now?: () => Date;
+  store: TelegramStore; call: TelegramApi; fetcher?: typeof fetch; now?: () => Date;
 };
 export function isTelegramWebhookRequest(req: Request) {
   return new URL(req.url).pathname.endsWith('/webhook') || req.headers.has('X-Telegram-Bot-Api-Secret-Token');
@@ -19,7 +20,7 @@ export function createTelegramApi(botToken: string, fetcher: typeof fetch = fetc
     throw new Error('invalid_telegram_api_base_url');
   }
   return async (method, body) => {
-    if (!['sendMessage', 'editMessageText', 'answerCallbackQuery'].includes(method)) throw new Error('unsupported_telegram_method');
+    if (!['sendMessage', 'editMessageText', 'answerCallbackQuery', 'getFile'].includes(method)) throw new Error('unsupported_telegram_method');
     let response: Response;
     try {
       response = await fetcher(new URL(`/bot${botToken}/${method}`, base), { method: 'POST',
@@ -63,6 +64,38 @@ function miniAppUrl(base: string) {
   if (url.protocol !== 'https:' || url.username || url.password) throw new TelegramError('invalid_web_app_url', 503);
   return url.href;
 }
+async function attachPhoto(deps: BotDeps, account: TelegramIdentity, command: JsonMap, photo: JsonMap, now: Date) {
+  if (!account.linked || !deps.store.image) throw new TelegramError('link_required', 403);
+  const file = await deps.call('getFile', { file_id: photo.file_id });
+  const path = String(file.file_path), bytes = Number(file.file_size ?? photo.file_size);
+  if (!/^photos\/[a-zA-Z0-9_-]+\.jpe?g$/i.test(path) || !Number.isSafeInteger(bytes) || bytes < 1 || bytes > 20_000_000) {
+    throw new TelegramError('invalid_image');
+  }
+  const taskId = deterministicCommandUuid(command)();
+  const uploadId = await stableUuid('telegram-photo:' + command.id);
+  const reservation = await deps.store.image(account, {
+    action: 'reserveUpload', taskId, uploadId, name: 'photo.jpg', contentType: 'image/jpeg', bytes,
+  }, now);
+  if (reservation.finished) return;
+  const fetcher = deps.fetcher ?? fetch;
+  const signal = AbortSignal.timeout(20000);
+  const source = await fetcher('https://api.telegram.org/file/bot' + deps.botToken + '/' + path, { redirect: 'error', signal });
+  if (!source.ok || !source.body || Number(source.headers.get('content-length') ?? bytes) !== bytes) {
+    await source.body?.cancel();
+    throw new TelegramError('invalid_image');
+  }
+  const body = await source.arrayBuffer();
+  if (body.byteLength !== bytes) throw new TelegramError('invalid_image');
+  const upload = await fetcher(String(reservation.url), {
+    method: 'PUT', body, headers: { 'content-type': 'image/jpeg', 'x-upsert': 'false' }, redirect: 'error', signal,
+  });
+  await upload.body?.cancel();
+  // Telegram can redeliver after the PUT but before finishUpload. Storage
+  // refuses overwrite and the RPC checks the existing object's size and type.
+  if (!upload.ok && upload.status !== 409) throw new TelegramError('image_upload_failed');
+  await deps.store.image(account, { action: 'finishUpload', taskId, uploadId }, now);
+}
+
 /** Authenticated private-chat webhook. Mutations use existing account/RPC receipts. */
 export async function handleTelegramWebhook(req: Request, deps: BotDeps) {
   if (req.method !== 'POST') return Response.json({ ok: false }, { status: 405 });
@@ -91,12 +124,17 @@ export async function handleTelegramWebhook(req: Request, deps: BotDeps) {
     await deps.call('sendMessage', body);
   };
   try {
-    const input = typeof message.text === 'string' ? message.text.trim() : '';
+    const photo = !callback && Array.isArray(message.photo)
+      ? message.photo.map(object).filter((p): p is JsonMap => typeof p?.file_id === 'string')
+        .sort((a, b) => Number(b.width) * Number(b.height) - Number(a.width) * Number(a.height))[0]
+      : null;
+    const title = photo ? message.caption : message.text;
+    const input = typeof title === 'string' ? title.trim() : '';
     const reply = object(message.reply_to_message);
     const oldPrompt = String(object(reply?.from)?.id) === botId &&
       object(reply?.from)?.is_bot === true && String(reply?.text ?? '').includes('#pomodoist ');
     if (callback || input.startsWith('/') || oldPrompt || !input) {
-      await respond(launcher(t, miniAppUrl(deps.webAppUrl)));
+      await respond(launcher(t, miniAppUrl(deps.webAppUrl), photo ? t.photoHint : undefined));
     } else {
       if (input.length > 2000) throw new TelegramError('invalid_task_content');
       const sent = typeof message.date === 'number' ? message.date * 1000 : +now;
@@ -108,7 +146,17 @@ export async function handleTelegramWebhook(req: Request, deps: BotDeps) {
       await deps.store.command(account, command, now);
       const metadata = [fields.date, fields.priority && `P${fields.priority}`,
         fields.estimatedFocusIntervals && `🍅 × ${fields.estimatedFocusIntervals}`].filter(Boolean).join(' · ');
-      await respond(launcher(t, miniAppUrl(deps.webAppUrl), metadata ? `${t.added}\n${metadata}` : t.added));
+      let photoStatus = '';
+      if (photo) {
+        try {
+          await attachPhoto(deps, account, command, photo, now);
+          photoStatus = t.photoAdded;
+        } catch (error) {
+          photoStatus = error instanceof TelegramError && ['link_required', 'pro_required'].includes(error.code)
+            ? t.photoPro : t.photoFailed;
+        }
+      }
+      await respond(launcher(t, miniAppUrl(deps.webAppUrl), [t.added, metadata, photoStatus].filter(Boolean).join('\n')));
     }
     return Response.json({ ok: true });
   } catch (error) {

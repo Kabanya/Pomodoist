@@ -7,6 +7,7 @@ export type TelegramStore = {
   bootstrap: (telegramUserId: string) => Promise<TelegramIdentity>;
   snapshot: (identity: TelegramIdentity, now: Date, options?: SnapshotOptions) => Promise<unknown>;
   command: (identity: TelegramIdentity, command: JsonMap, now: Date, options?: SnapshotOptions) => Promise<unknown>;
+  image?: (identity: TelegramIdentity, request: JsonMap, now: Date) => Promise<JsonMap>;
   beginLink: (identity: TelegramIdentity, now: Date) => Promise<unknown>;
   unlinkAccount: (identity: TelegramIdentity, now: Date, options?: SnapshotOptions) => Promise<unknown>;
   completeLink: (token: string, authorization: string, now: Date) => Promise<unknown>;
@@ -14,7 +15,7 @@ export type TelegramStore = {
 export type PomodoistTelegramDeps = { botToken: string; allowedOrigin: string; store: TelegramStore; now?: () => Date };
 export async function handlePomodoistTelegram(req: Request, deps: PomodoistTelegramDeps) {
   const origin = req.headers.get('Origin') ?? '';
-  const response = (body: unknown, status: number) => Response.json(body, { status, headers: origin === deps.allowedOrigin ? cors(origin) : { Vary: 'Origin' } });
+  const response = (body: unknown, status: number) => Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...(origin === deps.allowedOrigin ? cors(origin) : { Vary: 'Origin' }) } });
   if (origin !== deps.allowedOrigin) return response({ ok: false, code: 'origin_forbidden' }, 403);
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
   if (req.method !== 'POST') return response({ ok: false, code: 'method_not_allowed' }, 405);
@@ -45,6 +46,10 @@ export async function handlePomodoistTelegram(req: Request, deps: PomodoistTeleg
     if (body.action === 'snapshot') data = await deps.store.snapshot(identity, now, snapshotOptions(body));
     else if (body.action === 'command') {
       const command = object(body.command); validateCommand(command); data = await deps.store.command(identity, command, now, snapshotOptions(body));
+    } else if (body.action === 'image') {
+      const input = object(body.image);
+      if (!input || !deps.store.image) throw new TelegramError('invalid_image');
+      data = await deps.store.image(identity, input, now);
     } else if (body.action === 'begin_link') data = await deps.store.beginLink(identity, now);
     else if (body.action === 'unlink_account') data = await deps.store.unlinkAccount(identity, now, snapshotOptions(body));
     else throw new TelegramError('unsupported_action');

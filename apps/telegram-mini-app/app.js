@@ -54,6 +54,7 @@ let busy = false,
   autoCompleting = false;
 let searchTimer, lastCompleted = null, toastTimer, draftTimer, clockTimer, refreshTimer;
 let storageWrites = Promise.resolve();
+let imageSession;
 
 document.documentElement.lang = locale;
 document.documentElement.dir = text.direction;
@@ -291,7 +292,10 @@ function bindUi() {
     "click",
     () => elements["task-dialog"].close(),
   );
+  elements["close-preview"].addEventListener("click", () => elements["image-preview"].close());
   elements["task-dialog"].addEventListener("close", () => {
+    clearImages();
+    detailBusy = false;
     selectedId = null;
     editingTask = null;
     routeGeneration++;
@@ -329,7 +333,7 @@ function bindUi() {
   );
   elements["refresh-task"].addEventListener("click", async () => {
     const id = selectedId;
-    if (await refreshUi() && selectedId === id && state.task) {
+    if (!detailBusy && await refreshUi() && !detailBusy && selectedId === id && state.task) {
       fillDetail(state.task, true);
     }
   });
@@ -797,6 +801,170 @@ async function openTask(id) {
   }
 }
 
+// Images are separate sync entities. Never put bytes or signed URLs in drafts.
+function clearImages() {
+  imageSession?.abort();
+  imageSession = null;
+  elements["image-preview"].close();
+  elements["image-full"].removeAttribute("src");
+  elements["image-list"].replaceChildren();
+  elements["image-panel"].hidden = true;
+  elements["image-files"].value = "";
+  elements["image-files"].onchange = null;
+  elements["attach-images"].onclick = null;
+}
+
+function storageUrl(signed) {
+  const url = new URL(signed);
+  if (!url.pathname.startsWith("/storage/v1/object/")) throw new Error("invalid_image");
+  // Use the configured API origin, also on installations with a custom domain.
+  return new URL(url.pathname + url.search, config.supabaseUrl || url.origin);
+}
+
+function imageError(error) {
+  if (error.message === "invalid_image") return text.imageLimit;
+  if (error.message === "quota_exceeded") return text.imageQuota;
+  if (error.message === "pro_required") return text.proImages;
+  if (error.message === "link_required") return text.linkImages;
+  if (error.message === "expired_init_data" || !navigator.onLine) return errorMessage(error);
+  return text.imageError;
+}
+
+async function loadImages(taskId) {
+  clearImages();
+  imageSession = new AbortController();
+  const { signal } = imageSession;
+  const attach = elements["attach-images"];
+  const status = elements["image-status"];
+  const picker = elements["image-files"];
+  elements["image-panel"].hidden = false;
+  attach.disabled = true;
+  status.textContent = "";
+  if (!state.account.linked) {
+    attach.disabled = false;
+    attach.onclick = () => openSettings();
+    status.textContent = text.linkImages;
+    return;
+  }
+  const request = (action, fields) => api("image", { image: { action, taskId, ...fields } });
+  let info;
+  try {
+    info = await request("capabilities");
+  } catch (error) {
+    if (!signal.aborted) {
+      status.textContent = imageError(error);
+      attach.disabled = false;
+      attach.onclick = () => loadImages(taskId);
+    }
+    return;
+  }
+  if (signal.aborted) return;
+  info.images.forEach((image, index) => addImage(image, index, request, signal));
+  if (!info.canUpload) {
+    status.textContent = imageError(new Error(info.reason));
+    return;
+  }
+  attach.disabled = false;
+  attach.onclick = () => picker.click();
+  picker.onchange = async () => {
+    const files = Array.from(picker.files);
+    picker.value = "";
+    if (!files.length || signal.aborted) return;
+    if (files.some((file) => !file.size || file.size > info.maxFileBytes ||
+      !picker.accept.split(",").includes(file.type))) {
+      status.textContent = text.imageLimit;
+      return;
+    }
+    attach.disabled = true;
+    setDetailBusy(true);
+    elements["save-task"].textContent = text.uploading;
+    let failure;
+    try {
+      for (const [index, file] of files.entries()) {
+        if (signal.aborted) return;
+        status.textContent = `${text.uploading} ${index + 1}/${files.length}`;
+        const uploadId = crypto.randomUUID();
+        const upload = await request("reserveUpload", {
+          uploadId, name: file.name, bytes: file.size, contentType: file.type,
+        });
+        if (upload.finished) continue;
+        const response = await fetch(storageUrl(upload.url), {
+          method: "PUT", headers: { "content-type": file.type, "x-upsert": "false" },
+          body: file, signal: AbortSignal.timeout(180000), redirect: "error",
+        });
+        if (!response.ok) throw new Error("image_upload_failed");
+        await request("finishUpload", { uploadId });
+      }
+    } catch (error) {
+      failure = imageError(error);
+    } finally {
+      if (!signal.aborted) {
+        setDetailBusy(false);
+        const refresh = loadImages(taskId);
+        const next = imageSession;
+        await refresh;
+        if (failure && imageSession === next) status.textContent = failure;
+      }
+    }
+  };
+}
+
+function addImage(image, index, request, signal) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "task-image";
+  const name = document.createElement("span");
+  name.dir = "auto";
+  name.textContent = image.name;
+  const size = document.createElement("small");
+  size.textContent = new Intl.NumberFormat(locale, {
+    style: "unit", unit: image.bytes < 1e6 ? "kilobyte" : "megabyte", maximumFractionDigits: 1,
+  }).format(image.bytes / (image.bytes < 1e6 ? 1000 : 1e6));
+  button.append(name, size);
+  elements["image-list"].append(button);
+  let pending;
+  async function download() {
+    const result = await request("download", { attachmentId: image.id });
+    signal.throwIfAborted();
+    const response = await fetch(storageUrl(result.url), {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]), redirect: "error",
+    });
+    if (!response.ok) throw new Error("image_download_failed");
+    const blob = await response.blob();
+    signal.throwIfAborted();
+    if (blob.size !== image.bytes || blob.type !== image.contentType) throw new Error("image_download_failed");
+    const url = URL.createObjectURL(blob);
+    signal.addEventListener("abort", () => URL.revokeObjectURL(url), { once: true });
+    const thumb = new Image();
+    thumb.alt = "";
+    thumb.src = url;
+    await thumb.decode();
+    signal.throwIfAborted();
+    button.prepend(thumb);
+    return url;
+  }
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const url = await (pending ??= download());
+      if (signal.aborted) return;
+      elements["image-name"].textContent = image.name;
+      elements["image-full"].src = url;
+      elements["image-preview"].showModal();
+    } catch (error) {
+      pending = null;
+      if (!signal.aborted) elements["image-status"].textContent = imageError(error);
+    } finally {
+      button.disabled = false;
+    }
+  };
+  // Bound automatic downloads on mobile. Larger files open on demand.
+  if (index < 4 && image.bytes <= 1_000_000) {
+    pending = download();
+    pending.catch(() => { pending = null; });
+  }
+}
+
 function detailDraftKey(id) {
   return `pomodoist.telegram.task-draft.v1.${id}`;
 }
@@ -860,6 +1028,7 @@ function fillDetail(task, refresh = false) {
     schedule.recurrence || schedule.recurrenceSeriesId ? text.repeat : "",
   ].filter(Boolean).join(" · ");
   if (refresh && draft) saveDetailDraft();
+  void loadImages(task.id);
   updateDetailActions();
 }
 function updateDetailActions() {
@@ -951,7 +1120,8 @@ function openSettings() {
   syncBackButton();
 }
 function goBack() {
-  if (elements["settings-dialog"].open) elements["settings-dialog"].close();
+  if (elements["image-preview"].open) elements["image-preview"].close();
+  else if (elements["settings-dialog"].open) elements["settings-dialog"].close();
   else if (elements["task-dialog"].open) elements["task-dialog"].close();
   else void navigate("inbox");
 }
