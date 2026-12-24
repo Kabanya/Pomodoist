@@ -12,6 +12,7 @@
   "localModelEngineError": "ローカル音声認識に失敗しました。もう一度お試しください。",
   "localModelActivate": "このモデルを使うには内蔵の音声認識を選択してください。",
   "loginWelcomeBack": "おかえりなさい！",
+  "loginGuestTimer": "ログインせずにタイマーを使う",
   "loginGreetPomo": "Pomo にあいさつする",
   "loginContinueWith": "{provider}で続ける",
   "whisperDefault": "デフォルト（Tiny）",

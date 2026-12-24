@@ -428,6 +428,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginWelcomeBack => 'أهلًا بعودتك!';
 
   @override
+  String get loginGuestTimer => 'مؤقت بدون تسجيل الدخول';
+
+  @override
   String get loginGreetPomo => 'ألقِ التحية على بومو';
 
   @override

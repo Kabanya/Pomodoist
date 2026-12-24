@@ -16,11 +16,16 @@ class LoginWelcomeCard extends StatelessWidget {
   final Widget child;
   final String registerRoute;
 
+  static AppThemePalette paletteOf(BuildContext context) {
+    final sepia = builtinAppThemes.firstWhere((theme) => theme.id == 'sepia');
+    return Theme.of(context).brightness == Brightness.dark
+        ? sepia.dark
+        : sepia.light;
+  }
+
   @override
   Widget build(BuildContext context) {
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final sepia = builtinAppThemes.firstWhere((theme) => theme.id == 'sepia');
-    final colors = dark ? sepia.dark : sepia.light;
+    final colors = paletteOf(context);
     final text = Theme.of(context).textTheme;
     return ColoredBox(
       color: colors.surfaceTint,
@@ -28,6 +33,22 @@ class LoginWelcomeCard extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, bounds) {
             final wide = bounds.maxWidth >= 720;
+            final headingStyle = (wide
+                ? text.displayMedium
+                : text.displaySmall)!;
+            final heading = Text(
+              context.l10n.loginWelcomeBack,
+              style: headingStyle.copyWith(
+                height: 1.12,
+                letterSpacing: -1.2,
+                fontWeight: FontWeight.w700,
+                color: colors.primaryText,
+              ),
+            );
+            // Allow wrapping instead of cancelling an accessibility text increase.
+            final size = headingStyle.fontSize!;
+            final enlarged =
+                MediaQuery.textScalerOf(context).scale(size) > size;
             final form = Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: wide ? 44 : 24,
@@ -35,20 +56,18 @@ class LoginWelcomeCard extends StatelessWidget {
               ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Semantics(
                     header: true,
-                    child: Text(
-                      context.l10n.loginWelcomeBack,
-                      style: text.displaySmall?.copyWith(
-                        fontSize: wide ? 62 : 42,
-                        height: .98,
-                        letterSpacing: -2,
-                        fontWeight: FontWeight.w700,
-                        color: colors.primaryText,
-                      ),
-                    ),
+                    child: enlarged
+                        ? heading
+                        : FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: heading,
+                          ),
                   ),
                   const SizedBox(height: 16),
                   Text(

@@ -448,6 +448,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loginWelcomeBack => 'Bon retour !';
 
   @override
+  String get loginGuestTimer => 'Minuteur sans connexion';
+
+  @override
   String get loginGreetPomo => 'Dire bonjour à Pomo';
 
   @override

@@ -219,6 +219,7 @@
   "accountGoogle": "Google",
   "accountEmail": "Email",
   "loginWelcomeBack": "Welcome back!",
+  "loginGuestTimer": "Timer without signing in",
   "loginGreetPomo": "Say hello to Pomo",
   "loginContinueWith": "Continue with {provider}",
   "@loginContinueWith": {

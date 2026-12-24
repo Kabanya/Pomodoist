@@ -445,6 +445,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get loginWelcomeBack => 'Bem-vindo de volta!';
 
   @override
+  String get loginGuestTimer => 'Temporizador sem iniciar sessão';
+
+  @override
   String get loginGreetPomo => 'Cumprimentar o Pomo';
 
   @override
@@ -5849,6 +5852,9 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
 
   @override
   String get loginWelcomeBack => 'Boas-vindas de volta!';
+
+  @override
+  String get loginGuestTimer => 'Temporizador sem fazer login';
 
   @override
   String get loginGreetPomo => 'Dar um oi para o Pomo';

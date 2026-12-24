@@ -126,6 +126,7 @@
   "accountGoogle": "Google",
   "accountEmail": "Email",
   "loginWelcomeBack": "С возвращением!",
+  "loginGuestTimer": "Таймер без входа",
   "loginGreetPomo": "Поздороваться с Помо",
   "loginContinueWith": "Войти через {provider}",
   "loginTitle": "Войти в Pomodoist",

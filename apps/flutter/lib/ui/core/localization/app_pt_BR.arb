@@ -12,6 +12,7 @@
   "localModelEngineError": "Falha no reconhecimento de voz local. Tente novamente.",
   "localModelActivate": "Selecione o reconhecimento integrado para usar este modelo.",
   "loginWelcomeBack": "Boas-vindas de volta!",
+  "loginGuestTimer": "Temporizador sem fazer login",
   "loginGreetPomo": "Dar um oi para o Pomo",
   "loginContinueWith": "Continuar com {provider}",
   "whisperDefault": "Padrão (Tiny)",

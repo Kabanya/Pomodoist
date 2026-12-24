@@ -412,6 +412,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loginWelcomeBack => '欢迎回来！';
 
   @override
+  String get loginGuestTimer => '免登录使用计时器';
+
+  @override
   String get loginGreetPomo => '和 Pomo 打个招呼';
 
   @override

@@ -420,6 +420,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get loginWelcomeBack => '다시 만나 반가워요!';
 
   @override
+  String get loginGuestTimer => '로그인 없이 타이머 사용';
+
+  @override
   String get loginGreetPomo => 'Pomo에게 인사하기';
 
   @override

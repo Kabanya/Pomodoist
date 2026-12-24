@@ -419,6 +419,9 @@ class AppLocalizationsJa extends AppLocalizations {
   String get loginWelcomeBack => 'おかえりなさい！';
 
   @override
+  String get loginGuestTimer => 'ログインせずにタイマーを使う';
+
+  @override
   String get loginGreetPomo => 'Pomo にあいさつする';
 
   @override

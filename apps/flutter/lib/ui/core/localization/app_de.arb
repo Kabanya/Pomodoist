@@ -125,6 +125,7 @@
   "accountGoogle": "Google",
   "accountEmail": "E-Mail",
   "loginWelcomeBack": "Willkommen zurück!",
+  "loginGuestTimer": "Timer ohne Anmeldung",
   "loginGreetPomo": "Pomo begrüßen",
   "loginContinueWith": "Mit {provider} fortfahren",
   "loginTitle": "Bei Pomodoist anmelden",

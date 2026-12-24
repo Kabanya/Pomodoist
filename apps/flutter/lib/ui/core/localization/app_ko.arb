@@ -12,6 +12,7 @@
   "localModelEngineError": "로컬 음성 인식에 실패했습니다. 다시 시도하세요.",
   "localModelActivate": "이 모델을 사용하려면 내장 음성 인식을 선택하세요.",
   "loginWelcomeBack": "다시 만나 반가워요!",
+  "loginGuestTimer": "로그인 없이 타이머 사용",
   "loginGreetPomo": "Pomo에게 인사하기",
   "loginContinueWith": "{provider}(으)로 계속",
   "whisperDefault": "기본값 (Tiny)",

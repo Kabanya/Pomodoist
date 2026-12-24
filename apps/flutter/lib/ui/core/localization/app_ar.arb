@@ -12,6 +12,7 @@
   "localModelEngineError": "تعذر تشغيل التعرّف المحلي على الكلام. حاول مجددًا.",
   "localModelActivate": "اختر التعرّف المدمج لاستخدام هذا النموذج.",
   "loginWelcomeBack": "أهلًا بعودتك!",
+  "loginGuestTimer": "مؤقت بدون تسجيل الدخول",
   "loginGreetPomo": "ألقِ التحية على بومو",
   "loginContinueWith": "المتابعة باستخدام {provider}",
   "whisperDefault": "الافتراضي (Tiny)",

@@ -12,6 +12,7 @@
   "localModelEngineError": "La reconnaissance locale a échoué. Réessayez.",
   "localModelActivate": "Choisissez la reconnaissance intégrée pour utiliser ce modèle.",
   "loginWelcomeBack": "Bon retour !",
+  "loginGuestTimer": "Minuteur sans connexion",
   "loginGreetPomo": "Dire bonjour à Pomo",
   "loginContinueWith": "Continuer avec {provider}",
   "whisperDefault": "Par défaut (Tiny)",

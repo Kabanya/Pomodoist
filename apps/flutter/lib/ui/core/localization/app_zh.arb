@@ -12,6 +12,7 @@
   "localModelEngineError": "本地语音识别失败。请重试。",
   "localModelActivate": "选择内置语音识别以使用此模型。",
   "loginWelcomeBack": "欢迎回来！",
+  "loginGuestTimer": "免登录使用计时器",
   "loginGreetPomo": "和 Pomo 打个招呼",
   "loginContinueWith": "使用{provider}继续",
   "whisperDefault": "默认（Tiny）",

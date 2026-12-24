@@ -865,6 +865,12 @@ abstract class AppLocalizations {
   /// **'Welcome back!'**
   String get loginWelcomeBack;
 
+  /// No description provided for @loginGuestTimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Timer without signing in'**
+  String get loginGuestTimer;
+
   /// No description provided for @loginGreetPomo.
   ///
   /// In en, this message translates to:

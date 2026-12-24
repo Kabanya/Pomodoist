@@ -448,6 +448,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get loginWelcomeBack => 'Willkommen zurück!';
 
   @override
+  String get loginGuestTimer => 'Timer ohne Anmeldung';
+
+  @override
   String get loginGreetPomo => 'Pomo begrüßen';
 
   @override

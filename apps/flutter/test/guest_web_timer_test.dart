@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:app_account/app_account.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,39 +65,46 @@ void main() {
     expect(attempts, 0);
   });
 
-  testWidgets('guest timer invitation sits above the open control', (
-    tester,
-  ) async {
-    final container = _guestContainer(() async {});
-    addTearDown(container.dispose);
+  for (final size in [const Size(390, 844), const Size(1366, 900)]) {
+    testWidgets(
+      'Russian welcome fits one line and timer label opens it at $size',
+      (tester) async {
+        await tester.binding.setSurfaceSize(size);
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+        var attempts = 0;
+        final container = _guestContainer(() async => attempts++);
+        addTearDown(container.dispose);
+        await _pumpGuestLogin(tester, container, locale: const Locale('ru'));
 
-    await _pumpGuestLogin(tester, container);
-
-    final invitation = find.text('Pomodoro here');
-    final openButton = find.byKey(const Key('guest-timer-open'));
-    expect(invitation, findsOneWidget);
-    expect(
-      tester.getBottomLeft(invitation).dy,
-      lessThan(tester.getTopLeft(openButton).dy),
+        final heading = find.text('С возвращением!');
+        final line = tester.renderObject<RenderParagraph>(heading);
+        final boxes = line.getBoxesForSelection(
+          TextSelection(
+            baseOffset: 0,
+            extentOffset: line.text.toPlainText().length,
+          ),
+        );
+        expect(boxes.map((box) => box.top).toSet(), hasLength(1));
+        final title = tester.getRect(heading);
+        final form = tester.getRect(find.text('Войти через Apple'));
+        expect(title.left, greaterThanOrEqualTo(0));
+        expect(title.right, lessThanOrEqualTo(size.width));
+        expect(title.center.dy, lessThan(form.top));
+        final label = find.text('Таймер без входа');
+        expect(
+          find.descendant(
+            of: find.byKey(const Key('guest-timer-open')),
+            matching: label,
+          ),
+          findsOneWidget,
+        );
+        await tester.tap(label);
+        await tester.pumpAndSettle();
+        expect(attempts, 1);
+        expect(find.byType(FocusScreen), findsOneWidget);
+      },
     );
-  });
-
-  testWidgets('guest timer invitation uses the larger title style', (
-    tester,
-  ) async {
-    final container = _guestContainer(() async {});
-    addTearDown(container.dispose);
-
-    await _pumpGuestLogin(tester, container);
-
-    final text = tester.widget<Text>(find.text('Pomodoro here'));
-    final expected = Theme.of(
-      tester.element(find.byType(LoginScreen)),
-    ).textTheme.titleMedium!;
-    expect(text.style?.fontSize, expected.fontSize);
-    expect(text.style?.fontWeight, FontWeight.w600);
-    expect(text.style?.letterSpacing, 0.6);
-  });
+  }
 
   testWidgets('guest timer invitation moves vertically over time', (
     tester,
@@ -105,7 +113,7 @@ void main() {
     addTearDown(container.dispose);
 
     await _pumpGuestLogin(tester, container);
-    final invitation = find.text('Pomodoro here');
+    final invitation = find.text('Timer without signing in');
     final openButton = find.byKey(const Key('guest-timer-open'));
     final initialInvitation = tester.getTopLeft(invitation).dy;
     final initialButton = tester.getTopLeft(openButton).dy;
@@ -144,7 +152,7 @@ void main() {
       ),
     );
     await tester.pump();
-    final invitation = find.text('Pomodoro here');
+    final invitation = find.text('Timer without signing in');
     final initial = tester.getTopLeft(invitation).dy;
     await tester.pump(const Duration(milliseconds: 800));
 
@@ -341,12 +349,14 @@ ProviderContainer _guestContainer(Future<void> Function() startup) {
 
 Future<void> _pumpGuestLogin(
   WidgetTester tester,
-  ProviderContainer container,
-) async {
+  ProviderContainer container, {
+  Locale? locale,
+}) async {
   await tester.pumpWidget(
     UncontrolledProviderScope(
       container: container,
       child: MaterialApp(
+        locale: locale,
         builder: testAppBuilder,
         localizationsDelegates: const [
           AppLocalizations.delegate,

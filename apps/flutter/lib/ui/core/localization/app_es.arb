@@ -125,6 +125,7 @@
   "accountGoogle": "Google",
   "accountEmail": "Email",
   "loginWelcomeBack": "¡Hola de nuevo!",
+  "loginGuestTimer": "Temporizador sin iniciar sesión",
   "loginGreetPomo": "Saludar a Pomo",
   "loginContinueWith": "Continuar con {provider}",
   "loginTitle": "Inicia sesión en Pomodoist",

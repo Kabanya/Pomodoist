@@ -449,6 +449,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get loginWelcomeBack => 'С возвращением!';
 
   @override
+  String get loginGuestTimer => 'Таймер без входа';
+
+  @override
   String get loginGreetPomo => 'Поздороваться с Помо';
 
   @override
