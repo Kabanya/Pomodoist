@@ -5,7 +5,25 @@ The existing `pomodoist-telegram` function now serves two authenticated adapters
 - `POST /functions/v1/pomodoist-telegram` remains the signed Mini App API.
 - `POST /functions/v1/pomodoist-telegram/webhook` handles native private-chat messages and inline buttons. It requires `X-Telegram-Bot-Api-Secret-Token` and does not accept Mini App credentials instead.
 
-No database migration is required. Both adapters reuse the same Telegram account mapping, guest-account linking, schema-v1 entities, operation receipts, and `push_pomodoist_telegram_changes` transaction. Existing task creation and 25-minute Focus behavior come from the shared Watch/Telegram backend rather than a second task database.
+Both adapters reuse the same Telegram account mapping, guest-account linking, schema-v1 entities, operation receipts, and `push_pomodoist_telegram_changes` transaction. Existing task creation and 25-minute Focus behavior come from the shared Watch/Telegram backend.
+
+## Task images
+
+Open an existing task and choose **Attach images**, or send a Telegram photo
+with the task title as its caption. Captions support Quick Add. A photo without
+a caption prompts for a title. Each captioned message creates one task. If the
+photo cannot be attached, the bot keeps the task and reports the failure.
+Retry from the task in the Mini App. File uploads require a linked Pro account,
+an online connection and available Pomodoist storage quota.
+
+The Mini App accepts multiple JPEG, PNG, GIF, WebP, AVIF or BMP images up to
+20,000,000 bytes each. Uploading is immediate and independent of saving text
+edits. The signed API uses `action: "image"` with a nested `image` object
+containing `taskId` and an action of `capabilities`, `reserveUpload`,
+`finishUpload` or `download`. Upload bytes go directly to private Storage.
+The bot downloads Telegram photos server-side. The database rechecks the
+linked user, client and personal task, then reuses normal file quotas and
+attachment synchronization. Download links expire after 60 seconds.
 
 ## Everyday use
 
@@ -77,7 +95,9 @@ After a commit (or replay), a private `sync:<account>:pomodoist` broadcast hint 
 
 ## Deployment
 
-Deploy the updated function before the web assets. Older versions ignore the
+Apply `20261224020449_pomodoist_core_telegram_images.sql` and configure
+[file storage](../../../README.md#optional-file-storage) before deploying
+the function. Deploy the updated function before the web assets. Older versions ignore the
 new creation fields and cannot serve the combined status filter. The Mini App
 ZIP contains only web assets and public configuration.
 

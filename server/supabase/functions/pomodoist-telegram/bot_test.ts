@@ -110,3 +110,52 @@ test('Quick Add uses the message day in the bot zone even on delayed delivery', 
   });
   assert.match(f.calls[0].body.text, /2026-03-01 · P1 · 🍅 × 2/);
 });
+
+test('private photo captions create a task and attach the largest JPEG with stable IDs on replay', async () => {
+  const f = fixture();
+  const update = message('', { caption: 'Доклад P1', photo: [
+    { file_id: 'large', width: 800, height: 600 }, { file_id: 'small', width: 80, height: 60 },
+  ] });
+  const imageRequests: Record<string, unknown>[] = [];
+  let transfers = 0;
+  const deps = { ...f.deps,
+    store: { ...f.store, identity: async () => ({ ...await f.store.bootstrap(), linked: true }),
+      image: async (_account: unknown, input: Record<string, unknown>) => {
+        imageRequests.push(input);
+        return { url: 'https://storage.example/upload', finished: imageRequests.length > 2 };
+      } },
+    call: async (method: string, body: Record<string, unknown>) => {
+      if (method !== 'getFile') return f.deps.call(method, body);
+      assert.equal(body.file_id, 'large');
+      return { file_path: 'photos/file_10.jpg', file_size: 3 };
+    },
+    fetcher: (async (input, init) => {
+      transfers++;
+      assert.equal(init?.redirect, 'error');
+      if (String(input).startsWith('https://api.telegram.org/file/')) return new Response('jpg');
+      assert.equal(String(input), 'https://storage.example/upload');
+      assert.equal(init?.method, 'PUT');
+      assert.equal(await new Response(init?.body).text(), 'jpg');
+      return new Response('{}');
+    }) as typeof fetch,
+  };
+  for (let i = 0; i < 2; i++) assert.equal((await handleTelegramWebhook(req(update), deps)).status, 200);
+  assert.equal(f.commands[0].content, 'Доклад');
+  assert.equal(f.commands[0].priority, 1);
+  assert.deepEqual(imageRequests.map(i => i.action), ['reserveUpload', 'finishUpload', 'reserveUpload']);
+  assert.equal(new Set(imageRequests.map(i => i.uploadId)).size, 1);
+  assert.equal(new Set(imageRequests.map(i => i.taskId)).size, 1);
+  assert.equal(transfers, 2);
+  assert.match(f.calls[0].body.text, /Фото прикреплено/);
+});
+test('photo without a caption prompts for a title and guest photos are never downloaded', async () => {
+  const f = fixture();
+  const photo = [{ file_id: 'photo', width: 80, height: 60 }];
+  await handleTelegramWebhook(req(message('', { photo })), f.deps);
+  assert.equal(f.commands.length, 0);
+  assert.match(f.calls[0].body.text, /подписи/);
+  await handleTelegramWebhook(req(message('', { photo, caption: 'Тест' })), f.deps);
+  assert.equal(f.commands.length, 1);
+  assert.match(f.calls[1].body.text, /Фото не прикреплено/);
+  assert.ok(f.calls.every(c => c.method === 'sendMessage'));
+});
