@@ -31,9 +31,11 @@ check_edition() {
     echo "$scheme://$host -> $handlers"
   done
   adb shell am force-stop "$package"
-  launch=$(adb shell am start -W -a android.intent.action.VIEW -d "$scheme://focus")
+  # A previous run can leave a system permission dialog on the app's task.
+  launch=$(adb shell am start -W --activity-clear-task -a android.intent.action.VIEW -d "$scheme://focus")
   echo "$launch"
   grep -q 'Status: ok' <<< "$launch"
+  grep -q 'LaunchState: COLD' <<< "$launch"
   grep -Fq "Activity: $package/" <<< "$launch"
   sleep 5
   adb shell pidof "$package" >/dev/null
