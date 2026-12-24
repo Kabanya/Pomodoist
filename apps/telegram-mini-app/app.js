@@ -15,7 +15,13 @@ const appName = { local: "Pomodoist-Dev", development: "Pomodoist-Dev", staging:
 document.title = appName;
 document.querySelector(".eyebrow").textContent = appName;
 document.querySelector(".navigation").setAttribute("aria-label", appName);
-const WebApp = window.Telegram?.WebApp;
+// Keep the external SDK off the webview's load path. A slow telegram.org
+// must not keep Telegram's native splash over the Mini App.
+const sdk = loadTelegram();
+let WebApp = await Promise.race([
+  sdk,
+  new Promise((resolve) => setTimeout(resolve, 900)),
+]) ?? launchBridge();
 const telegramContext = typeof WebApp?.initData === "string" &&
   WebApp.initData.length > 0;
 const locale = localeFor(
@@ -52,14 +58,79 @@ let storageWrites = Promise.resolve();
 document.documentElement.lang = locale;
 document.documentElement.dir = text.direction;
 applyText();
+WebApp.ready();
 applyTheme();
 if (!telegramContext) {
   elements.loading.hidden = true;
   elements.outside.hidden = false;
 } else {
-  WebApp.ready();
   WebApp.expand();
   bindUi();
+  bindTelegram();
+  start().catch(showFatal);
+}
+
+sdk.then((late) => {
+  if (!late || late === WebApp || late.initData !== WebApp.initData) return;
+  WebApp = late;
+  applyTheme();
+  if (telegramContext) {
+    bindTelegram();
+    syncBackButton();
+  }
+});
+
+function loadTelegram() {
+  if (window.Telegram?.WebApp) return Promise.resolve(window.Telegram.WebApp);
+  return new Promise((resolve) => {
+    const load = () => {
+      const script = document.createElement("script");
+      script.src = document.querySelector("[data-telegram-sdk]").dataset.telegramSdk;
+      script.onload = () => resolve(window.Telegram?.WebApp);
+      script.onerror = () => resolve(null);
+      document.head.append(script);
+    };
+    if (document.readyState === "complete") load();
+    else window.addEventListener("load", load, { once: true });
+  });
+}
+
+function launchBridge() {
+  // Only the server authenticates this raw launch string. The user field
+  // is a display hint and must never be used to identify an account.
+  const hash = location.hash.slice(1);
+  const initData = new URLSearchParams(hash.slice(hash.indexOf("?") + 1))
+    .get("tgWebAppData") ?? "";
+  let user;
+  try {
+    user = JSON.parse(new URLSearchParams(initData).get("user"));
+  } catch { /* Use the default language for a malformed hint. */ }
+  function post(eventType, eventData = "") {
+    const message = JSON.stringify({ eventType, eventData });
+    if (window.TelegramWebviewProxy?.postEvent) {
+      window.TelegramWebviewProxy.postEvent(eventType, JSON.stringify(eventData));
+    } else if (window.external?.notify) {
+      window.external.notify(message);
+    } else if (window.parent !== window) {
+      window.parent.postMessage(message, "https://web.telegram.org");
+    } else return false;
+    return true;
+  }
+  return {
+    initData,
+    initDataUnsafe: { user },
+    ready: () => post("web_app_ready"),
+    expand: () => post("web_app_expand"),
+    openLink(url) {
+      if (new URL(url).protocol !== "https:") return;
+      if (!post("web_app_open_link", { url })) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    },
+  };
+}
+
+function bindTelegram() {
   WebApp.onEvent?.("themeChanged", applyTheme);
   WebApp.onEvent?.("activated", refreshInBackground);
   WebApp.SettingsButton?.onClick(openSettings);
@@ -68,7 +139,6 @@ if (!telegramContext) {
   // Controls live in the Mini App and remain available on every Telegram client.
   WebApp.MainButton?.hide();
   WebApp.SecondaryButton?.hide();
-  start().catch(showFatal);
 }
 
 function searching() {
