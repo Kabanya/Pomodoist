@@ -821,6 +821,7 @@ class _TaskProperties extends ConsumerWidget {
     final l10n = context.l10n;
     final colors = context.appColors;
     final scheduleState = ref.watch(taskScheduleViewModelProvider(task));
+    final recurrenceTarget = ref.watch(taskRecurrenceTargetProvider(task));
     final timeState = scheduleState.timeState;
     final color = timeState == null
         ? colors.primaryText
@@ -1026,13 +1027,17 @@ class _TaskProperties extends ConsumerWidget {
         ),
         if (showAssignees && task.scopeId != null)
           TaskCollaborationSection(task: task, showComments: false),
-        _DetailDisclosure(
-          label: l10n.recurrenceTitle,
-          icon: LucideIcons.repeat,
-          value:
-              formatRecurrence(context, task.schedule?.recurrence) ??
-              l10n.never,
-          child: _RecurrenceActions(task: task),
+        recurrenceTarget.when(
+          data: (target) => _DetailDisclosure(
+            label: l10n.recurrenceTitle,
+            icon: LucideIcons.repeat,
+            value:
+                formatRecurrence(context, target.schedule?.recurrence) ??
+                l10n.never,
+            child: _RecurrenceActions(task: target),
+          ),
+          loading: () => const LinearProgressIndicator(),
+          error: (_, _) => Text(l10n.taskListLoadError),
         ),
       ],
     );
@@ -1828,6 +1833,7 @@ class _RecurrenceActionsState extends ConsumerState<_RecurrenceActions> {
       setState(() => _errorText = context.l10n.recurrenceInvalidInterval);
       return;
     }
+    if (draft == schedule) return;
     try {
       await _setTaskSchedule(ref, widget.task, draft);
     } catch (_) {
