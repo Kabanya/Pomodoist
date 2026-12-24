@@ -26,7 +26,7 @@ test('active focus task is available even outside the current list page', () => 
 });
 
 test('new bot locales translate every reply and use Brazilian Portuguese for variants', () => {
-  for (const language of ['pt', 'pt-BR', 'pt-PT', 'ja-JP', 'ko-KR']) {
+  for (const language of ['pt', 'pt-BR', 'pt-PT', 'ja-JP', 'ko-KR', 'de', 'es', 'fr', 'zh-Hans', 'ar']) {
     const messages = copy(language);
     for (const key of Object.keys(copy('en')) as Array<keyof typeof messages>) assert.notEqual(messages[key], copy('en')[key]);
     assert.equal(launcher(messages, 'https://app.example/telegram/').reply_markup.inline_keyboard[0][0].text, messages.open);

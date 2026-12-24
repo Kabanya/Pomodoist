@@ -109,6 +109,7 @@ export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, ru
         const taskId = value.taskId as string | undefined ?? operations.find(op => op.entityType === "task")?.entityId;
         return snapshot(current, now, { ...options, taskId });
       }
+      if (pushed.error.message === "task_blocked") throw new TelegramError("task_blocked", 409);
       if (!pushed.error.message.includes("Telegram mapping changed")) {
         if (pushed.error.message.includes("Telegram Focus already active")) throw new TelegramError("focus_already_active", 409);
         throw new Error(pushed.error.message);

@@ -27,7 +27,7 @@ test('both builds isolate outputs and publish only public configuration', async 
   assert.match(await readFile(path.join(release, 'src/config.js'), 'utf8'), /release\.example\.test/);
   const mini = path.join(dir, 'mini');
   await buildMiniApp({ ...env, POMODOIST_ENVIRONMENT: 'production' }, mini);
-  assert.deepEqual((await readdir(path.join(mini, 'telegram'))).sort(), ['app.js', 'core.js', 'index.html', 'styles.css']);
+  assert.deepEqual((await readdir(path.join(mini, 'telegram'))).sort(), ['app.js', 'core.js', 'index.html', 'quick-add.js', 'styles.css']);
   for (const file of [path.join(debug, 'src/config.js'), path.join(mini, 'config.js')]) {
     assert.doesNotMatch(await readFile(file, 'utf8'), /PRIVATE|never-publish-this/);
   }

@@ -3,21 +3,21 @@
   color-scheme: light;
   font-family:
     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --canvas: #fefdfb;
+  --canvas: #fafafa;
   --surface: #ffffff;
-  --tint: #f6f5f4;
-  --hover: #f2efec;
-  --text: #25221e;
-  --secondary: #6b625c;
-  --muted: #9a918a;
-  --border: #25221e1a;
-  --accent: #e44332;
+  --tint: #f5f5f5;
+  --hover: #eeeeee;
+  --text: #171717;
+  --secondary: #737373;
+  --muted: #737373;
+  --border: #e5e5e5;
+  --accent: #d83b2e;
   --fill: #d83b2e;
   --accent-tint: #fdecea;
-  --p1: #e44332;
+  --p1: #d83b2e;
   --p2: #b76a00;
   --p3: #3b6ea8;
-  --p4: #9a918a;
+  --p4: #737373;
   --safe-top: max(
     env(safe-area-inset-top, 0px),
     var(--tg-safe-area-inset-top, 0px),
@@ -44,20 +44,20 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --canvas: #160d10;
-  --surface: #201216;
-  --tint: #2a171d;
-  --hover: #342027;
-  --text: #f7edee;
-  --secondary: #d1c1c5;
-  --muted: #9f8a92;
-  --border: #f7edee29;
+  --canvas: #0a0a0a;
+  --surface: #141414;
+  --tint: #1c1c1c;
+  --hover: #242424;
+  --text: #fafafa;
+  --secondary: #a3a3a3;
+  --muted: #a3a3a3;
+  --border: #292929;
   --accent: #ff6b5e;
-  --accent-tint: #42191d;
+  --accent-tint: #301b19;
   --p1: #ff6b5e;
   --p2: #e0a449;
   --p3: #6ea6d8;
-  --p4: #9f8a92;
+  --p4: #a3a3a3;
 }
 * {
   box-sizing: border-box;
@@ -186,6 +186,42 @@ h2 {
   font-size: 13px;
   font-weight: 600;
 }
+#quick-preview {
+  grid-column: 1 / -1;
+  font-size: 13px;
+}
+.add-form:not(:focus-within) #quick-preview {
+  display: none;
+}
+.filters {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  margin: 12px 0;
+  background: var(--tint);
+  border-radius: 10px;
+}
+.filters button {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 4px;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--secondary);
+}
+.filters [aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 1px 3px #0001;
+  font-weight: 600;
+}
+.task-meta .overdue {
+  color: var(--accent);
+}
 .add-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -310,7 +346,7 @@ textarea {
   z-index: 2;
   inset: auto 0 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(72px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   overflow-x: auto;
   max-width: 720px;
   margin-inline: auto;
@@ -332,6 +368,12 @@ textarea {
   color: var(--secondary);
   font-size: clamp(9px, 2.5vw, 12px);
 }
+.navigation span, .task-meta, .focus-task {
+  overflow-wrap: anywhere;
+}
+.navigation span {
+  max-width: 100%;
+}
 .navigation svg {
   fill: none;
   stroke: currentColor;
@@ -348,7 +390,7 @@ textarea {
   box-shadow: 0 0 0 6px var(--accent-tint);
   border-radius: 4px;
 }
-body:has(#task-input:focus) .navigation {
+body:has(#task-input:focus, #search-input:focus) .navigation {
   visibility: hidden;
 }
 .focus-card {
@@ -489,6 +531,16 @@ body:has(#task-input:focus) .navigation {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(90px, 0.6fr);
   gap: 12px;
+}
+.estimate-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 90px;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+.estimate-field label {
+  margin-bottom: 0;
 }
 .field-hint {
   font-size: 12px;

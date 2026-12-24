@@ -1,6 +1,13 @@
 const messages = {
   "ko": {
     "direction": "ltr",
+    searchStatusOpen: "미완료",
+    searchStatusCompleted: "완료",
+    searchStatusAll: "모든 상태",
+    estimate: "뽀모도로 예상 횟수",
+    search: "검색",
+    blocked: "작업이 차단되었습니다. Pomodoist에서 먼저 완료해야 할 작업을 확인하세요.",
+    quickExample: "보고서 내일 P1 2뽀",
     "today": "오늘",
     "upcoming": "예정",
     "completedView": "완료됨",
@@ -88,6 +95,13 @@ const messages = {
   },
   "ja": {
     "direction": "ltr",
+    searchStatusOpen: "未完了",
+    searchStatusCompleted: "完了",
+    searchStatusAll: "すべての状態",
+    estimate: "ポモドーロの見積もり",
+    search: "検索",
+    blocked: "このタスクはブロックされています。Pomodoist で先に完了すべきタスクを確認してください。",
+    quickExample: "報告書 明日 P1 2ポ",
     "today": "今日",
     "upcoming": "今後の予定",
     "completedView": "完了済み",
@@ -177,6 +191,13 @@ const messages = {
   },
   "pt-BR": {
     "direction": "ltr",
+    searchStatusOpen: "Abertas",
+    searchStatusCompleted: "Concluídas",
+    searchStatusAll: "Todos os status",
+    estimate: "Estimativa de pomodoros",
+    search: "Buscar",
+    blocked: "Tarefa bloqueada. Veja no Pomodoist o que concluir primeiro.",
+    quickExample: "Relatório amanhã P1 2p",
     "today": "Hoje",
     "upcoming": "Próximas",
     "completedView": "Concluídas",
@@ -265,6 +286,13 @@ const messages = {
   },
   en: {
     direction: "ltr",
+    searchStatusOpen: "Open",
+    searchStatusCompleted: "Completed",
+    searchStatusAll: "All statuses",
+    estimate: "Pomodoro estimate",
+    search: "Search",
+    blocked: "Task blocked. Check Pomodoist for tasks to finish first.",
+    quickExample: "Report tomorrow P1 2p",
     today: "Today",
     upcoming: "Upcoming",
     completedView: "Completed",
@@ -349,6 +377,13 @@ const messages = {
   },
   ru: {
     direction: "ltr",
+    searchStatusOpen: "Открытые",
+    searchStatusCompleted: "Завершённые",
+    searchStatusAll: "Все статусы",
+    estimate: "Оценка помодоро",
+    search: "Поиск",
+    blocked: "Задача заблокирована. Откройте Pomodoist, чтобы узнать, что нужно завершить сначала.",
+    quickExample: "Отчёт завтра P1 2п",
     today: "Сегодня",
     upcoming: "Предстоящее",
     completedView: "Завершено",
@@ -433,6 +468,13 @@ const messages = {
     linkExpired: "Ссылка входа устарела. Создайте новую.",
   },
   de: {
+    searchStatusOpen: "Offen",
+    searchStatusCompleted: "Erledigt",
+    searchStatusAll: "Alle Status",
+    estimate: "Pomodoro-Schätzung",
+    search: "Suche",
+    blocked: "Aufgabe blockiert. Prüfe in Pomodoist, was du zuerst erledigen musst.",
+    quickExample: "Bericht morgen P1 2p",
     today: "Heute",
     upcoming: "Demnächst",
     completedView: "Erledigt",
@@ -521,6 +563,13 @@ const messages = {
     linkExpired: "Der Anmeldelink ist abgelaufen.",
   },
   es: {
+    searchStatusOpen: "Abiertas",
+    searchStatusCompleted: "Completadas",
+    searchStatusAll: "Todos los estados",
+    estimate: "Estimación de pomodoros",
+    search: "Buscar",
+    blocked: "Tarea bloqueada. Consulta en Pomodoist qué debes completar primero.",
+    quickExample: "Informe mañana P1 2p",
     today: "Hoy",
     upcoming: "Próximamente",
     completedView: "Completadas",
@@ -610,6 +659,13 @@ const messages = {
     linkExpired: "El enlace de acceso caducó.",
   },
   fr: {
+    searchStatusOpen: "En cours",
+    searchStatusCompleted: "Terminées",
+    searchStatusAll: "Tous les statuts",
+    estimate: "Estimation en pomodoros",
+    search: "Rechercher",
+    blocked: "Tâche bloquée. Consultez Pomodoist pour savoir quoi terminer en premier.",
+    quickExample: "Rapport demain P1 2p",
     today: "Aujourd’hui",
     upcoming: "À venir",
     completedView: "Terminées",
@@ -698,6 +754,13 @@ const messages = {
     linkExpired: "Le lien de connexion a expiré.",
   },
   zh: {
+    searchStatusOpen: "未完成",
+    searchStatusCompleted: "已完成",
+    searchStatusAll: "所有状态",
+    estimate: "番茄钟预估",
+    search: "搜索",
+    blocked: "任务已被阻止。请在 Pomodoist 中查看需要先完成的任务。",
+    quickExample: "报告 明天 P1 2番",
     today: "今天",
     upcoming: "即将到来",
     completedView: "已完成",
@@ -778,6 +841,13 @@ const messages = {
     linkExpired: "登录链接已过期。",
   },
   ar: {
+    searchStatusOpen: "مفتوحة",
+    searchStatusCompleted: "مكتملة",
+    searchStatusAll: "كل الحالات",
+    estimate: "تقدير جلسات بومودورو",
+    search: "بحث",
+    blocked: "المهمة محظورة. افتح Pomodoist لمعرفة ما يجب إكماله أولاً.",
+    quickExample: "التقرير غدا P1 2ب",
     today: "اليوم",
     upcoming: "القادمة",
     completedView: "المكتملة",
@@ -922,8 +992,10 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
         content: command.content.trim(),
         projectId: "inbox",
         status: "open",
-        priority: 4,
-        day: "",
+        priority: command.priority ?? 4,
+        estimatedFocusIntervals: command.estimatedFocusIntervals ?? null,
+        day: command.date ?? "",
+        dueJson: command.date ? JSON.stringify({ type: "allDay", date: command.date }) : null,
         createdAt: timestamp,
         optimistic: true,
       };
@@ -945,7 +1017,9 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
       const result = rows.map((row) => row.id === id ? task : row).filter(
         Boolean,
       );
-      if (task && !result.some((row) => row.id === id)) result.push(task);
+      // Search results can match a comment omitted from the compact row.
+      // Let the server decide membership for rows outside the current page.
+      if (task && !state.search && !result.some((row) => row.id === id)) result.push(task);
       return result.filter((row) =>
         matchesView(row, view, state.timeZone, now)
       );
@@ -1044,7 +1118,7 @@ export function scheduleFor(raw) {
 }
 
 export function taskPatch(task, fields) {
-  /** @type {{content?: string, description?: string | null, priority?: number, dueJson?: string | null}} */
+  /** @type {{content?: string, description?: string | null, priority?: number, estimatedFocusIntervals?: number | null, dueJson?: string | null}} */
   const patch = {};
   if (fields.content.trim() !== task.content) {
     patch.content = fields.content.trim();
@@ -1053,6 +1127,9 @@ export function taskPatch(task, fields) {
     patch.description = fields.description || null;
   }
   if (fields.priority !== task.priority) patch.priority = fields.priority;
+  if (fields.estimate !== undefined && fields.estimate !== String(task.estimatedFocusIntervals ?? "")) {
+    patch.estimatedFocusIntervals = fields.estimate ? Number(fields.estimate) : null;
+  }
   if (fields.date !== (task.day ?? "")) {
     patch.dueJson = fields.date
       ? JSON.stringify({ type: "allDay", date: fields.date })
@@ -1061,7 +1138,7 @@ export function taskPatch(task, fields) {
   return patch;
 }
 
-function dayInZone(value, timeZone = "UTC") {
+export function dayInZone(value, timeZone = "UTC") {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
@@ -1083,6 +1160,7 @@ function scheduleDay(raw, timeZone) {
 }
 
 function matchesView(task, view = "inbox", timeZone, now) {
+  if (view === "any") return true;
   if (view === "completed") return task.status === "completed";
   if (task.status === "completed") return false;
   if (view === "all") return true;

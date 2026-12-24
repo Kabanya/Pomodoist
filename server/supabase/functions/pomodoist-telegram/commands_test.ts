@@ -115,3 +115,35 @@ test('timed schedules reject normalized invalid calendar dates', () => {
   assert.throws(() => validateCommand({ type: 'task.update', id: commandId, taskId: id,
     patch: { dueJson: JSON.stringify({ type: 'timed', start: '2026-02-30T10:00:00Z', end: '2026-03-03T10:00:00Z' }) } }), /invalid_task_schedule/);
 });
+
+test('search filters before pagination, respects project visibility and keeps the selected status', () => {
+  const s = state(Array.from({ length: 10 }, (_, n) => ({
+    ...task, id: String(n), content: n === 9 ? 'Отчёт' : 'Read', description: n === 8 ? 'Отчёт' : null,
+    status: n === 8 ? 'completed' : 'open', projectId: n === 7 ? 'private' : 'work',
+  })));
+  s.projects.set('private', { name: 'Отчёт', isArchived: true });
+  s.projects.set('work', { name: 'Project' });
+  assert.deepEqual(taskPage(s, now, { view: 'all', search: ' ОТЧЁТ ' }).tasks.map(t => t.id), ['9']);
+  assert.deepEqual(taskPage(s, now, { view: 'completed', search: 'отчёт' }).tasks.map(t => t.id), ['8']);
+  assert.equal(taskPage(s, now, { view: 'any', search: 'отчёт' }).total, 2);
+  assert.equal(taskPage(s, now, { view: 'any', search: 'project', page: 1 }).tasks.length, 3);
+  for (const search of [true, 'x'.repeat(201)]) assert.throws(() => snapshotOptions({ search }), /invalid_search/);
+});
+
+test('rejects invalid Quick Add metadata before writing', () => {
+  for (const value of [{ date: '2027-02-29' }, { priority: '1' }, { priority: 0 },
+    { estimatedFocusIntervals: 1000 }, { estimatedFocusIntervals: 1.5 }]) {
+    assert.throws(() => validateCommand(command('task.create', { content: 'Test', ...value })));
+  }
+});
+
+test('estimate edits derive the manual flag and leave completed work untouched', () => {
+  const update = (patch: Record<string, unknown>) => taskOperations(
+    state([{ ...task, completedFocusIntervals: 2 }]), command('task.update', { patch }), now,
+  )![0].payload;
+  assert.equal(update({ estimatedFocusIntervals: 3 }).isFocusEstimateManual, true);
+  assert.equal(update({ estimatedFocusIntervals: null }).isFocusEstimateManual, false);
+  assert.equal('completedFocusIntervals' in update({ estimatedFocusIntervals: 1 }), false);
+  assert.throws(() => update({ estimatedFocusIntervals: 0 }), /invalid_task_estimate/);
+  assert.throws(() => update({ isFocusEstimateManual: true }), /invalid_task_patch/);
+});
