@@ -398,7 +398,7 @@ It uses no account credentials. Complete the interactive checks below separately
    python3 tool/android/render_fdroid_metadata.py vX.Y.Z \
      > /path/to/fdroiddata/metadata/com.finchforge.pomodoist.fdroid.yml
    cd /path/to/fdroiddata
-   fdroid lint com.finchforge.pomodoist.fdroid
+   fdroid lint --format com.finchforge.pomodoist.fdroid
    fdroid build --test com.finchforge.pomodoist.fdroid
    ```
 
