@@ -188,7 +188,11 @@ void main() {
       expect(initial['time'], '50:00');
       expect(initial['phase'], 'Фокус');
       expect(initial['title'], 'Глубокая работа');
-      expect(initial['link'], 'pomodoist://focus');
+      const fdroid = bool.fromEnvironment('POMODOIST_FDROID');
+      expect(
+        initial['link'],
+        fdroid ? 'pomodoist-fdroid://focus' : 'pomodoist://focus',
+      );
       final active = await runBackgroundWidgetCommand(db, 'start');
       expect(active['end'], isA<int>());
       expect((active['protection'] as Map)['active'], true);

@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 import unittest
 
-from prepare_fdroid import fdroid_lock, fdroid_pubspec, patch_purchase_source
+from prepare_fdroid import fdroid_lock, fdroid_pubspec, patch_purchase_source, without_android_plugin
 
 ROOT = Path(__file__).resolve().parents[2]
 APP = ROOT / 'apps/flutter'
@@ -16,6 +16,7 @@ class FDroidDependenciesTest(unittest.TestCase):
         self.assertNotIn('in_app_purchase: ^', manifest)
         self.assertIn('      path: third_party/fdroid/sqlite/sqlite3.c', manifest)
         self.assertIn('    path: third_party/fdroid/thermion_flutter', manifest)
+        self.assertIn('    path: third_party/fdroid/sentry_flutter', manifest)
         self.assertIn('      skip_native_build: true', manifest)
         self.assertNotIn('assets/pomo/model/', manifest)
         self.assertIn('assets/pomo/greeting-still.webp', manifest)
@@ -28,10 +29,17 @@ class FDroidDependenciesTest(unittest.TestCase):
         # Compare all other dependency entries, including their hashes.
         def other_packages(lock):
             return re.sub(
-                r'^  (?:in_app_purchase(?:_android)?|thermion_flutter):\n(?:^    .*\n)+', '', lock,
+                r'^  (?:in_app_purchase(?:_android)?|thermion_flutter|sentry_flutter):\n(?:^    .*\n)+', '', lock,
                 flags=re.MULTILINE,
             )
         self.assertEqual(other_packages(updated), other_packages(original))
+
+    def test_sentry_overlay_removes_only_android_and_detects_plugin_drift(self):
+        ios = '      ios:\n        pluginClass: SentryFlutterPlugin\n'
+        spec = '      android:\n        pluginClass: SentryFlutterPlugin\n        package: io.sentry.flutter\n' + ios
+        self.assertEqual(without_android_plugin('sentry_flutter', spec), ios)
+        with self.assertRaises(ValueError):
+            without_android_plugin('sentry_flutter', ios)
 
     def test_patch_keeps_storekit_and_rejects_native_android_purchases(self):
         manifest = (

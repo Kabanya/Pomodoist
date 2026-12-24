@@ -9,7 +9,11 @@ import tarfile
 from urllib.request import urlopen
 import zipfile
 
-LOCAL_PACKAGES = ('in_app_purchase', 'thermion_flutter')
+ANDROID_PLUGINS = {
+    'thermion_flutter': ('ThermionFlutterPlugin', 'dev.thermion.android'),
+    'sentry_flutter': ('SentryFlutterPlugin', 'io.sentry.flutter'),
+}
+LOCAL_PACKAGES = ('in_app_purchase', *ANDROID_PLUGINS)
 OVERLAY = 'third_party/fdroid'
 SQLITE_PATH = 'third_party/fdroid/sqlite'
 SQLITE_ARCHIVE = 'sqlite-amalgamation-3530200'
@@ -92,6 +96,15 @@ def patch_purchase_source(pubspec: str, dart_source: str) -> tuple[str, str]:
     return pubspec, dart_source
 
 
+def without_android_plugin(package: str, pubspec: str) -> str:
+    plugin, namespace = ANDROID_PLUGINS[package]
+    return replace_once(
+        pubspec,
+        f'      android:\n        pluginClass: {plugin}\n        package: {namespace}\n',
+        '',
+    )
+
+
 def download(url: str, expected_sha256: str) -> bytes:
     with urlopen(url, timeout=60) as response:
         contents = response.read()
@@ -127,12 +140,7 @@ def prepare(app_root: Path) -> None:
             patched_spec, patched_dart = patch_purchase_source(spec.read_text(), dart.read_text())
             dart.write_text(patched_dart)
         else:
-            patched_spec = replace_once(
-                spec.read_text(),
-                '      android:\n        pluginClass: ThermionFlutterPlugin\n'
-                '        package: dev.thermion.android\n',
-                '',
-            )
+            patched_spec = without_android_plugin(package, spec.read_text())
         spec.write_text(patched_spec)
 
     sqlite_zip = download(f'https://sqlite.org/2026/{SQLITE_ARCHIVE}.zip', SQLITE_SHA256)

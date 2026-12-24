@@ -56,7 +56,7 @@ import json
 from pathlib import Path
 plugins = json.loads(Path('.flutter-plugins-dependencies').read_text())
 android = {plugin['name'] for plugin in plugins['plugins']['android']}
-unexpected = android & {'in_app_purchase_android', 'thermion_flutter'}
+unexpected = android & {'in_app_purchase_android', 'thermion_flutter', 'sentry_flutter'}
 if unexpected or not Path('third_party/fdroid/sqlite/sqlite3.c').is_file():
     raise SystemExit('Run the F-Droid preparation phase before building.')
 PY
@@ -68,7 +68,7 @@ PY
     ;;
   '')
     release=$(git rev-parse HEAD)
-    scratch=$(mktemp -d -t pomodoist-fdroid.XXXXXXXX)
+    scratch=$(mktemp -d "${TMPDIR:-/tmp}/pomodoist-fdroid.XXXXXXXX")
     trap 'rm -rf -- "$scratch"' EXIT
     # Use the committed version and skip the desktop-only LFS model.
     GIT_LFS_SKIP_SMUDGE=1 git archive "$release" | tar -xf - -C "$scratch"
@@ -76,7 +76,8 @@ PY
     bash "$scratch/tool/android/build_fdroid.sh" --prepare
     bash "$scratch/tool/android/build_fdroid.sh" --build-prepared
     output=build/flutter/android/fdroid/Pomodoist-FDroid-unsigned.apk
-    install -D -m 0644 "$scratch/$apk" "$output"
+    mkdir -p "$(dirname "$output")"
+    install -m 0644 "$scratch/$apk" "$output"
     printf 'Unsigned F-Droid APK: %s/%s\n' "$repo_root" "$output"
     ;;
   *)
