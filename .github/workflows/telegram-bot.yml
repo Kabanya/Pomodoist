@@ -9,6 +9,7 @@ on:
       - 'apps/flutter/lib/ui/core/localization/app_ru.arb'
       - 'server/compose.telegram.yaml'
       - 'tool/*telegram*'
+      - 'tool/deploy/telegram-assets.sh'
       - '.github/workflows/telegram-bot.yml'
   push:
     branches: [main, '9-issue/make-better-telegram']
@@ -19,6 +20,7 @@ on:
       - 'apps/flutter/lib/ui/core/localization/app_ru.arb'
       - 'server/compose.telegram.yaml'
       - 'tool/*telegram*'
+      - 'tool/deploy/telegram-assets.sh'
       - '.github/workflows/telegram-bot.yml'
 
 permissions:
@@ -52,5 +54,5 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - name: Check opt-in webhook configuration without contacting Telegram
-        run: node --test tool/configure-telegram-bot.test.mjs
+      - name: Check bot configuration and the updater without contacting Telegram
+        run: node --test tool/configure-telegram-bot.test.mjs tool/telegram-update.test.mjs
