@@ -7,6 +7,10 @@ on:
       - .github/workflows/android-fdroid.yml
       - apps/flutter/android/**
       - apps/flutter/pubspec.*
+      - apps/flutter/lib/domain/models/app_flavor.dart
+      - apps/flutter/lib/data/services/google_calendar/**
+      - apps/flutter/lib/data/services/platform/native_link_coordinator_core.dart
+      - apps/flutter/test/android_fdroid_identity_test.dart
       - tool/android/**
   workflow_dispatch:
 
@@ -45,25 +49,17 @@ jobs:
         run: python3 -m unittest discover -s tool/android -p 'test_*.py'
       - name: Build unsigned APK
         run: bash tool/android/build_fdroid.sh
-      - name: Verify package, version, billing permission and signing state
+      - name: Verify unsigned APK and distribution-specific callbacks
+        run: python3 tool/android/verify_fdroid.py build/flutter/android/fdroid/Pomodoist-FDroid-unsigned.apk
+      - name: Render recipe for the exact revision under test
         run: |
-          apk=build/flutter/android/fdroid/Pomodoist-FDroid-unsigned.apk
-          tools="$ANDROID_HOME/build-tools/36.0.0"
-          version=$(awk '/^version:/ {print $2; exit}' apps/flutter/pubspec.yaml)
-          "$tools/aapt2" dump badging "$apk" > "$RUNNER_TEMP/fdroid-badging.txt"
-          grep -F "package: name='com.finchforge.pomodoist.fdroid' versionCode='${version##*+}' versionName='${version%+*}'" \
-            "$RUNNER_TEMP/fdroid-badging.txt"
-          if grep -F 'com.android.vending.BILLING' "$RUNNER_TEMP/fdroid-badging.txt"; then
-            echo 'The F-Droid APK requests the Google Play Billing permission.' >&2
-            exit 1
-          fi
-          if "$tools/apksigner" verify "$apk"; then
-            echo 'The F-Droid APK must be unsigned.' >&2
-            exit 1
-          fi
+          python3 tool/android/render_fdroid_metadata.py --test HEAD \
+            > build/flutter/android/fdroid/com.finchforge.pomodoist.fdroid.yml
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: pomodoist-fdroid-unsigned
-          path: build/flutter/android/fdroid/Pomodoist-FDroid-unsigned.apk
+          path: |
+            build/flutter/android/fdroid/Pomodoist-FDroid-unsigned.apk
+            build/flutter/android/fdroid/com.finchforge.pomodoist.fdroid.yml
           if-no-files-found: error
           retention-days: 7

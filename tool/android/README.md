@@ -326,12 +326,16 @@ The F-Droid edition is **Pomodoist F-Droid** on the device. Its package is
 `pomodoist-fdroid`. F-Droid signs its APK. The Google Play AAB and the GitHub
 APK continue to use the production package and the existing release workflow.
 
-On Linux, install Python 3, OpenJDK 17, the Flutter version in
-`.fvmrc`, Android SDK platform 36, build-tools 36.0.0, and NDK 28.2.13676358.
-From the repository root, run:
+On Linux or macOS, install Python 3.10+, OpenJDK 17, the Flutter version in
+`.fvmrc`, Android command-line tools, SDK platform 36, build-tools 36.0.0,
+and NDK 28.2.13676358. Set `ANDROID_HOME` to the SDK root and run these
+commands from the repository root.
 
 ```sh
 bash tool/android/build_fdroid.sh
+python3 tool/android/verify_fdroid.py build/flutter/android/fdroid/Pomodoist-FDroid-unsigned.apk
+python3 tool/android/render_fdroid_metadata.py --test HEAD \
+  > build/flutter/android/fdroid/com.finchforge.pomodoist.fdroid.yml
 ```
 
 Set `FLUTTER_BIN` if the pinned Flutter executable is outside `PATH`. The
@@ -344,11 +348,31 @@ development and Play builds.
 
 The F-Droid build uses the same public backend as the production Android
 release. The Turnstile site key in `fdroid-production.json` is public. The
-build leaves Sentry disabled. During preparation the build fetches the pinned
-Flutter packages' source, removes the Android purchase and desktop 3D
-plugin registrations, drops the desktop-only 3D model, and compiles SQLite from a checksum-verified source
-archive. The Apple and regular Android dependency graphs remain under the
-original Flutter lockfile.
+build disables reporting and excludes the native Android Sentry SDK. Preparation
+fetches the pinned Flutter package sources and removes the Android registrations
+for purchases, Sentry and desktop 3D rendering. The build omits the desktop 3D
+model and compiles SQLite from a checksum-verified source archive. Apple and
+regular Android builds continue to use the original Flutter lockfile.
+
+The verifier reads the compiled manifest, checks the package, version, launcher
+label and six callback hosts, and rejects debug builds and Play Billing. It also
+checks native libraries, excluded assets and unsigned status. The test recipe
+accepts stable and `-rc.N` versions and pins the same commit used by the build.
+Submission still requires a matching stable release tag.
+
+### Side-by-side smoke test
+
+On a disposable Android emulator, use the regular production APK and a copy of
+the F-Droid APK signed with a disposable test key. Keep the unsigned APK intact.
+
+```sh
+ANDROID_SERIAL=emulator-5554 bash tool/android/smoke_fdroid.sh \
+  /path/to/Pomodoist-Android.apk /path/to/locally-signed-fdroid.apk
+```
+
+The test installs both editions, checks that Android resolves each callback to
+exactly one matching activity and cold-starts each app through its Focus link.
+It uses no account credentials. Complete the interactive checks below separately.
 
 ### Release acceptance
 

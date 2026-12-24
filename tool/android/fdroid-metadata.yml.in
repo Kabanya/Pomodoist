@@ -31,7 +31,7 @@ Builds:
       - apps/flutter/web/sqlite3.wasm
     build:
       - export PUB_CACHE="$PWD/apps/flutter/.pub-cache"
-      - FLUTTER_BIN=$$flutter$$/bin/flutter bash tool/android/build_fdroid.sh --build-prepared
+      - POMODOIST_RELEASE=$$COMMIT$$ FLUTTER_BIN=$$flutter$$/bin/flutter bash tool/android/build_fdroid.sh --build-prepared
     ndk: 28.2.13676358
 
 AutoUpdateMode: None
