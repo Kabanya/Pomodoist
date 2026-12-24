@@ -1,4 +1,5 @@
-import { type JsonMap, object, stableUuid, TelegramError, validateCommand } from './commands.ts';
+import { quickAdd } from './quick-add.js';
+import { dayInZone, type JsonMap, object, stableUuid, TelegramError, validateCommand } from './commands.ts';
 import { copy, launcher, type Screen } from './bot_ui.ts';
 import type { TelegramStore } from './pomodoist_telegram.ts';
 export type TelegramApi = (method: string, body: JsonMap) => Promise<JsonMap>;
@@ -97,12 +98,17 @@ export async function handleTelegramWebhook(req: Request, deps: BotDeps) {
     if (callback || input.startsWith('/') || oldPrompt || !input) {
       await respond(launcher(t, miniAppUrl(deps.webAppUrl)));
     } else {
-      const command = { type: 'task.create', content: input,
+      if (input.length > 2000) throw new TelegramError('invalid_task_content');
+      const sent = typeof message.date === 'number' ? message.date * 1000 : +now;
+      const fields = quickAdd(input, dayInZone(sent, deps.timeZone ?? 'UTC'));
+      const command = { type: 'task.create', ...fields,
         id: await stableUuid(`telegram:${botId}:${userId}:update:${update.update_id}`) };
       validateCommand(command);
       const account = await deps.store.identity(userId) ?? await deps.store.bootstrap(userId);
       await deps.store.command(account, command, now);
-      await respond(launcher(t, miniAppUrl(deps.webAppUrl), t.added));
+      const metadata = [fields.date, fields.priority && `P${fields.priority}`,
+        fields.estimatedFocusIntervals && `🍅 × ${fields.estimatedFocusIntervals}`].filter(Boolean).join(' · ');
+      await respond(launcher(t, miniAppUrl(deps.webAppUrl), metadata ? `${t.added}\n${metadata}` : t.added));
     }
     return Response.json({ ok: true });
   } catch (error) {

@@ -2,6 +2,7 @@
 // It reuses the deployed commands module, so previews and tests exercise real
 // task/focus semantics instead of a hand-written stub.
 import { taskPage, taskOperations, validateCommand, TelegramError } from '../server/supabase/functions/pomodoist-telegram/commands.ts';
+import { telegramCommandOps } from '../server/supabase/functions/_shared/pomodoist_commands.ts';
 import { telegramEntityId } from '../apps/telegram-mini-app/core.js';
 
 export function createTelegramFixture() {
@@ -33,7 +34,7 @@ export function createTelegramFixture() {
     validateCommand(input);
     if (!receipts.has(input.id)) {
       const operations = taskOperations(model, input, now());
-      if (input.type === 'task.create') put({ id: telegramEntityId(input.id), content: input.content, status: 'open', projectId: 'inbox', priority: 4, dueJson: null });
+      if (input.type === 'task.create') put(telegramCommandOps(model, input, now())[0].payload);
       else if (operations) for (const operation of operations.filter(item => item.entityType === 'task')) put({ ...model.tasks.get(operation.entityId), ...operation.payload });
       else if (input.type === 'focus.start') {
         focus = { run: { id: telegramEntityId(input.id), taskId: input.taskId ?? null, status: 'active' },

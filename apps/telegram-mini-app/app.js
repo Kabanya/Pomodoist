@@ -1,5 +1,7 @@
+import { quickAdd } from "./quick-add.js";
 import {
   applyOptimisticCommand,
+  dayInZone,
   formatClock,
   localeFor,
   remainingSeconds,
@@ -44,7 +46,7 @@ let busy = false,
   loadingRoute = false,
   detailBusy = false,
   autoCompleting = false;
-let lastCompleted = null, toastTimer, draftTimer, clockTimer, refreshTimer;
+let searchTimer, lastCompleted = null, toastTimer, draftTimer, clockTimer, refreshTimer;
 let storageWrites = Promise.resolve();
 
 document.documentElement.lang = locale;
@@ -69,11 +71,16 @@ if (!telegramContext) {
   start().catch(showFatal);
 }
 
+function searching() {
+  return view === "all" || view === "completed" || view === "any";
+}
+
 function query() {
   return {
     view: view === "focus" ? "inbox" : view,
     page,
     timeZone,
+    ...(searching() ? { search: elements["search-input"].value.trim() } : {}),
     ...(selectedId ? { taskId: selectedId } : {}),
   };
 }
@@ -108,7 +115,31 @@ async function start() {
   void drainCommands();
 }
 
+function captureFields() {
+  return quickAdd(elements["task-input"].value, dayInZone(Date.now(), timeZone), view);
+}
+
+function showPreview() {
+  const fields = captureFields();
+  elements["quick-preview"].textContent = [
+    fields.date && scheduleLabel({ day: fields.date }),
+    fields.priority && `P${fields.priority}`,
+    fields.estimatedFocusIntervals && `${text.focus} × ${fields.estimatedFocusIntervals}`,
+  ].filter(Boolean).join(" · ") || text.quickExample;
+}
+
 function bindUi() {
+  elements["search-input"].addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) elements["search-input"].blur();
+  });
+  elements["search-input"].addEventListener("input", () => {
+    window.clearTimeout(searchTimer);
+    routeGeneration++;
+    loadingRoute = true;
+    render();
+    searchTimer = window.setTimeout(() => navigate(view), 250);
+  });
+  elements["task-input"].addEventListener("focus", showPreview);
   document.querySelectorAll("[data-view]").forEach((button) => {
     button.addEventListener("click", () => navigate(button.dataset.view));
   });
@@ -125,21 +156,25 @@ function bindUi() {
     event.preventDefault();
     const content = elements["task-input"].value.trim();
     if (!content) return;
+    const fields = captureFields();
     window.clearTimeout(draftTimer);
     elements["task-input"].value = "";
+    elements["task-input"].blur();
     void storageRemove(draftKey);
     haptic("impactOccurred", "light");
     try {
-      await sendCommand({ type: "task.create", content });
+      await sendCommand({ type: "task.create", ...fields });
     } catch (error) {
       if (!elements["task-input"].value) {
         elements["task-input"].value = content;
+        showPreview();
         void storageSet(draftKey, content);
       }
       showTransient(errorMessage(error));
     }
   });
   elements["task-input"].addEventListener("input", () => {
+    showPreview();
     window.clearTimeout(draftTimer);
     draftTimer = window.setTimeout(
       () => storageSet(draftKey, elements["task-input"].value),
@@ -264,7 +299,9 @@ function bindUi() {
 }
 
 async function navigate(nextView, nextPage = 0) {
+  window.clearTimeout(searchTimer);
   view = nextView;
+  if (!searching()) elements["search-input"].value = "";
   page = Math.max(0, nextPage);
   routeGeneration++;
   loadingRoute = true;
@@ -441,7 +478,7 @@ async function api(action, extra = {}) {
       apikey: config.supabaseAnonKey ?? "",
       "X-Telegram-Init-Data": WebApp.initData,
     },
-    body: JSON.stringify({ action, ...extra }),
+    body: JSON.stringify({ apiVersion: 1, action, ...extra }),
   });
   const payload = await response.json().catch(() => ({
     ok: false,
@@ -460,9 +497,11 @@ async function api(action, extra = {}) {
 function render() {
   if (elements.app.hidden) return;
   const focusView = view === "focus";
-  elements["inbox-title"].textContent = view === "completed"
-    ? text.completedView
-    : text[view];
+  elements["inbox-title"].textContent = searching() ? text.search : text[view];
+  elements["search-panel"].hidden = !searching();
+  elements["search-panel"].querySelectorAll("[data-view]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  });
   elements["view-meta"].textContent = focusView
     ? text.focusHint
     : `${text.taskCount}: ${
@@ -471,10 +510,10 @@ function render() {
   document.querySelectorAll(".navigation [data-view]").forEach((button) => {
     button.setAttribute(
       "aria-current",
-      button.dataset.view === view ? "page" : "false",
+      button.dataset.view === (searching() ? "all" : view) ? "page" : "false",
     );
   });
-  elements["add-form"].hidden = focusView || view === "completed";
+  elements["add-form"].hidden = focusView || searching();
   elements["task-list"].hidden = focusView || loadingRoute;
   elements.empty.hidden = focusView || !loadingRoute && state.tasks.length > 0;
   elements.empty.textContent = loadingRoute
@@ -483,6 +522,7 @@ function render() {
     ? text.empty
     : text.emptyView;
   if (!loadingRoute && !focusView) {
+    const today = dayInZone(Date.now(), timeZone);
     elements["task-list"].replaceChildren(...state.tasks.map((task) => {
       const item = document.createElement("li");
       item.className = `task${
@@ -509,12 +549,19 @@ function render() {
       title.textContent = task.content;
       const meta = document.createElement("span");
       meta.className = "task-meta";
-      meta.textContent = [
+      const schedule = scheduleFor(task.dueJson);
+      const timing = document.createElement("span");
+      if (task.day && task.day < today && !checkbox.checked) timing.className = "overdue";
+      timing.textContent = scheduleLabel(task);
+      const extra = [
         task.projectId === "inbox" ? "" : task.projectName,
-        scheduleLabel(task),
+        schedule.recurrence || schedule.recurrenceSeriesId ? text.repeat : "",
+        focusProgress(task),
         task.priority < 4 ? `P${task.priority}` : "",
         task.id === state.focus?.run.taskId ? text.focus : "",
       ].filter(Boolean).join(" · ");
+      if (timing.textContent) meta.append(timing);
+      if (extra) meta.append((timing.textContent ? " · " : "") + extra);
       button.append(title, meta);
       const completion = document.createElement("label");
       completion.className = "task-check";
@@ -563,6 +610,12 @@ function renderSyncStatus() {
     messages.push(text.updatedAt.replace("{time}", time));
   }
   elements["sync-status"].textContent = messages.join(" ");
+}
+
+function focusProgress(task) {
+  const completed = task.completedFocusIntervals ?? 0;
+  if (task.estimatedFocusIntervals) return `${text.focus} ${completed}/${task.estimatedFocusIntervals}`;
+  return completed ? `${text.focus} × ${completed}` : "";
 }
 
 function scheduleLabel(task) {
@@ -682,6 +735,7 @@ function detailFields() {
     content: elements["edit-title"].value,
     description: elements["edit-note"].value,
     date: elements["edit-date"].value,
+    estimate: elements["edit-estimate"].value,
     priority: Number(elements["edit-priority"].value),
   };
 }
@@ -703,13 +757,14 @@ function fillDetail(task, refresh = false) {
     content: item.content,
     description: item.description ?? "",
     date: item.day ?? "",
+    estimate: String(item.estimatedFocusIntervals ?? ""),
     priority: item.priority,
   });
   const fields = fieldsOf(task);
   if (draft?.fields && draft.task) {
     const previous = fieldsOf(draft.task);
     for (const key of Object.keys(fields)) {
-      if (!refresh || draft.fields[key] !== previous[key]) {
+      if (Object.hasOwn(draft.fields, key) && (!refresh || draft.fields[key] !== previous[key])) {
         fields[key] = draft.fields[key];
       }
     }
@@ -718,6 +773,7 @@ function fillDetail(task, refresh = false) {
   elements["edit-note"].value = fields.description;
   elements["edit-date"].value = fields.date;
   elements["edit-priority"].value = fields.priority;
+  elements["edit-estimate"].value = fields.estimate;
   elements["detail-error"].hidden = true;
   const schedule = scheduleFor(task.dueJson);
   elements["edit-date"].required = Boolean(schedule.recurrence);
@@ -727,6 +783,7 @@ function fillDetail(task, refresh = false) {
   ].filter(Boolean).join(" ");
   const deadline = scheduleFor(task.deadlineJson);
   elements["detail-extra"].textContent = [
+    focusProgress(task),
     deadline.type === "date"
       ? `${text.deadline}: ${String(deadline.date).slice(0, 10)}`
       : "",
@@ -881,6 +938,8 @@ async function signOut() {
     hideToast();
     if (elements["task-dialog"].open) elements["task-dialog"].close();
     if (elements["settings-dialog"].open) elements["settings-dialog"].close();
+    window.clearTimeout(searchTimer);
+    elements["search-input"].value = "";
     view = "inbox";
     page = 0;
     selectedId = null;
@@ -942,6 +1001,7 @@ function applyText() {
   );
   elements["open-bot"].href = `https://t.me/${botName}?startapp`;
   elements["task-input"].placeholder = text.addPlaceholder;
+  elements["search-input"].placeholder = text.search;
   elements["account-button"].setAttribute("aria-label", text.settings);
   elements["close-settings"].setAttribute("aria-label", text.close);
 }
@@ -993,6 +1053,7 @@ function errorMessage(error) {
     link_conflict: text.linkConflict,
     link_expired: text.linkExpired,
     task_changed: text.changed,
+    task_blocked: text.blocked,
     task_not_found: text.notFound,
     recurring_task_requires_app: text.requiresApp,
     task_batch_too_large: text.requiresApp,

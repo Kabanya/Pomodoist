@@ -327,3 +327,18 @@ Deno.test("editing notes keeps timed recurrence intact unless the user changes t
     dueJson: null,
   });
 });
+
+Deno.test("pending creates keep Quick Add fields and respect the current list", () => {
+  const now = Date.parse("2026-12-31T22:00:00Z");
+  const state = { inbox: [], tasks: [], view: "today", timeZone: "Europe/Moscow" };
+  const command = {
+    type: "task.create", id: "11111111-1111-4111-8111-111111111111",
+    content: "Report", date: "2027-01-01", priority: 2, estimatedFocusIntervals: 3,
+  };
+  const result = applyOptimisticCommand(state, command, now);
+  assertEquals(result.tasks[0].day, command.date);
+  assertEquals(result.tasks[0].priority, 2);
+  assertEquals(result.tasks[0].estimatedFocusIntervals, 3);
+  assertEquals(applyOptimisticCommand({ ...state, view: "upcoming" }, command, now).tasks, []);
+  assertEquals(applyOptimisticCommand({ ...state, view: "all", search: "else" }, command, now).tasks, []);
+});

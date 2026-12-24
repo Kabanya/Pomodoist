@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFile, mkdir, stat, writeFile } from 'node:fs/promises';
 import { resolve, extname } from 'node:path';
 import { createRequire } from 'node:module';
+import { miniAppSource } from './web-companions.mjs';
 import { build } from '../apps/chrome-extension/build.mjs';
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
@@ -18,6 +19,7 @@ const server = createServer(async (req, res) => {
     const relative = base === 'build/localization-development' ? pathname : pathname.replace(/^\/(chrome|telegram)/, '');
     let file = resolve(root, base, '.' + relative);
     if (!file.startsWith(resolve(root, base) + '/') && file !== resolve(root, base)) throw new Error('Invalid path');
+    if (pathname === '/telegram/quick-add.js') file = miniAppSource('quick-add.js');
     if (pathname === '/config.js') { res.writeHead(200, {'Content-Type':'text/javascript'}); res.end('// Local run: use the built-in local runtime configuration.'); return; }
     try { if ((await stat(file)).isDirectory()) file += '/index.html'; } catch { file = resolve(root, base, 'index.html'); }
     res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream' }); res.end(await readFile(file));

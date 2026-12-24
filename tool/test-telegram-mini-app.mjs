@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { validateCommand, TelegramError } from '../server/supabase/functions/pomodoist-telegram/commands.ts';
+import { miniAppSource } from './web-companions.mjs';
 import { createTelegramFixture, telegramStubSource } from './telegram-fixture.mjs';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const browser = await chromium.launch({ channel: 'chrome', headless: true });
@@ -18,20 +19,26 @@ const model = fixture.model;
 const put = fixture.put;
 const focus = () => fixture.focus;
 const isLinked = () => fixture.linked;
-let unavailable = false, unlinkUnavailable = false, holdCommand, releaseCommand, dropReply;
+let blockCompletion = false, unavailable = false, unlinkUnavailable = false, holdCommand, releaseCommand, dropReply;
 let snapshotRequests = 0, unlinkRequests = 0;
 const commands = [], receipts = new Set();
-await context.addInitScript(telegramStubSource);
+await context.addInitScript(telegramStubSource + `
+  window.Telegram.WebApp.initDataUnsafe.user.language_code = new URLSearchParams(location.search).get('lang') || 'ru';
+`);
 await page.route('**/*', async route => {
   const url = new URL(route.request().url());
   if (url.hostname === 'telegram.org') return route.fulfill({ body: '', contentType: 'text/javascript' });
   if (url.pathname === '/config.js') return route.fulfill({ contentType: 'text/javascript', body: 'window.pomodoistRuntimeConfig = {environment: "staging", supabaseUrl: "https://mini.example", supabaseAnonKey:"fixture"};' });
   if (url.pathname.startsWith('/telegram/')) {
     const file = url.pathname.split('/').at(-1) || 'index.html';
-    return route.fulfill({ body: await readFile(new URL(`../apps/telegram-mini-app/${file}`, import.meta.url)), contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html' });
+    return route.fulfill({ body: await readFile(miniAppSource(file)), contentType: file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html' });
   }
   if (!url.pathname.endsWith('/pomodoist-telegram')) return route.fulfill({ status: 404, body: '' });
   const body = route.request().postDataJSON();
+  assert.equal(body.apiVersion, 1);
+  if (blockCompletion && body.command?.type === 'task.complete') {
+    return route.fulfill({ status: 409, json: { ok: false, code: 'task_blocked' } });
+  }
   if (unavailable) return route.fulfill({ status: 503, json: { ok: false, code: 'request_failed' } });
   try {
     if (body.action === 'unlink_account') {
@@ -65,8 +72,8 @@ try {
   await page.goto('https://mini.example/telegram/');
   await page.locator('#app:not([hidden])').waitFor();
   assert.equal(await page.title(), 'Pomodoist-Stg');
-  assert.equal(await page.locator('.eyebrow').textContent(), 'Pomodoist-Stg');
-  assert.deepEqual(await page.locator('.navigation [data-view]').evaluateAll(items => items.map(item => item.dataset.view)), ['inbox', 'today', 'upcoming', 'focus']);
+  assert.equal(await page.locator('.topbar .eyebrow').textContent(), 'Pomodoist-Stg');
+  assert.deepEqual(await page.locator('.navigation [data-view]').evaluateAll(items => items.map(item => item.dataset.view)), ['inbox', 'today', 'upcoming', 'all', 'focus']);
   assert.equal(await page.locator('#sign-out').getAttribute('hidden'), '');
   assert.equal(await page.locator('.task').count(), 6);
   const initialSnapshots = snapshotRequests;
@@ -204,6 +211,53 @@ try {
     await page.evaluate(() => window.Telegram.WebApp.BackButton.click());
     await page.locator('#task-dialog').waitFor({ state: 'hidden' });
   }
+  await nav('today'); await waitView('Сегодня');
+  await page.locator('#task-input').fill('Отчёт P1 2п');
+  assert.match(await page.locator('#quick-preview').innerText(), /P1 · Фокус × 2/);
+  await page.locator('#task-input').press('Enter'); await synced();
+  const report = [...model.tasks.values()].find(t => t.content === 'Отчёт');
+  assert.equal(report.priority, 1);
+  assert.equal(report.estimatedFocusIntervals, 2);
+  assert.equal(JSON.parse(report.dueJson).date, new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow' }).format(new Date()));
+  const row = page.locator(`[data-task="${report.id}"]`);
+  assert.match(await row.innerText(), /Фокус 0\/2/);
+  await row.click();
+  await page.locator('#edit-estimate:enabled').waitFor();
+  assert.equal(await page.locator('#edit-estimate').inputValue(), '2');
+  await page.locator('#edit-estimate').fill('3');
+  await page.locator('#save-task').click();
+  await page.locator('#task-dialog').waitFor({ state: 'hidden' }); await synced();
+  assert.match(await row.innerText(), /Фокус 0\/3/);
+  await nav('all'); await waitView('Поиск');
+  const search = page.locator('#search-input');
+  await search.fill('ЧЕРНОВИК'); await waitView('Поиск');
+  assert.equal(await page.locator('.task-title').textContent(), 'Изменено на другом устройстве');
+  await search.fill('отчёт'); await waitView('Поиск');
+  assert.equal(await page.locator('.task').count(), 1);
+  const check = page.locator(`[data-complete="${report.id}"]`);
+  blockCompletion = true;
+  await check.click(); await synced();
+  await page.locator('#toast-text').filter({ hasText: 'заблокирована' }).waitFor();
+  assert.equal(await check.isChecked(), false);
+  blockCompletion = false;
+  await check.click(); await synced();
+  assert.equal(await row.count(), 0);
+  const filter = async view => {
+    await page.locator(`#search-panel [data-view="${view}"]`).click();
+    await waitView('Поиск');
+    assert.equal(await search.inputValue(), 'отчёт');
+  };
+  await filter('completed');
+  assert.equal(await check.isChecked(), true);
+  await check.click(); await synced();
+  assert.equal(await row.count(), 0);
+  await filter('any');
+  assert.equal(await check.isChecked(), false);
+  await check.click(); await synced();
+  assert.equal(await check.isChecked(), true);
+  await page.evaluate(() => window.Telegram.WebApp.BackButton.click());
+  await waitView('Входящие');
+  assert.equal(await search.inputValue(), '');
   await page.evaluate(() => {
     localStorage.setItem('pomodoist.telegram.draft.v1', 'Сохранить черновик');
     localStorage.setItem('pomodoist.telegram.task-draft.v1.fixture', 'detail');
@@ -237,6 +291,20 @@ try {
   assert.equal(await page.evaluate(() => localStorage.getItem('pomodoist.telegram.draft.v1')), null);
   assert.equal(await page.evaluate(() => localStorage.getItem('pomodoist.telegram.pending.v1')), null);
   assert.equal(await page.evaluate(() => localStorage.getItem('pomodoist.telegram.task-draft.v1.fixture')), null);
+  // The five bottom tabs and three status filters must fit narrow webviews,
+  // including long localized labels and RTL. Use the same signed fixture.
+  await page.setViewportSize({ width: 320, height: 640 });
+  for (const language of ['en', 'ru', 'de', 'es', 'fr', 'pt-BR', 'ja', 'ko', 'zh', 'ar']) {
+    await page.goto('https://mini.example/telegram/?lang=' + language);
+    await page.locator('#app:not([hidden])').waitFor();
+    assert.equal(await page.locator('html').getAttribute('lang'), language);
+    assert.equal(await page.locator('html').getAttribute('dir'), language === 'ar' ? 'rtl' : 'ltr');
+    await nav('all');
+    await page.locator('#search-panel:not([hidden])').waitFor();
+    assert.ok(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll(
+      '.navigation, .navigation button, .filters, .filters button',
+    )].every(el => el.scrollWidth <= el.clientWidth + 1)), language);
+  }
   assert.deepEqual(errors, []);
-  console.log('Mini App browser checks passed: task lifecycle, four views, drafts, conflicts, focus, replay, linking, logout, polling, themes, mobile layout.');
+  console.log('Mini App browser checks passed: task lifecycle, Quick Add, search, blocking, drafts, conflicts, focus, replay, linking, logout, polling, themes, mobile layout.');
 } finally { await browser.close(); }

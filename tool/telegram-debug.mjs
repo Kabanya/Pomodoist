@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import path from 'node:path';
-import { root, miniAppFiles, loadEnv, runtimeConfig, configScript, openUrl } from './web-companions.mjs';
+import { root, miniAppFiles, miniAppSource, loadEnv, runtimeConfig, configScript, openUrl } from './web-companions.mjs';
 import { telegramApi } from './configure-telegram-bot.mjs';
 import { createTelegramFixture, telegramStubSource } from './telegram-fixture.mjs';
 
@@ -71,10 +71,10 @@ export function createPreviewServer(config, { sourceDir = source, allowedOrigins
       if (!url.pathname.startsWith('/telegram/') || !miniAppFiles.includes(file)) return failure(404, 'not_found');
       const type = file.endsWith('.js') ? 'text/javascript' : file.endsWith('.css') ? 'text/css' : 'text/html';
       if (stub && file === 'index.html') {
-        const page = await readFile(path.join(sourceDir, file), 'utf8');
+        const page = await readFile(miniAppSource(file, sourceDir), 'utf8');
         return reply(200, page.replace('<script src="/config.js"></script>', '<script src="/config.js"></script><script src="/telegram-stub.js"></script>'), { 'Content-Type': 'text/html; charset=utf-8' });
       }
-      return reply(200, await readFile(path.join(sourceDir, file)), { 'Content-Type': type + '; charset=utf-8' });
+      return reply(200, await readFile(miniAppSource(file, sourceDir)), { 'Content-Type': type + '; charset=utf-8' });
     } catch (error) {
       if (!res.headersSent) failure(error.status === 413 ? 413 : 503, error.status === 413 ? 'body_too_large' : 'request_failed');
       else res.end();

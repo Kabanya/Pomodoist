@@ -109,10 +109,20 @@
           </button>
         </section>
 
+        <section id="search-panel" hidden>
+          <input type="search" id="search-input" data-label="search" maxlength="200" autocomplete="off">
+          <div class="filters">
+            <button type="button" data-view="all" data-text="searchStatusOpen"></button>
+            <button type="button" data-view="completed" data-text="searchStatusCompleted"></button>
+            <button type="button" data-view="any" data-text="searchStatusAll"></button>
+          </div>
+        </section>
+
         <form id="add-form" class="add-form">
           <label class="sr-only" for="task-input" id="task-label"></label>
           <input id="task-input" maxlength="2000" autocomplete="off">
           <button id="add-button" type="submit"></button>
+          <span id="quick-preview" class="muted" aria-live="polite"></span>
         </form>
 
         <p id="empty" class="empty" hidden></p>
@@ -162,6 +172,12 @@
               <rect x="3" y="5" width="18" height="16" rx="2" />
               <path d="M7 2v6m10-6v6M3 11h18m-11 4 3 2-3 2" />
             </svg><span data-text="upcoming"></span>
+          </button>
+          <button type="button" data-view="all">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" />
+              <path d="m15 15 6 6" />
+            </svg><span data-text="search"></span>
           </button>
           <button type="button" data-view="focus">
             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -250,6 +266,10 @@
           </div>
         </div>
         <p id="schedule-hint" class="muted field-hint"></p>
+        <div class="estimate-field">
+          <label for="edit-estimate" data-text="estimate"></label>
+          <input id="edit-estimate" type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="—">
+        </div>
         <p id="detail-error" class="form-error" role="alert" hidden></p>
         <button
           id="save-task"

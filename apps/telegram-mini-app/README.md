@@ -25,7 +25,10 @@ only `/functions/v1/pomodoist-telegram` to that backend, which still validates
 Telegram signatures. Linking and opening the full app use the deployed staging
 web app. No backend build, deployment or webhook change is involved.
 
-Only the four Mini App assets and public runtime configuration are served. Bot
+Only the five Mini App assets and public runtime configuration are served.
+The public `quick-add.js` module lives beside the webhook in
+`server/supabase/functions/pomodoist-telegram/`. The preview, release builder
+and web image serve it at `/telegram/quick-add.js`. Bot
 credentials stay in the local process. The command temporarily changes the
 test bot's **default menu for all users**. Stop with **Ctrl+C** to restore its
 previous menu and close the tunnel. Recovery state stays in

@@ -98,3 +98,15 @@ test('HTTP client accepts the Telegram host on a staging port and rejects other 
   assert.equal(target, 'https://api.telegram.org:14443/bot123:SECRET/sendMessage');
   assert.throws(() => createTelegramApi('123:SECRET', fetch, 'https://example.com'));
 });
+
+test('Quick Add uses the message day in the bot zone even on delayed delivery', async () => {
+  const f = fixture();
+  f.deps.timeZone = 'Europe/Moscow';
+  const date = Date.parse('2026-02-27T23:30:00Z') / 1000;
+  await handleTelegramWebhook(req(message('Отчёт @team #дом завтра П1 2п', { date })), f.deps);
+  assert.deepEqual(f.commands[0], {
+    id: f.commands[0].id, type: 'task.create', content: 'Отчёт @team #дом',
+    date: '2026-03-01', priority: 1, estimatedFocusIntervals: 2,
+  });
+  assert.match(f.calls[0].body.text, /2026-03-01 · P1 · 🍅 × 2/);
+});

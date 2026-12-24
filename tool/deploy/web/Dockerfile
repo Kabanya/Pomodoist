@@ -104,6 +104,7 @@ RUN rm -f /etc/nginx/conf.d/default.conf
 COPY --from=jq /jq /usr/local/bin/jq
 COPY --from=runtime-assets --chown=nginx:nginx /src/build/web/ /usr/share/nginx/html/
 COPY --chown=nginx:nginx apps/telegram-mini-app/ /usr/share/nginx/html/telegram/
+COPY --chown=nginx:nginx server/supabase/functions/pomodoist-telegram/quick-add.js /usr/share/nginx/html/telegram/
 COPY --from=builder --chown=nginx:nginx /src/apps/flutter/web/.well-known/apple-app-site-association /usr/share/nginx/html/.well-known/apple-app-site-association
 COPY --from=symbolicated --chown=nginx:nginx /image-release /usr/share/nginx/image-release
 COPY tool/deploy/web/nginx.conf /etc/nginx/nginx.conf
