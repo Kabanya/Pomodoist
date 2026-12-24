@@ -5,7 +5,25 @@ The existing `pomodoist-telegram` function now serves two authenticated adapters
 - `POST /functions/v1/pomodoist-telegram` remains the signed Mini App API.
 - `POST /functions/v1/pomodoist-telegram/webhook` handles native private-chat messages and inline buttons. It requires `X-Telegram-Bot-Api-Secret-Token` and does not accept Mini App credentials instead.
 
-No database migration is required. Both adapters reuse the same Telegram account mapping, guest-account linking, schema-v1 entities, operation receipts, and `push_pomodoist_telegram_changes` transaction. Existing task creation and 25-minute Focus behavior come from the shared Watch/Telegram backend rather than a second task database.
+Both adapters reuse the same Telegram account mapping, guest-account linking, schema-v1 entities, operation receipts, and `push_pomodoist_telegram_changes` transaction. Existing task creation and 25-minute Focus behavior come from the shared Watch/Telegram backend.
+
+## Task images
+
+Open an existing task and choose **Attach images**, or send a Telegram photo
+with the task title as its caption. Captions support Quick Add. A photo without
+a caption prompts for a title. Each captioned message creates one task. If the
+photo cannot be attached, the bot keeps the task and reports the failure.
+Retry from the task in the Mini App. File uploads require a linked Pro account,
+an online connection and available Pomodoist storage quota.
+
+The Mini App accepts multiple JPEG, PNG, GIF, WebP, AVIF or BMP images up to
+20,000,000 bytes each. Uploading is immediate and independent of saving text
+edits. The signed API uses `action: "image"` with a nested `image` object
+containing `taskId` and an action of `capabilities`, `reserveUpload`,
+`finishUpload` or `download`. Upload bytes go directly to private Storage.
+The bot downloads Telegram photos server-side. The database rechecks the
+linked user, client and personal task, then reuses normal file quotas and
+attachment synchronization. Download links expire after 60 seconds.
 
 ## Everyday use
 
@@ -15,16 +33,32 @@ commands, legacy inline buttons and replies to old signed edit prompts now lead
 to the Mini App without modifying tasks. Repeated message deliveries retain the
 same operation ID. The registered command list contains only `/start`.
 
+Quick Add works in private messages and the Mini App. For example,
+`Report tomorrow P1 2p` creates “Report” with priority 1 and two planned
+Pomodoros. End a title with a localized today/tomorrow word or `YYYY-MM-DD`,
+a priority (`P1`–`P4`) and/or a Focus estimate (`1p`–`999p`). Mentions, hashtags
+and titles made entirely of tokens stay literal. Chat uses the message timestamp
+in `POMODOIST_TELEGRAM_TIME_ZONE` (default UTC). The Mini App resolves the
+device day when submitted, before queuing. Today and Upcoming default to today
+and tomorrow respectively. An explicit date takes precedence.
+
 The Mini App at `/telegram/` contains Inbox, Today (including overdue), Upcoming,
-Completed, Focus and Account. Lists include the linked account's tasks and use
+Search, Focus and Account. Lists include the linked account's tasks and use
 the device's IANA time zone. Open a task to edit its title or comment, set an
-all-day date, choose P1–P4, complete/restore it, start Focus, or confirm deletion.
+all-day date, choose P1–P4, set or clear a Pomodoro estimate, complete or restore
+the task, start Focus, or confirm deletion.
 The existing six-task pagination remains in use. Project, deadline, recurrence
 and timed schedules are shown as metadata; changing the date explicitly replaces
 a timed schedule with an all-day date while preserving recurrence.
 
-The existing signed API accepts `view`, `page`, `timeZone` and optional `taskId`
-on snapshot and command requests. Command responses retain list context and
+The signed API accepts `view`, `page`, `timeZone`, optional `taskId` and optional
+`search` (up to 200 characters) on snapshot and command requests. Search matches
+titles, comments and project names before pagination. Use `all` for open tasks
+across projects, `completed` for completed tasks and `any` for both. The
+`task.create` command accepts optional `date`, `priority` and
+`estimatedFocusIntervals` fields. The server derives the manual estimate flag.
+A `task_blocked` conflict (HTTP 409) removes that command from the queue and
+allows later edits to sync. Command responses retain list context and
 include the affected task. Request bodies are bounded at 48 KiB so supported
 2000-character titles and 8000-character Unicode comments fit. Field validation,
 account mapping and operation receipts are shared with the existing backend.
@@ -32,18 +66,22 @@ account mapping and operation receipts are shared with the existing backend.
 Focus uses the existing 25-minute work interval and stored timestamps. Pause,
 resume and stop are available inside the Mini App, including on clients without
 Telegram bottom-button support. Elapsed completion is checked by the server.
-Native Flutter active timers remain device-local under the existing sync design;
-terminal Focus history and task counters synchronize. No background notification
-service is added.
+For a linked account with an existing shared session, the snapshot also exposes
+the matching Focus revision and pause/strict-mode flags. The service-only
+`pomodoist_telegram_focus` RPC checks the mapping, revision, run and interval,
+then uses the native Focus engine. A ready work interval or break stays at full
+duration until `focus.startReady`. Only a running interval can expire. Strict
+exit uses the full app. Device-local timers remain local until synchronized.
 
 The Mini App follows Telegram's light/dark mode using the Pomodoist palette,
-BackButton, safe areas, mobile keyboard layout and optional haptics. Its seven
-existing locales remain supported. Chat responses support English and Russian.
+BackButton, safe areas, mobile keyboard layout and optional haptics. The Mini App, chat replies
+and bot commands support Arabic, Chinese, English, French, German, Japanese,
+Korean, Brazilian Portuguese, Russian and Spanish.
 Account linking reuses the existing secure web sign-in flow.
 
 Task creation drafts, task-edit drafts and the ordered command outbox survive
 reloads. A stale task revision leaves the draft editable; Refresh keeps edited
-fields and loads current values for untouched fields before another save. Failed
+fields and loads current values for untouched fields before another save. Transiently failed
 requests remain queued for activation, reconnection or manual Refresh. Queue
 status is visible. Expired Telegram authorization asks the user to reopen the
 Mini App. Old navigation responses cannot replace the current view.
@@ -59,6 +97,12 @@ Writes use field patches and preserve unrelated task properties. Mini App edits 
 After a commit (or replay), a private `sync:<account>:pomodoist` broadcast hint prompts connected clients to pull. Hint/cleanup failures cannot turn a successful durable write into a failed mutation. Mini App refreshes read server state; chat confirmations are not synchronized task cards. State reads use keyset pagination, omit event history and retain a bounded safety limit.
 
 ## Deployment
+
+Apply `20261224020449_pomodoist_core_telegram_images.sql` and configure
+[file storage](../../../README.md#optional-file-storage) before deploying
+the function. Deploy the updated function before the web assets. Older versions ignore the
+new creation fields and cannot serve the combined status filter. The Mini App
+ZIP contains only web assets and public configuration.
 
 The root `.env.example` includes server-only `TELEGRAM_STAGING__` and
 `TELEGRAM_PRODUCTION__` profiles. Fill them in the ignored `.env.setup`, then run
@@ -91,6 +135,11 @@ and then configures `@pomodoist_test_bot`; `make telegram-production-deploy` doe
 the same for production and `@pomodoist_bot`. `make deploy-all` deploys both
 environments and then configures both Telegram bots.
 
+For code changes to the existing production bot and Mini App, use
+[`make telegram-update`](../../../../apps/telegram-mini-app/README.md#update-hosted-telegram).
+It checks the existing webhook and menu, preserves pending updates and skips
+unchanged components. Use `make telegram-update-check` for a preview.
+
 Deploy the updated **existing** function and configure these server-only values:
 
 ```dotenv
@@ -100,7 +149,7 @@ POMODOIST_TELEGRAM_TIME_ZONE=UTC
 POMODOIST_WEB_URL=https://your-app.example
 ```
 
-Generate the webhook secret with `openssl rand -hex 32`. Never put it or the bot token in web runtime config. `POMODOIST_TELEGRAM_TIME_ZONE` accepts an IANA identifier such as `Europe/Helsinki`; UTC is the explicit default. This is a deployment-wide zone, not a guessed per-user zone. The bot shows it in every dated list.
+Generate the webhook secret with `openssl rand -hex 32`. Never put it or the bot token in web runtime config. `POMODOIST_TELEGRAM_TIME_ZONE` accepts an IANA identifier such as `Europe/Helsinki`; UTC is the explicit default. This is a deployment-wide zone, not a guessed per-user zone. Chat confirmations include the resolved date when one is set.
 
 For the self-hosted stack, add the values from `server/telegram.env.example` to the existing ignored `server/.env`, then from `server/` use:
 
@@ -170,7 +219,7 @@ settings, so it works offline and needs no public HTTPS endpoint.
 The preview injects a `Telegram.WebApp` stub and answers Mini App API calls from
 `tool/telegram-fixture.mjs`, the same in-memory backend the browser regression
 uses. It therefore runs the real Mini App against real task and Focus semantics:
-lists, pagination, four views, editing, completion, Focus, drafts and themes all
+lists, pagination, Quick Add, search, editing, completion, Focus, drafts and themes all
 work. Seeded fixture tasks are not your account data and are lost on restart.
 
 Use it for fast iteration on Mini App behavior and styling: refresh the page

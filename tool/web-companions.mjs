@@ -6,7 +6,12 @@ import path from 'node:path';
 import { build, configuration } from '../apps/chrome-extension/build.mjs';
 
 export const root = fileURLToPath(new URL('../', import.meta.url));
-export const miniAppFiles = ['index.html', 'app.js', 'core.js', 'styles.css'];
+export const miniAppFiles = ['index.html', 'app.js', 'core.js', 'quick-add.js', 'styles.css'];
+export function miniAppSource(file, sourceDir = path.join(root, 'apps', 'telegram-mini-app')) {
+  return file === 'quick-add.js'
+    ? path.join(root, 'server/supabase/functions/pomodoist-telegram/quick-add.js')
+    : path.join(sourceDir, file);
+}
 const execute = promisify(execFile);
 export const loadEnv = async file => parseEnv(await readFile(file, 'utf8'));
 
@@ -25,7 +30,7 @@ export async function buildMiniApp(env, destination) {
       destination === path.join(root, 'apps', 'telegram-mini-app')) throw new Error('Build output must not contain the source.');
   await rm(destination, { recursive: true, force: true });
   await mkdir(path.join(destination, 'telegram'), { recursive: true });
-  for (const file of miniAppFiles) await copyFile(path.join(root, 'apps', 'telegram-mini-app', file), path.join(destination, 'telegram', file));
+  for (const file of miniAppFiles) await copyFile(miniAppSource(file), path.join(destination, 'telegram', file));
   await writeFile(path.join(destination, 'config.js'), configScript(config));
   return destination;
 }

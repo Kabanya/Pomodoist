@@ -1,5 +1,7 @@
+import { quickAdd } from "./quick-add.js";
 import {
   applyOptimisticCommand,
+  dayInZone,
   formatClock,
   localeFor,
   remainingSeconds,
@@ -13,7 +15,15 @@ const appName = { local: "Pomodoist-Dev", development: "Pomodoist-Dev", staging:
 document.title = appName;
 document.querySelector(".eyebrow").textContent = appName;
 document.querySelector(".navigation").setAttribute("aria-label", appName);
-const WebApp = window.Telegram?.WebApp;
+// Keep the external SDK off the webview's load path. A slow telegram.org
+// must not keep Telegram's native splash over the Mini App.
+const sdk = loadTelegram();
+let WebApp = window.Telegram?.WebApp ?? launchBridge();
+const initialSdk = Promise.race([
+  sdk,
+  new Promise((resolve) => setTimeout(resolve, 900)),
+]);
+if (!WebApp.initData) WebApp = await initialSdk ?? WebApp;
 const telegramContext = typeof WebApp?.initData === "string" &&
   WebApp.initData.length > 0;
 const locale = localeFor(
@@ -42,22 +52,89 @@ let routeGeneration = 0, serverGeneration = 0, snapshotRequest = 0;
 let snapshotsInFlight = 0, lastUpdatedAt = null, refreshFailed = false;
 let busy = false,
   loadingRoute = false,
-  detailBusy = false,
-  autoCompleting = false;
-let lastCompleted = null, toastTimer, draftTimer, clockTimer, refreshTimer;
+  detailBusy = false;
+let attemptedCompletion, serverOffset = 0;
+let searchTimer, lastCompleted = null, toastTimer, draftTimer, clockTimer, refreshTimer;
 let storageWrites = Promise.resolve();
+let imageSession;
 
 document.documentElement.lang = locale;
 document.documentElement.dir = text.direction;
 applyText();
+if (!elements.boot?.dataset.ready) WebApp.ready();
+if (elements.boot) elements.boot.hidden = true;
 applyTheme();
 if (!telegramContext) {
   elements.loading.hidden = true;
   elements.outside.hidden = false;
 } else {
-  WebApp.ready();
   WebApp.expand();
   bindUi();
+  bindTelegram();
+  start().catch(showFatal);
+}
+
+sdk.then((late) => {
+  if (!late || late === WebApp || late.initData !== WebApp.initData) return;
+  WebApp = late;
+  applyTheme();
+  if (telegramContext) {
+    bindTelegram();
+    syncBackButton();
+  }
+});
+
+function loadTelegram() {
+  if (window.Telegram?.WebApp) return Promise.resolve(window.Telegram.WebApp);
+  return new Promise((resolve) => {
+    const load = () => {
+      const script = document.createElement("script");
+      script.src = document.querySelector("[data-telegram-sdk]").dataset.telegramSdk;
+      script.onload = () => resolve(window.Telegram?.WebApp);
+      script.onerror = () => resolve(null);
+      document.head.append(script);
+    };
+    if (document.readyState === "complete") load();
+    else window.addEventListener("load", load, { once: true });
+  });
+}
+
+function launchBridge() {
+  // Only the server authenticates this raw launch string. The user field
+  // is a display hint and must never be used to identify an account.
+  const hash = location.hash.slice(1);
+  const initData = new URLSearchParams(hash.slice(hash.indexOf("?") + 1))
+    .get("tgWebAppData") ?? "";
+  let user;
+  try {
+    user = JSON.parse(new URLSearchParams(initData).get("user"));
+  } catch { /* Use the default language for a malformed hint. */ }
+  function post(eventType, eventData = "") {
+    const message = JSON.stringify({ eventType, eventData });
+    if (window.TelegramWebviewProxy?.postEvent) {
+      window.TelegramWebviewProxy.postEvent(eventType, JSON.stringify(eventData));
+    } else if (window.external?.notify) {
+      window.external.notify(message);
+    } else if (window.parent !== window) {
+      window.parent.postMessage(message, "https://web.telegram.org");
+    } else return false;
+    return true;
+  }
+  return {
+    initData,
+    initDataUnsafe: { user },
+    ready: () => post("web_app_ready"),
+    expand: () => post("web_app_expand"),
+    openLink(url) {
+      if (new URL(url).protocol !== "https:") return;
+      if (!post("web_app_open_link", { url })) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    },
+  };
+}
+
+function bindTelegram() {
   WebApp.onEvent?.("themeChanged", applyTheme);
   WebApp.onEvent?.("activated", refreshInBackground);
   WebApp.SettingsButton?.onClick(openSettings);
@@ -66,7 +143,10 @@ if (!telegramContext) {
   // Controls live in the Mini App and remain available on every Telegram client.
   WebApp.MainButton?.hide();
   WebApp.SecondaryButton?.hide();
-  start().catch(showFatal);
+}
+
+function searching() {
+  return view === "all" || view === "completed" || view === "any";
 }
 
 function query() {
@@ -74,8 +154,17 @@ function query() {
     view: view === "focus" ? "inbox" : view,
     page,
     timeZone,
+    ...(searching() ? { search: elements["search-input"].value.trim() } : {}),
     ...(selectedId ? { taskId: selectedId } : {}),
   };
+}
+
+function acceptSnapshot(snapshot) {
+  serverState = snapshot;
+  const generated = Date.parse(snapshot.generatedAt);
+  serverOffset = Number.isFinite(generated) ? generated - Date.now() : 0;
+  lastUpdatedAt = new Date();
+  refreshFailed = false;
 }
 
 async function start() {
@@ -96,9 +185,7 @@ async function start() {
       await storageRemove(pendingKey);
     }
   }
-  serverState = snapshot;
-  lastUpdatedAt = new Date();
-  refreshFailed = false;
+  acceptSnapshot(snapshot);
   projectState();
   elements.loading.hidden = true;
   elements.app.hidden = false;
@@ -108,7 +195,31 @@ async function start() {
   void drainCommands();
 }
 
+function captureFields() {
+  return quickAdd(elements["task-input"].value, dayInZone(Date.now(), timeZone), view);
+}
+
+function showPreview() {
+  const fields = captureFields();
+  elements["quick-preview"].textContent = [
+    fields.date && scheduleLabel({ day: fields.date }),
+    fields.priority && `P${fields.priority}`,
+    fields.estimatedFocusIntervals && `${text.focus} × ${fields.estimatedFocusIntervals}`,
+  ].filter(Boolean).join(" · ") || text.quickExample;
+}
+
 function bindUi() {
+  elements["search-input"].addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) elements["search-input"].blur();
+  });
+  elements["search-input"].addEventListener("input", () => {
+    window.clearTimeout(searchTimer);
+    routeGeneration++;
+    loadingRoute = true;
+    render();
+    searchTimer = window.setTimeout(() => navigate(view), 250);
+  });
+  elements["task-input"].addEventListener("focus", showPreview);
   document.querySelectorAll("[data-view]").forEach((button) => {
     button.addEventListener("click", () => navigate(button.dataset.view));
   });
@@ -125,21 +236,25 @@ function bindUi() {
     event.preventDefault();
     const content = elements["task-input"].value.trim();
     if (!content) return;
+    const fields = captureFields();
     window.clearTimeout(draftTimer);
     elements["task-input"].value = "";
+    elements["task-input"].blur();
     void storageRemove(draftKey);
     haptic("impactOccurred", "light");
     try {
-      await sendCommand({ type: "task.create", content });
+      await sendCommand({ type: "task.create", ...fields });
     } catch (error) {
       if (!elements["task-input"].value) {
         elements["task-input"].value = content;
+        showPreview();
         void storageSet(draftKey, content);
       }
       showTransient(errorMessage(error));
     }
   });
   elements["task-input"].addEventListener("input", () => {
+    showPreview();
     window.clearTimeout(draftTimer);
     draftTimer = window.setTimeout(
       () => storageSet(draftKey, elements["task-input"].value),
@@ -186,7 +301,10 @@ function bindUi() {
     "click",
     () => elements["task-dialog"].close(),
   );
+  elements["close-preview"].addEventListener("click", () => elements["image-preview"].close());
   elements["task-dialog"].addEventListener("close", () => {
+    clearImages();
+    detailBusy = false;
     selectedId = null;
     editingTask = null;
     routeGeneration++;
@@ -200,31 +318,32 @@ function bindUi() {
   );
   elements["start-focus"].addEventListener("click", () => {
     const task = state.task;
-    if (!task || state.focus) return;
+    if (!task || state.focus || focusPending()) return;
     elements["task-dialog"].close();
     void navigate("focus");
     void runCommand({ type: "focus.start", taskId: task.id });
   });
   elements["focus-start"].addEventListener("click", () => {
-    if (state.focus) return;
+    if (state.focus || focusPending()) return;
     haptic("impactOccurred", "light");
     void runCommand({ type: "focus.start" });
   });
   elements["focus-toggle"].addEventListener(
     "click",
-    () =>
-      focusCommand(
-        state.focus?.interval.status === "paused" ? "resume" : "pause",
-      ),
+    () => {
+      const status = state.focus?.interval.status;
+      if (status === "ready" && state.focus.revision == null) return openApp();
+      void focusCommand(status === "ready" ? "startReady" : status === "paused" ? "resume" : "pause");
+    },
   );
-  elements["focus-stop"].addEventListener("click", () => focusCommand("stop"));
+  elements["focus-stop"].addEventListener("click", () => strictExit() ? openApp() : focusCommand("stop"));
   elements["focus-finish"].addEventListener(
     "click",
     () => focusCommand("complete"),
   );
   elements["refresh-task"].addEventListener("click", async () => {
     const id = selectedId;
-    if (await refreshUi() && selectedId === id && state.task) {
+    if (!detailBusy && await refreshUi() && !detailBusy && selectedId === id && state.task) {
       fillDetail(state.task, true);
     }
   });
@@ -264,7 +383,9 @@ function bindUi() {
 }
 
 async function navigate(nextView, nextPage = 0) {
+  window.clearTimeout(searchTimer);
   view = nextView;
+  if (!searching()) elements["search-input"].value = "";
   page = Math.max(0, nextPage);
   routeGeneration++;
   loadingRoute = true;
@@ -283,9 +404,7 @@ async function refreshSnapshot() {
   try {
     const snapshot = await api("snapshot", query());
     if (!isCurrent()) return false;
-    serverState = snapshot;
-    lastUpdatedAt = new Date();
-    refreshFailed = false;
+    acceptSnapshot(snapshot);
     page = snapshot.page ?? page;
     loadingRoute = false;
     projectState();
@@ -322,7 +441,7 @@ function sendCommand(command) {
   const queued = {
     ...command,
     id: command.id ?? crypto.randomUUID(),
-    optimisticAt: new Date().toISOString(),
+    optimisticAt: new Date(Date.now() + serverOffset).toISOString(),
   };
   return new Promise((resolve, reject) => {
     const pending = { command: queued, resolve, reject };
@@ -375,6 +494,10 @@ async function drainCommands() {
         }
         pendingCommands.shift();
         await persistPending().catch(() => {});
+        if (command.type.startsWith("focus.") && error.status === 409) {
+          // A different device may have advanced the session.
+          await refreshSnapshot().catch(() => {});
+        }
         projectState();
         render();
         pending.reject?.(error);
@@ -394,9 +517,7 @@ async function drainCommands() {
         if (selectedId && snapshot.task?.id !== selectedId) {
           snapshot.task = serverState.task;
         }
-        serverState = snapshot;
-        lastUpdatedAt = new Date();
-        refreshFailed = false;
+        acceptSnapshot(snapshot);
         page = snapshot.page ?? page;
         loadingRoute = false;
         projectState();
@@ -441,7 +562,7 @@ async function api(action, extra = {}) {
       apikey: config.supabaseAnonKey ?? "",
       "X-Telegram-Init-Data": WebApp.initData,
     },
-    body: JSON.stringify({ action, ...extra }),
+    body: JSON.stringify({ apiVersion: 1, action, ...extra }),
   });
   const payload = await response.json().catch(() => ({
     ok: false,
@@ -449,6 +570,7 @@ async function api(action, extra = {}) {
   }));
   if (!response.ok || payload.ok !== true) {
     const error = new Error(payload.code ?? "request_failed");
+    error.status = response.status;
     error.retryable = payload.code === "retry_later" ||
       response.status === 401 || response.status === 429 ||
       response.status >= 500;
@@ -460,9 +582,11 @@ async function api(action, extra = {}) {
 function render() {
   if (elements.app.hidden) return;
   const focusView = view === "focus";
-  elements["inbox-title"].textContent = view === "completed"
-    ? text.completedView
-    : text[view];
+  elements["inbox-title"].textContent = searching() ? text.search : text[view];
+  elements["search-panel"].hidden = !searching();
+  elements["search-panel"].querySelectorAll("[data-view]").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.view === view));
+  });
   elements["view-meta"].textContent = focusView
     ? text.focusHint
     : `${text.taskCount}: ${
@@ -471,10 +595,10 @@ function render() {
   document.querySelectorAll(".navigation [data-view]").forEach((button) => {
     button.setAttribute(
       "aria-current",
-      button.dataset.view === view ? "page" : "false",
+      button.dataset.view === (searching() ? "all" : view) ? "page" : "false",
     );
   });
-  elements["add-form"].hidden = focusView || view === "completed";
+  elements["add-form"].hidden = focusView || searching();
   elements["task-list"].hidden = focusView || loadingRoute;
   elements.empty.hidden = focusView || !loadingRoute && state.tasks.length > 0;
   elements.empty.textContent = loadingRoute
@@ -483,6 +607,7 @@ function render() {
     ? text.empty
     : text.emptyView;
   if (!loadingRoute && !focusView) {
+    const today = dayInZone(Date.now(), timeZone);
     elements["task-list"].replaceChildren(...state.tasks.map((task) => {
       const item = document.createElement("li");
       item.className = `task${
@@ -509,12 +634,19 @@ function render() {
       title.textContent = task.content;
       const meta = document.createElement("span");
       meta.className = "task-meta";
-      meta.textContent = [
+      const schedule = scheduleFor(task.dueJson);
+      const timing = document.createElement("span");
+      if (task.day && task.day < today && !checkbox.checked) timing.className = "overdue";
+      timing.textContent = scheduleLabel(task);
+      const extra = [
         task.projectId === "inbox" ? "" : task.projectName,
-        scheduleLabel(task),
+        schedule.recurrence || schedule.recurrenceSeriesId ? text.repeat : "",
+        focusProgress(task),
         task.priority < 4 ? `P${task.priority}` : "",
         task.id === state.focus?.run.taskId ? text.focus : "",
       ].filter(Boolean).join(" · ");
+      if (timing.textContent) meta.append(timing);
+      if (extra) meta.append((timing.textContent ? " · " : "") + extra);
       button.append(title, meta);
       const completion = document.createElement("label");
       completion.className = "task-check";
@@ -534,11 +666,18 @@ function render() {
     loadingRoute;
   const focusTask = state.focusTask ??
     state.inbox.find((task) => task.id === state.focus?.run.taskId);
-  elements["focus-task"].textContent = focusTask?.content ?? text.focus;
-  elements["focus-toggle"].textContent =
-    state.focus?.interval.status === "paused" ? text.resume : text.pause;
-  elements["focus-status"].textContent =
-    state.focus?.interval.status === "paused" ? text.paused : text.focusing;
+  const interval = state.focus?.interval;
+  const onBreak = ["shortBreak", "longBreak"].includes(interval?.type);
+  const ready = interval?.status === "ready";
+  const paused = interval?.status === "paused";
+  elements["focus-task"].textContent = onBreak ? text.breakLabel : focusTask?.content ?? text.focus;
+  elements["focus-toggle"].textContent = ready
+    ? (state.focus.revision == null ? text.openApp : onBreak ? text.startBreak : text.startFocus)
+    : paused ? text.resume : text.pause;
+  elements["focus-stop"].hidden = ready && state.focus.revision == null;
+  elements["focus-stop"].textContent = strictExit() ? text.openApp : text.stop;
+  elements["focus-status"].textContent = paused ? text.paused
+    : onBreak ? focusTask?.content ?? "" : ready ? text.focusReady : text.focusing;
   renderSyncStatus();
   elements["account-status"].textContent = state.account.linked
     ? text.linked
@@ -563,6 +702,12 @@ function renderSyncStatus() {
     messages.push(text.updatedAt.replace("{time}", time));
   }
   elements["sync-status"].textContent = messages.join(" ");
+}
+
+function focusProgress(task) {
+  const completed = task.completedFocusIntervals ?? 0;
+  if (task.estimatedFocusIntervals) return `${text.focus} ${completed}/${task.estimatedFocusIntervals}`;
+  return completed ? `${text.focus} × ${completed}` : "";
 }
 
 function scheduleLabel(task) {
@@ -599,36 +744,47 @@ function scheduleLabel(task) {
   }
 }
 
+function strictExit() {
+  return state.focus?.strictMode && state.focus.interval.status !== "ready";
+}
+
+function focusPending() {
+  return pendingCommands.some(({ command }) => command.type.startsWith("focus."));
+}
+
 function tick() {
+  const pending = focusPending();
+  elements["focus-start"].disabled = pending;
   if (!state.focus) return;
-  // A pending start has no server timestamp yet: counting down against the
-  // local guess makes the clock jump back up when the confirmation arrives.
-  const awaitingStart = pendingCommands.some((pending) =>
-    pending.command.type === "focus.start"
-  );
-  const seconds = awaitingStart
-    ? Number(state.focus.interval.plannedSeconds || 0)
-    : remainingSeconds(state.focus);
+  const { interval } = state.focus;
+  const running = interval.status === "running";
+  const awaitingStart = pendingCommands.some(({ command }) => command.type === "focus.start");
+  const seconds = awaitingStart ? Number(interval.plannedSeconds || 0)
+    : remainingSeconds(state.focus, Date.now() + serverOffset);
+  const elapsed = running && seconds === 0 && interval.plannedSeconds > 0 &&
+    Number.isFinite(Date.parse(interval.startedAt));
   elements["focus-clock"].textContent = formatClock(seconds);
-  elements["focus-finish"].hidden = seconds > 0;
-  if (seconds === 0 && !autoCompleting && !pendingCommands.length) {
-    autoCompleting = true;
-    // The server remains authoritative if the device clock runs ahead.
-    void focusCommand("complete").finally(() =>
-      window.setTimeout(() => {
-        autoCompleting = false;
-      }, 5000)
-    );
+  elements["focus-toggle"].disabled = pending || elapsed ||
+    (running && state.focus.allowPause === false);
+  elements["focus-stop"].disabled = pending;
+  elements["focus-finish"].hidden = !elapsed;
+  elements["focus-finish"].disabled = pending;
+  const key = [interval.id, interval.startedAt, interval.pausedTotalSeconds].join("/");
+  if (elapsed && !pendingCommands.length && attemptedCompletion !== key) {
+    // A rejection must not cause another automatic command on every tick.
+    attemptedCompletion = key;
+    void focusCommand("complete");
   }
 }
 
 async function focusCommand(action) {
-  if (!state.focus) return;
+  if (!state.focus || focusPending()) return;
   haptic("impactOccurred", "light");
   await runCommand({
     type: `focus.${action}`,
     runId: state.focus.run.id,
     intervalId: state.focus.interval.id,
+    focusRevision: state.focus.revision,
   });
 }
 
@@ -674,6 +830,170 @@ async function openTask(id) {
   }
 }
 
+// Images are separate sync entities. Never put bytes or signed URLs in drafts.
+function clearImages() {
+  imageSession?.abort();
+  imageSession = null;
+  elements["image-preview"].close();
+  elements["image-full"].removeAttribute("src");
+  elements["image-list"].replaceChildren();
+  elements["image-panel"].hidden = true;
+  elements["image-files"].value = "";
+  elements["image-files"].onchange = null;
+  elements["attach-images"].onclick = null;
+}
+
+function storageUrl(signed) {
+  const url = new URL(signed);
+  if (!url.pathname.startsWith("/storage/v1/object/")) throw new Error("invalid_image");
+  // Use the configured API origin, also on installations with a custom domain.
+  return new URL(url.pathname + url.search, config.supabaseUrl || url.origin);
+}
+
+function imageError(error) {
+  if (error.message === "invalid_image") return text.imageLimit;
+  if (error.message === "quota_exceeded") return text.imageQuota;
+  if (error.message === "pro_required") return text.proImages;
+  if (error.message === "link_required") return text.linkImages;
+  if (error.message === "expired_init_data" || !navigator.onLine) return errorMessage(error);
+  return text.imageError;
+}
+
+async function loadImages(taskId) {
+  clearImages();
+  imageSession = new AbortController();
+  const { signal } = imageSession;
+  const attach = elements["attach-images"];
+  const status = elements["image-status"];
+  const picker = elements["image-files"];
+  elements["image-panel"].hidden = false;
+  attach.disabled = true;
+  status.textContent = "";
+  if (!state.account.linked) {
+    attach.disabled = false;
+    attach.onclick = () => openSettings();
+    status.textContent = text.linkImages;
+    return;
+  }
+  const request = (action, fields) => api("image", { image: { action, taskId, ...fields } });
+  let info;
+  try {
+    info = await request("capabilities");
+  } catch (error) {
+    if (!signal.aborted) {
+      status.textContent = imageError(error);
+      attach.disabled = false;
+      attach.onclick = () => loadImages(taskId);
+    }
+    return;
+  }
+  if (signal.aborted) return;
+  info.images.forEach((image, index) => addImage(image, index, request, signal));
+  if (!info.canUpload) {
+    status.textContent = imageError(new Error(info.reason));
+    return;
+  }
+  attach.disabled = false;
+  attach.onclick = () => picker.click();
+  picker.onchange = async () => {
+    const files = Array.from(picker.files);
+    picker.value = "";
+    if (!files.length || signal.aborted) return;
+    if (files.some((file) => !file.size || file.size > info.maxFileBytes ||
+      !picker.accept.split(",").includes(file.type))) {
+      status.textContent = text.imageLimit;
+      return;
+    }
+    attach.disabled = true;
+    setDetailBusy(true);
+    elements["save-task"].textContent = text.uploading;
+    let failure;
+    try {
+      for (const [index, file] of files.entries()) {
+        if (signal.aborted) return;
+        status.textContent = `${text.uploading} ${index + 1}/${files.length}`;
+        const uploadId = crypto.randomUUID();
+        const upload = await request("reserveUpload", {
+          uploadId, name: file.name, bytes: file.size, contentType: file.type,
+        });
+        if (upload.finished) continue;
+        const response = await fetch(storageUrl(upload.url), {
+          method: "PUT", headers: { "content-type": file.type, "x-upsert": "false" },
+          body: file, signal: AbortSignal.timeout(180000), redirect: "error",
+        });
+        if (!response.ok) throw new Error("image_upload_failed");
+        await request("finishUpload", { uploadId });
+      }
+    } catch (error) {
+      failure = imageError(error);
+    } finally {
+      if (!signal.aborted) {
+        setDetailBusy(false);
+        const refresh = loadImages(taskId);
+        const next = imageSession;
+        await refresh;
+        if (failure && imageSession === next) status.textContent = failure;
+      }
+    }
+  };
+}
+
+function addImage(image, index, request, signal) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "task-image";
+  const name = document.createElement("span");
+  name.dir = "auto";
+  name.textContent = image.name;
+  const size = document.createElement("small");
+  size.textContent = new Intl.NumberFormat(locale, {
+    style: "unit", unit: image.bytes < 1e6 ? "kilobyte" : "megabyte", maximumFractionDigits: 1,
+  }).format(image.bytes / (image.bytes < 1e6 ? 1000 : 1e6));
+  button.append(name, size);
+  elements["image-list"].append(button);
+  let pending;
+  async function download() {
+    const result = await request("download", { attachmentId: image.id });
+    signal.throwIfAborted();
+    const response = await fetch(storageUrl(result.url), {
+      signal: AbortSignal.any([signal, AbortSignal.timeout(60000)]), redirect: "error",
+    });
+    if (!response.ok) throw new Error("image_download_failed");
+    const blob = await response.blob();
+    signal.throwIfAborted();
+    if (blob.size !== image.bytes || blob.type !== image.contentType) throw new Error("image_download_failed");
+    const url = URL.createObjectURL(blob);
+    signal.addEventListener("abort", () => URL.revokeObjectURL(url), { once: true });
+    const thumb = new Image();
+    thumb.alt = "";
+    thumb.src = url;
+    await thumb.decode();
+    signal.throwIfAborted();
+    button.prepend(thumb);
+    return url;
+  }
+  button.onclick = async () => {
+    button.disabled = true;
+    try {
+      const url = await (pending ??= download());
+      if (signal.aborted) return;
+      elements["image-name"].textContent = image.name;
+      elements["image-full"].src = url;
+      elements["image-preview"].showModal();
+    } catch (error) {
+      pending = null;
+      if (!signal.aborted) elements["image-status"].textContent = imageError(error);
+    } finally {
+      button.disabled = false;
+    }
+  };
+  // Bound automatic downloads on mobile. Larger files open on demand.
+  if (index < 4 && image.bytes <= 1_000_000) {
+    pending = download();
+    pending.catch(() => { pending = null; });
+  }
+}
+
 function detailDraftKey(id) {
   return `pomodoist.telegram.task-draft.v1.${id}`;
 }
@@ -682,6 +1002,7 @@ function detailFields() {
     content: elements["edit-title"].value,
     description: elements["edit-note"].value,
     date: elements["edit-date"].value,
+    estimate: elements["edit-estimate"].value,
     priority: Number(elements["edit-priority"].value),
   };
 }
@@ -703,13 +1024,14 @@ function fillDetail(task, refresh = false) {
     content: item.content,
     description: item.description ?? "",
     date: item.day ?? "",
+    estimate: String(item.estimatedFocusIntervals ?? ""),
     priority: item.priority,
   });
   const fields = fieldsOf(task);
   if (draft?.fields && draft.task) {
     const previous = fieldsOf(draft.task);
     for (const key of Object.keys(fields)) {
-      if (!refresh || draft.fields[key] !== previous[key]) {
+      if (Object.hasOwn(draft.fields, key) && (!refresh || draft.fields[key] !== previous[key])) {
         fields[key] = draft.fields[key];
       }
     }
@@ -718,6 +1040,7 @@ function fillDetail(task, refresh = false) {
   elements["edit-note"].value = fields.description;
   elements["edit-date"].value = fields.date;
   elements["edit-priority"].value = fields.priority;
+  elements["edit-estimate"].value = fields.estimate;
   elements["detail-error"].hidden = true;
   const schedule = scheduleFor(task.dueJson);
   elements["edit-date"].required = Boolean(schedule.recurrence);
@@ -727,12 +1050,14 @@ function fillDetail(task, refresh = false) {
   ].filter(Boolean).join(" ");
   const deadline = scheduleFor(task.deadlineJson);
   elements["detail-extra"].textContent = [
+    focusProgress(task),
     deadline.type === "date"
       ? `${text.deadline}: ${String(deadline.date).slice(0, 10)}`
       : "",
     schedule.recurrence || schedule.recurrenceSeriesId ? text.repeat : "",
   ].filter(Boolean).join(" · ");
   if (refresh && draft) saveDetailDraft();
+  void loadImages(task.id);
   updateDetailActions();
 }
 function updateDetailActions() {
@@ -758,7 +1083,7 @@ function updateDetailActions() {
     ]
   ) {
     elements[id].disabled = !task || !editingTask || detailBusy || pending ||
-      id === "start-focus" && Boolean(state.focus);
+      id === "start-focus" && (Boolean(state.focus) || focusPending());
   }
   if (task) {
     elements["detail-meta"].textContent = [
@@ -824,7 +1149,8 @@ function openSettings() {
   syncBackButton();
 }
 function goBack() {
-  if (elements["settings-dialog"].open) elements["settings-dialog"].close();
+  if (elements["image-preview"].open) elements["image-preview"].close();
+  else if (elements["settings-dialog"].open) elements["settings-dialog"].close();
   else if (elements["task-dialog"].open) elements["task-dialog"].close();
   else void navigate("inbox");
 }
@@ -881,6 +1207,8 @@ async function signOut() {
     hideToast();
     if (elements["task-dialog"].open) elements["task-dialog"].close();
     if (elements["settings-dialog"].open) elements["settings-dialog"].close();
+    window.clearTimeout(searchTimer);
+    elements["search-input"].value = "";
     view = "inbox";
     page = 0;
     selectedId = null;
@@ -889,9 +1217,7 @@ async function signOut() {
     routeGeneration++;
     serverGeneration++;
     snapshotRequest++;
-    serverState = snapshot;
-    lastUpdatedAt = new Date();
-    refreshFailed = false;
+    acceptSnapshot(snapshot);
     projectState();
   } catch (error) {
     showTransient(errorMessage(error));
@@ -942,6 +1268,7 @@ function applyText() {
   );
   elements["open-bot"].href = `https://t.me/${botName}?startapp`;
   elements["task-input"].placeholder = text.addPlaceholder;
+  elements["search-input"].placeholder = text.search;
   elements["account-button"].setAttribute("aria-label", text.settings);
   elements["close-settings"].setAttribute("aria-label", text.close);
 }
@@ -993,6 +1320,7 @@ function errorMessage(error) {
     link_conflict: text.linkConflict,
     link_expired: text.linkExpired,
     task_changed: text.changed,
+    task_blocked: text.blocked,
     task_not_found: text.notFound,
     recurring_task_requires_app: text.requiresApp,
     task_batch_too_large: text.requiresApp,
@@ -1010,9 +1338,12 @@ function haptic(method, value) {
   } catch { /* Optional on desktop. */ }
 }
 
-function storageGet(key) {
+async function storageGet(key) {
   const local = localStorage.getItem(key);
-  return local == null ? storageCall("getItem", key) : Promise.resolve(local);
+  if (local != null) return local;
+  // Recover DeviceStorage drafts/outbox in parallel with the initial snapshot.
+  if (!WebApp.DeviceStorage) await initialSdk;
+  return storageCall("getItem", key);
 }
 
 async function storageSet(key, value) {

@@ -23,6 +23,11 @@ const commands = {
   pt: [['start', 'Abrir Pomodoist']],
   ja: [['start', 'Pomodoistを開く']],
   ko: [['start', 'Pomodoist 열기']],
+  de: [['start', 'Pomodoist öffnen']],
+  es: [['start', 'Abrir Pomodoist']],
+  fr: [['start', 'Ouvrir Pomodoist']],
+  zh: [['start', '打开 Pomodoist']],
+  ar: [['start', 'فتح Pomodoist']],
 };
 export function telegramApi(token, fetcher = fetch) {
   if (!/^\d+:[A-Za-z0-9_-]+$/.test(token ?? '')) throw new Error('POMODOIST_TELEGRAM_BOT_TOKEN is required.');

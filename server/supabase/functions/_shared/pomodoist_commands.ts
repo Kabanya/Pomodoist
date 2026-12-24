@@ -34,6 +34,9 @@ export function telegramCommandOps(
       {
         content: requiredString(command, "content").trim(),
         labels: [],
+        priority: numberValue(command.priority),
+        estimatedFocusIntervals: numberValue(command.estimatedFocusIntervals),
+        dueJson: command.date == null ? null : JSON.stringify({ type: "allDay", date: command.date }),
       },
       now,
       nextUuid,

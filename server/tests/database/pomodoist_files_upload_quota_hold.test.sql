@@ -18,12 +18,15 @@ insert into pg_temp.quota_storage_buckets(id,name,public,file_size_limit)
 do $$
 declare definition text;
 begin
-  definition := pg_get_functiondef('private.pomodoist_files(jsonb)'::regprocedure);
-  definition := replace(definition,'private.pomodoist_files','pg_temp.quota_files');
+  definition := pg_get_functiondef('private.pomodoist_files_impl(jsonb,uuid)'::regprocedure);
+  definition := replace(definition,'private.pomodoist_files_impl','pg_temp.quota_files_impl');
   definition := replace(definition,'storage.buckets','pg_temp.quota_storage_buckets');
   definition := replace(definition,'storage.objects','pg_temp.quota_storage_objects');
   execute definition;
 end $$;
+create function pg_temp.quota_files(p_request jsonb) returns jsonb language sql as $$
+  select pg_temp.quota_files_impl(p_request,null);
+$$;
 do $$
 declare
   actor uuid:=gen_random_uuid(); session uuid:=gen_random_uuid(); first_upload uuid;

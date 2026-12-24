@@ -1,9 +1,10 @@
+import { taskImage, type ImageSettings } from "./images.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { pomodoistState } from "../_shared/pomodoist_state.ts";
 import type { telegramCommandOps } from "../_shared/pomodoist_commands.ts";
 import type { telegramSnapshot } from "../_shared/pomodoist_snapshots.ts";
 import { TelegramError, type TelegramIdentity, type TelegramStore } from "./pomodoist_telegram.ts";
-import { type JsonMap, type SnapshotOptions, taskOperations, taskPage, validateCommand } from "./commands.ts";
+import { type JsonMap, type SnapshotOptions, sharedFocus, taskOperations, taskPage, validateCommand } from "./commands.ts";
 
 export type TelegramRuntime = {
   pomodoistState: typeof pomodoistState;
@@ -11,7 +12,7 @@ export type TelegramRuntime = {
   telegramSnapshot: typeof telegramSnapshot;
 };
 
-export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, runtime: TelegramRuntime): TelegramStore {
+export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, runtime: TelegramRuntime, images: ImageSettings = { enabled: false }): TelegramStore {
   async function createGuest() {
     const created = await admin.auth.admin.createUser({ email: `tg-${crypto.randomUUID()}@telegram.invalid`,
       email_confirm: true, app_metadata: { account_kind: "telegram_guest" } });
@@ -43,7 +44,7 @@ export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, ru
       const { data, error } = await admin.from("sync_entities")
         .select("entity_type,entity_id,server_revision,deleted_at,data")
         .eq("user_id", userId).eq("app_id", "pomodoist").is("deleted_at", null)
-        .in("entity_type", ["task", "project", "label", "task_kanban_status", "focus_preset", "focus_run", "focus_interval"])
+        .in("entity_type", ["task", "project", "label", "task_kanban_status", "focus_preset", "focus_live", "focus_run", "focus_interval"])
         .gt("server_revision", revision).order("server_revision").limit(1000);
       if (error) throw new Error(error.message);
       entities.push(...(data ?? []));
@@ -58,7 +59,12 @@ export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, ru
     const current = await identity(account.telegramUserId) ?? account;
     if (current.linked && current.guestUserId != null) await deleteGuest(admin, current.guestUserId);
     const state = await loadState(current.userId);
-    return { account: { linked: current.linked }, ...runtime.telegramSnapshot(state, now), ...taskPage(state, now, options) };
+    const result = runtime.telegramSnapshot(state, now);
+    const shared = current.linked && sharedFocus(state);
+    if (result.focus && shared && shared.runId === result.focus.run.id && shared.intervalId === result.focus.interval.id) {
+      Object.assign(result.focus, { revision: shared.revision, allowPause: shared.allowPause, strictMode: shared.strictMode });
+    }
+    return { account: { linked: current.linked }, ...result, ...taskPage(state, now, options) };
   }
   async function hint(account: TelegramIdentity, now: Date) {
     let channel: ReturnType<SupabaseClient["channel"]> | undefined;
@@ -74,6 +80,17 @@ export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, ru
   }
   async function command(account: TelegramIdentity, value: JsonMap, now: Date, options: SnapshotOptions = {}) {
     validateCommand(value);
+    if (value.focusRevision !== undefined) {
+      if (!account.linked) throw new TelegramError("focus_changed", 409);
+      const { data, error } = await admin.rpc("pomodoist_telegram_focus", {
+        p_telegram_user_id: account.telegramUserId, p_expected_user_id: account.userId,
+        p_client_id: account.clientId, p_command: value,
+      });
+      if (error && !["42501", "22023"].includes(error.code)) throw new Error(error.message);
+      if (data?.code === "focus_not_elapsed") throw new TelegramError("focus_not_elapsed", 409);
+      if (error || data == null || data.code) throw new TelegramError("focus_changed", 409);
+      return snapshot(account, now, options);
+    }
     const commandId = String(value.id);
     let current = account;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -109,6 +126,7 @@ export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, ru
         const taskId = value.taskId as string | undefined ?? operations.find(op => op.entityType === "task")?.entityId;
         return snapshot(current, now, { ...options, taskId });
       }
+      if (pushed.error.message === "task_blocked") throw new TelegramError("task_blocked", 409);
       if (!pushed.error.message.includes("Telegram mapping changed")) {
         if (pushed.error.message.includes("Telegram Focus already active")) throw new TelegramError("focus_already_active", 409);
         throw new Error(pushed.error.message);
@@ -169,7 +187,12 @@ export function createTelegramStore(admin: SupabaseClient, webAppUrl: string, ru
     if (guestUserId != null) await deleteGuest(admin, guestUserId);
     return { linked: true, email: authenticated.data.user.email ?? null };
   }
-  return { identity, bootstrap, snapshot, command, beginLink, unlinkAccount, completeLink };
+  async function image(account: TelegramIdentity, input: JsonMap, now: Date) {
+    const result = await taskImage(admin, images, account, input);
+    if (input.action === "finishUpload") await hint(account, now);
+    return result;
+  }
+  return { identity, bootstrap, snapshot, command, image, beginLink, unlinkAccount, completeLink };
 }
 async function deleteGuest(admin: SupabaseClient, userId: string) {
   const found = await admin.auth.admin.getUserById(userId), user = found.data.user;

@@ -1,4 +1,5 @@
 /** Telegram adapters for the existing schema-v1 synchronization contract. */
+import { calendarDay } from './quick-add.js';
 export type JsonMap = Record<string, unknown>;
 export type State = {
   tasks: Map<string, JsonMap>;
@@ -11,7 +12,7 @@ export type Operation = {
   opId: string; entityType: string; entityId: string;
   operation: 'upsert' | 'delete'; payload: JsonMap; clientUpdatedAt: string;
 };
-export type SnapshotOptions = { view?: string; page?: number; timeZone?: string; taskId?: string };
+export type SnapshotOptions = { view?: string; search?: string; page?: number; timeZone?: string; taskId?: string };
 export class TelegramError extends Error {
   readonly code: string;
   readonly status: number;
@@ -26,8 +27,7 @@ function text(value: unknown, max: number, code: string): string {
   return value;
 }
 export function validDate(value: unknown): value is string {
-  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    Number.isFinite(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
+  return calendarDay(value);
 }
 function due(raw: unknown): JsonMap | null {
   if (typeof raw !== 'string') return null;
@@ -42,16 +42,34 @@ function validateDue(raw: unknown) {
     throw new TelegramError('invalid_task_schedule');
   }
 }
+function validateEstimate(value: unknown) {
+  if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > 999) throw new TelegramError('invalid_task_estimate');
+}
+function validatePriority(value: unknown) {
+  if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > 4) throw new TelegramError('invalid_task_priority');
+}
 export function validateCommand(command: JsonMap | null): asserts command is JsonMap {
-  const types = ['task.create', 'task.update', 'task.delete', 'task.complete', 'task.uncomplete', 'focus.start', 'focus.pause', 'focus.resume', 'focus.stop', 'focus.complete'];
+  const types = ['task.create', 'task.update', 'task.delete', 'task.complete', 'task.uncomplete', 'focus.start', 'focus.startReady', 'focus.pause', 'focus.resume', 'focus.stop', 'focus.complete'];
   if (!command || !types.includes(String(command.type))) throw new TelegramError('unsupported_command');
   if (!uuidPattern.test(String(command.id))) throw new TelegramError('invalid_command_id');
-  if (command.type === 'task.create') text(command.content, 2000, 'invalid_task_content');
+  if (command.type === 'task.create') {
+    text(command.content, 2000, 'invalid_task_content');
+    if (command.date !== undefined && !validDate(command.date)) throw new TelegramError('invalid_task_schedule');
+    if (command.priority !== undefined) validatePriority(command.priority);
+    if (command.estimatedFocusIntervals !== undefined) validateEstimate(command.estimatedFocusIntervals);
+  }
   if (command.type !== 'task.create' && (String(command.type).startsWith('task.') || command.type === 'focus.start' && command.taskId != null)) {
     if (!uuidPattern.test(String(command.taskId))) throw new TelegramError('invalid_task_id');
   }
   for (const key of ['runId', 'intervalId']) {
     if (command[key] !== undefined && !uuidPattern.test(String(command[key]))) throw new TelegramError('invalid_focus_id');
+  }
+  if (command.type === 'focus.startReady' || command.focusRevision !== undefined) {
+    if (!String(command.type).startsWith('focus.') || command.type === 'focus.start' ||
+        !Number.isSafeInteger(command.focusRevision) || Number(command.focusRevision) < 0 ||
+        typeof command.runId !== 'string' || typeof command.intervalId !== 'string') {
+      throw new TelegramError('invalid_focus_revision');
+    }
   }
   if (command.expectedRevision !== undefined && (!Number.isSafeInteger(command.expectedRevision) || Number(command.expectedRevision) < 0)) throw new TelegramError('invalid_task_revision');
   if (command.type === 'task.update') {
@@ -61,9 +79,10 @@ export function validateCommand(command: JsonMap | null): asserts command is Jso
       if (key === 'content') text(value, 2000, 'invalid_task_content');
       else if (key === 'description') {
         if (value !== null && (typeof value !== 'string' || value.length > 8000)) throw new TelegramError('invalid_task_description');
-      } else if (key === 'priority') {
-        if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > 4) throw new TelegramError('invalid_task_priority');
-      } else if (key === 'dueJson') validateDue(value);
+      } else if (key === 'estimatedFocusIntervals') {
+        if (value !== null) validateEstimate(value);
+      } else if (key === 'priority') validatePriority(value);
+      else if (key === 'dueJson') validateDue(value);
       else throw new TelegramError('invalid_task_patch');
     }
   }
@@ -71,8 +90,12 @@ export function validateCommand(command: JsonMap | null): asserts command is Jso
 export function snapshotOptions(value: JsonMap = {}): SnapshotOptions {
   const options: SnapshotOptions = {};
   if (value.view !== undefined) {
-    if (!['inbox', 'all', 'today', 'upcoming', 'completed'].includes(String(value.view))) throw new TelegramError('invalid_view');
+    if (!['inbox', 'all', 'today', 'upcoming', 'completed', 'any'].includes(String(value.view))) throw new TelegramError('invalid_view');
     options.view = String(value.view);
+  }
+  if (value.search !== undefined) {
+    if (typeof value.search !== 'string' || value.search.length > 200) throw new TelegramError('invalid_search');
+    options.search = value.search.trim();
   }
   if (value.page !== undefined) {
     if (!Number.isSafeInteger(value.page) || Number(value.page) < 0 || Number(value.page) > 100000) throw new TelegramError('invalid_page');
@@ -115,21 +138,33 @@ function previousStatus(state: State, taskId: string) {
   const entry = state.entities.find(e => e.entityType === 'task_kanban_status' && e.entityId === taskId);
   return entry?.data.labelId && entry.data.labelId !== 'kanban-status-done-v1' ? entry.data.labelId : 'kanban-status-backlog-v1';
 }
+export function sharedFocus(state: State) {
+  const live = state.entities.find(e => e.entityType === 'focus_live' && e.entityId === 'current')?.data;
+  const run = object(live?.run), interval = object(live?.interval), preset = object(live?.preset);
+  if (!live || !run || !active(run) || !interval || !Number.isSafeInteger(live.revision)) return null;
+  return { runId: run.id, intervalId: interval.id, revision: live.revision,
+    allowPause: preset?.allowPause !== false, strictMode: preset?.strictMode === true };
+}
+
 /** Returns null only for commands delegated to the established create/Focus logic. */
 export function taskOperations(state: State, command: JsonMap, now: Date): Operation[] | null {
   validateCommand(command);
   const type = String(command.type), id = String(command.taskId);
   if (type.startsWith('focus.')) {
     const run = [...state.focusRuns.values()].find(active);
+    // Shared sessions are server-authored. Never send these through legacy sync.
+    const shared = sharedFocus(state);
+    if (command.focusRevision !== undefined || type === 'focus.startReady' ||
+        (shared && type !== 'focus.start' && shared.runId === run?.id)) throw new TelegramError('focus_changed', 409);
     if (type === 'focus.start') {
       const task = state.tasks.get(id);
       if (command.taskId != null && (!task || task.isDeleted || task.status === 'completed')) throw new TelegramError('task_not_found', 404);
-      if (run) throw new TelegramError('focus_already_active', 409);
+      if (run || shared) throw new TelegramError('focus_already_active', 409);
     } else {
       if (!run || command.runId !== undefined && command.runId !== run.id) throw new TelegramError('focus_changed', 409);
       const interval = [...state.focusIntervals.values()].find(row => row.runId === run.id && !row.isDeleted && ['running', 'paused'].includes(String(row.status)));
       if (!interval || command.intervalId !== undefined && command.intervalId !== interval.id) throw new TelegramError('focus_changed', 409);
-      if (type === 'focus.pause' && interval.status !== 'running' || type === 'focus.resume' && interval.status !== 'paused') throw new TelegramError('focus_changed', 409);
+      if (['focus.pause', 'focus.complete'].includes(type) && interval.status !== 'running' || type === 'focus.resume' && interval.status !== 'paused') throw new TelegramError('focus_changed', 409);
     }
     return null;
   }
@@ -146,6 +181,7 @@ export function taskOperations(state: State, command: JsonMap, now: Date): Opera
   if (type === 'task.update') {
     const patch = { ...command.patch as JsonMap };
     if (typeof patch.content === 'string') patch.content = patch.content.trim();
+    if ('estimatedFocusIntervals' in patch) patch.isFocusEstimateManual = patch.estimatedFocusIntervals != null;
     if ('dueJson' in patch) {
       const before = due(task.dueJson), after = due(patch.dueJson);
       if (before?.recurrence && !after) throw new TelegramError('recurring_task_requires_app', 409);
@@ -197,7 +233,11 @@ export function taskPage(state: State, now: Date, input: SnapshotOptions) {
     const project = state.projects.get(String(task.projectId));
     return !task.isDeleted && !project?.isDeleted && !project?.isArchived;
   });
+  const search = options.search?.toLowerCase() ?? '';
   const rows = visible.filter(task => {
+    if (search && ![task.content, task.description, state.projects.get(String(task.projectId))?.name]
+      .some(value => typeof value === 'string' && value.toLowerCase().includes(search))) return false;
+    if (view === 'any') return true;
     if (view === 'completed') return task.status === 'completed';
     if (task.status === 'completed') return false;
     if (view === 'all') return true;
@@ -210,12 +250,13 @@ export function taskPage(state: State, now: Date, input: SnapshotOptions) {
   const focusTaskId = [...state.focusRuns.values()].find(active)?.taskId;
   const summarize = (row: JsonMap, detail = false) => ({ id: String(row.id), content: String(row.content ?? ''), status: String(row.status ?? 'open'),
     timeZone, projectId: row.projectId ?? null, projectName: state.projects.get(String(row.projectId))?.name ?? null,
+    estimatedFocusIntervals: row.estimatedFocusIntervals ?? null, completedFocusIntervals: row.completedFocusIntervals ?? 0,
     deadlineJson: row.deadlineJson ?? null, isFocused: row.id === focusTaskId,
     day: day(row), dueJson: row.dueJson ?? null, priority: row.priority ?? 4, revision: revisions.get(String(row.id)) ?? 0,
     ...(detail ? { description: row.description ?? null, parentId: row.parentId ?? null } : {}) });
   const selected = options.taskId ? visible.find(row => row.id === options.taskId) : undefined;
   const focusTask = visible.find(row => row.id === focusTaskId);
-  return { focusTask: focusTask ? summarize(focusTask) : null, view, timeZone, total: rows.length, page, pages, tasks: rows.slice(page * 6, page * 6 + 6).map(row => summarize(row)), task: selected ? summarize(selected, true) : null };
+  return { search: options.search ?? '', focusTask: focusTask ? summarize(focusTask) : null, view, timeZone, total: rows.length, page, pages, tasks: rows.slice(page * 6, page * 6 + 6).map(row => summarize(row)), task: selected ? summarize(selected, true) : null };
 }
 export async function stableUuid(value: string) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));

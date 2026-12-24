@@ -240,7 +240,7 @@ COMPANION_DEBUG_CONFIG   ?= .env.staging
 COMPANION_RELEASE_CONFIG ?= $(TESTFLIGHT_CONFIG)
 
 .PHONY: setup setup-env setup-flutter setup-linux run run-linux web
-.PHONY: setup-telegram telegram-configure
+.PHONY: setup-telegram telegram-configure telegram-update telegram-update-check
 .PHONY: telegram-debug telegram-local telegram-release chrome-debug chrome-run chrome-release
 .PHONY: architecture analyze test test-linux-installer test-linux-appimage test-linux-build-network test-linux-flavor-identity test-linux-packaging check format app-icons app-icons-check
 .PHONY: android web-debug web-profile web-release test-make-environments
@@ -287,6 +287,7 @@ help:
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make web' "$${reset}" 'Run Pomodoist in Chrome'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make telegram-debug' "$${reset}" 'Local Mini App through HTTPS, using the staging bot'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make telegram-local' "$${reset}" 'Mini App preview in Chrome, no tunnel or bot changes'; \
+	printf '  %s%-27s%s %s\n' "$${bold}" 'make telegram-update' "$${reset}" 'Update the production Mini App and bot code only'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make chrome-debug' "$${reset}" 'Build the staging extension and open Chrome'; \
 	printf '  %s%-27s%s %s\n' "$${bold}" 'make chrome-run' "$${reset}" 'Load the built extension and check the popup renders'; \
 	printf '\n%s%sQuality%s\n' "$${red}" "$${bold}" "$${reset}"; \
@@ -326,6 +327,7 @@ help:
 	show_command Telegram telegram-staging-deploy 'Deploy staging and configure test bot'; \
 	show_command Telegram telegram-production-release 'Production Mini App files and ZIP'; \
 	show_command Telegram telegram-production-deploy 'Deploy production and configure bot'; \
+	show_command Telegram telegram-update-check 'Compare production Mini App and bot without publishing'; \
 	for environment in staging production; do show_command All "all-$$environment-testflight" "Upload iOS + macOS ($$environment)"; done; \
 	printf '\n%sShort aliases (existing defaults)%s\n' "$${bold}" "$${reset}"; \
 	previous_platform=; \
@@ -399,6 +401,12 @@ telegram-local:
 
 telegram-release:
 	node tool/web-companions.mjs telegram release --config "$(COMPANION_RELEASE_CONFIG)"
+
+# Update only Telegram on the running production site. Keep bot registration intact.
+telegram-update telegram-update-check: TELEGRAM_ENV = production
+telegram-update telegram-update-check: telegram-release
+	@test "$(TELEGRAM_ENV)" = production || { echo 'telegram-update targets production only' >&2; exit 1; }
+	node tool/telegram-update.mjs --deploy-config "$(DEPLOY_CONFIG)" $(if $(filter telegram-update,$@),--apply,)
 
 chrome-debug:
 	node tool/web-companions.mjs chrome debug --config "$(COMPANION_DEBUG_CONFIG)" $(if $(filter 0,$(COMPANION_OPEN)),--no-open,)

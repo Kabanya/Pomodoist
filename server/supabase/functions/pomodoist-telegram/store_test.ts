@@ -3,7 +3,7 @@ import { createTelegramStore, type TelegramRuntime } from './store.ts';
 const at = new Date('2026-09-07T12:00:00Z');
 const taskId = '11111111-1111-4111-8111-111111111111';
 const commandId = '22222222-2222-4222-8222-222222222222';
-function fixture() {
+function fixture(failure = 'temporary database failure') {
   const mapping = { telegram_user_id: '42', user_id: 'account-42', client_id: 'client-42' };
   const queries: { table: string; filters: [string, unknown][] }[] = [];
   let rows = [{ entity_type: 'task', entity_id: taskId, server_revision: 1, deleted_at: null as null | string,
@@ -25,7 +25,7 @@ function fixture() {
     },
     rpc: async (name: string, args: Record<string, any>) => {
       assert.equal(name, 'push_pomodoist_telegram_changes'); pushes.push(args);
-      if (failNext) { failNext = false; return { error: { message: 'temporary database failure' }, data: null }; }
+      if (failNext) { failNext = false; return { error: { message: failure }, data: null }; }
       for (const op of args.p_operations) {
         receipts.add(op.opId);
         if (op.entityType !== 'task') continue;
@@ -147,4 +147,12 @@ Deno.test('failed unlink deletes the unused guest and keeps the linked mapping',
   assert.equal(f.creates(), 1);
   assert.equal(f.deletes(), 1);
   assert.equal((await f.store.identity('42'))?.userId, 'account-42');
+});
+
+Deno.test('a blocking rule is a permanent conflict for this command, not an outage', async () => {
+  const f = fixture('task_blocked');
+  f.failPush();
+  await assert.rejects(f.store.command(f.account, { id: commandId, type: 'task.complete', taskId }, at),
+    { message: 'task_blocked', status: 409 });
+  assert.equal(f.pushes.length, 1);
 });

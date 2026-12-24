@@ -43,6 +43,15 @@ class MakeEnvironmentsTest(unittest.TestCase):
                 command = self.dry_run(f'{platform}-{environment}-testflight')
                 self.assertIn(f'--flavor "{environment}"', command)
 
+    def test_telegram_update_is_scoped_to_telegram(self):
+        for target in ['telegram-update', 'telegram-update-check']:
+            command = self.dry_run(target)
+            self.assertIn('web-companions.mjs telegram release', command)
+            self.assertIn('telegram-update.mjs --deploy-config ".env.deploy"', command)
+            self.assertEqual('--apply' in command, target == 'telegram-update')
+            self.assertNotIn('telegram-configure', command)
+            self.assertNotIn('--key RUNNER', command)
+
     def test_help_inventory_and_removed_spellings(self):
         database = subprocess.run(['make', '-qp', 'DART=true'], cwd=ROOT, capture_output=True, text=True).stdout
         targets = set(re.findall(r'^([^\s:#=]+):', database, re.M))

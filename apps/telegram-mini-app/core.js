@@ -1,6 +1,20 @@
 const messages = {
   "ko": {
     "direction": "ltr",
+    searchStatusOpen: "미완료",
+    searchStatusCompleted: "완료",
+    searchStatusAll: "모든 상태",
+    estimate: "뽀모도로 예상 횟수",
+    search: "검색",
+    blocked: "작업이 차단되었습니다. Pomodoist에서 먼저 완료해야 할 작업을 확인하세요.",
+    attachImages: "이미지 첨부",
+    linkImages: "이미지를 첨부하려면 Pomodoist Pro 계정을 연결하세요.",
+    proImages: "이미지 첨부에는 Pomodoist Pro가 필요합니다.",
+    uploading: "업로드 중",
+    imageLimit: "20MB 이하의 JPG, PNG, GIF, WebP, BMP 또는 AVIF 이미지를 선택하세요.",
+    imageError: "이미지를 불러오지 못했습니다. 다시 시도하세요.",
+    imageQuota: "업로드 한도에 도달했습니다.",
+    quickExample: "보고서 내일 P1 2뽀",
     "today": "오늘",
     "upcoming": "예정",
     "completedView": "완료됨",
@@ -14,6 +28,8 @@ const messages = {
     "complete": "완료",
     "restore": "복원",
     "startFocus": "집중 시작",
+    breakLabel: "휴식",
+    startBreak: "휴식 시작",
     "delete": "삭제",
     "cancel": "취소",
     "deleteConfirm":
@@ -88,6 +104,20 @@ const messages = {
   },
   "ja": {
     "direction": "ltr",
+    searchStatusOpen: "未完了",
+    searchStatusCompleted: "完了",
+    searchStatusAll: "すべての状態",
+    estimate: "ポモドーロの見積もり",
+    search: "検索",
+    blocked: "このタスクはブロックされています。Pomodoist で先に完了すべきタスクを確認してください。",
+    attachImages: "画像を添付",
+    linkImages: "画像の添付には Pomodoist Pro アカウントを連携してください。",
+    proImages: "画像の添付には Pomodoist Pro が必要です。",
+    uploading: "アップロード中",
+    imageLimit: "20 MB 以下の JPG、PNG、GIF、WebP、BMP、AVIF 画像を選択してください。",
+    imageError: "画像を読み込めませんでした。もう一度お試しください。",
+    imageQuota: "アップロード上限に達しました。",
+    quickExample: "報告書 明日 P1 2ポ",
     "today": "今日",
     "upcoming": "今後の予定",
     "completedView": "完了済み",
@@ -101,6 +131,8 @@ const messages = {
     "complete": "完了にする",
     "restore": "元に戻す",
     "startFocus": "集中を開始",
+    breakLabel: "休憩",
+    startBreak: "休憩を開始",
     "delete": "削除",
     "cancel": "キャンセル",
     "deleteConfirm":
@@ -177,6 +209,20 @@ const messages = {
   },
   "pt-BR": {
     "direction": "ltr",
+    searchStatusOpen: "Abertas",
+    searchStatusCompleted: "Concluídas",
+    searchStatusAll: "Todos os status",
+    estimate: "Estimativa de pomodoros",
+    search: "Buscar",
+    blocked: "Tarefa bloqueada. Veja no Pomodoist o que concluir primeiro.",
+    attachImages: "Anexar imagens",
+    linkImages: "Vincule uma conta Pomodoist Pro para anexar imagens.",
+    proImages: "As imagens exigem o Pomodoist Pro.",
+    uploading: "Enviando",
+    imageLimit: "Escolha uma imagem JPG, PNG, GIF, WebP, BMP ou AVIF de até 20 MB.",
+    imageError: "Não foi possível carregar a imagem. Tente novamente.",
+    imageQuota: "Limite de envio atingido.",
+    quickExample: "Relatório amanhã P1 2p",
     "today": "Hoje",
     "upcoming": "Próximas",
     "completedView": "Concluídas",
@@ -190,6 +236,8 @@ const messages = {
     "complete": "Concluir",
     "restore": "Restaurar",
     "startFocus": "Iniciar foco",
+    breakLabel: "Pausa",
+    startBreak: "Iniciar pausa",
     "delete": "Excluir",
     "cancel": "Cancelar",
     "deleteConfirm":
@@ -265,6 +313,20 @@ const messages = {
   },
   en: {
     direction: "ltr",
+    searchStatusOpen: "Open",
+    searchStatusCompleted: "Completed",
+    searchStatusAll: "All statuses",
+    estimate: "Pomodoro estimate",
+    search: "Search",
+    blocked: "Task blocked. Check Pomodoist for tasks to finish first.",
+    attachImages: "Attach images",
+    linkImages: "Link a Pomodoist Pro account to attach images.",
+    proImages: "Images require Pomodoist Pro.",
+    uploading: "Uploading",
+    imageLimit: "Choose a JPG, PNG, GIF, WebP, BMP or AVIF image up to 20 MB.",
+    imageError: "Could not load the image. Try again.",
+    imageQuota: "Upload quota reached.",
+    quickExample: "Report tomorrow P1 2p",
     today: "Today",
     upcoming: "Upcoming",
     completedView: "Completed",
@@ -278,6 +340,8 @@ const messages = {
     complete: "Complete",
     restore: "Restore",
     startFocus: "Start focus",
+    breakLabel: "Break",
+    startBreak: "Start break",
     delete: "Delete",
     cancel: "Cancel",
     deleteConfirm: "Delete this task and its subtasks? This cannot be undone.",
@@ -349,6 +413,20 @@ const messages = {
   },
   ru: {
     direction: "ltr",
+    searchStatusOpen: "Открытые",
+    searchStatusCompleted: "Завершённые",
+    searchStatusAll: "Все статусы",
+    estimate: "Оценка помодоро",
+    search: "Поиск",
+    blocked: "Задача заблокирована. Откройте Pomodoist, чтобы узнать, что нужно завершить сначала.",
+    attachImages: "Прикрепить картинки",
+    linkImages: "Чтобы прикрепить картинки, привяжите аккаунт Pomodoist с подпиской Pro.",
+    proImages: "Для картинок нужна подписка Pomodoist Pro.",
+    uploading: "Загрузка",
+    imageLimit: "Выберите JPG, PNG, GIF, WebP, BMP или AVIF до 20 МБ.",
+    imageError: "Не удалось загрузить картинку. Попробуйте ещё раз.",
+    imageQuota: "Лимит загрузки исчерпан.",
+    quickExample: "Отчёт завтра P1 2п",
     today: "Сегодня",
     upcoming: "Предстоящее",
     completedView: "Завершено",
@@ -362,6 +440,8 @@ const messages = {
     complete: "Завершить",
     restore: "Восстановить",
     startFocus: "Начать фокус",
+    breakLabel: "Перерыв",
+    startBreak: "Начать перерыв",
     delete: "Удалить",
     cancel: "Отмена",
     deleteConfirm:
@@ -433,6 +513,20 @@ const messages = {
     linkExpired: "Ссылка входа устарела. Создайте новую.",
   },
   de: {
+    searchStatusOpen: "Offen",
+    searchStatusCompleted: "Erledigt",
+    searchStatusAll: "Alle Status",
+    estimate: "Pomodoro-Schätzung",
+    search: "Suche",
+    blocked: "Aufgabe blockiert. Prüfe in Pomodoist, was du zuerst erledigen musst.",
+    attachImages: "Bilder anhängen",
+    linkImages: "Verknüpfe ein Pomodoist Pro-Konto, um Bilder anzuhängen.",
+    proImages: "Bilder erfordern Pomodoist Pro.",
+    uploading: "Hochladen",
+    imageLimit: "Wähle ein JPG-, PNG-, GIF-, WebP-, BMP- oder AVIF-Bild bis 20 MB.",
+    imageError: "Bild konnte nicht geladen werden. Versuche es erneut.",
+    imageQuota: "Upload-Limit erreicht.",
+    quickExample: "Bericht morgen P1 2p",
     today: "Heute",
     upcoming: "Demnächst",
     completedView: "Erledigt",
@@ -446,6 +540,8 @@ const messages = {
     complete: "Erledigen",
     restore: "Wiederherstellen",
     startFocus: "Fokus starten",
+    breakLabel: "Pause",
+    startBreak: "Pause starten",
     delete: "Löschen",
     cancel: "Abbrechen",
     deleteConfirm: "Diese Aufgabe und ihre Unteraufgaben endgültig löschen?",
@@ -521,6 +617,20 @@ const messages = {
     linkExpired: "Der Anmeldelink ist abgelaufen.",
   },
   es: {
+    searchStatusOpen: "Abiertas",
+    searchStatusCompleted: "Completadas",
+    searchStatusAll: "Todos los estados",
+    estimate: "Estimación de pomodoros",
+    search: "Buscar",
+    blocked: "Tarea bloqueada. Consulta en Pomodoist qué debes completar primero.",
+    attachImages: "Adjuntar imágenes",
+    linkImages: "Vincula una cuenta de Pomodoist Pro para adjuntar imágenes.",
+    proImages: "Las imágenes requieren Pomodoist Pro.",
+    uploading: "Subiendo",
+    imageLimit: "Elige una imagen JPG, PNG, GIF, WebP, BMP o AVIF de hasta 20 MB.",
+    imageError: "No se pudo cargar la imagen. Inténtalo de nuevo.",
+    imageQuota: "Se alcanzó el límite de carga.",
+    quickExample: "Informe mañana P1 2p",
     today: "Hoy",
     upcoming: "Próximamente",
     completedView: "Completadas",
@@ -534,6 +644,8 @@ const messages = {
     complete: "Completar",
     restore: "Restaurar",
     startFocus: "Iniciar enfoque",
+    breakLabel: "Descanso",
+    startBreak: "Iniciar descanso",
     delete: "Eliminar",
     cancel: "Cancelar",
     deleteConfirm:
@@ -610,6 +722,20 @@ const messages = {
     linkExpired: "El enlace de acceso caducó.",
   },
   fr: {
+    searchStatusOpen: "En cours",
+    searchStatusCompleted: "Terminées",
+    searchStatusAll: "Tous les statuts",
+    estimate: "Estimation en pomodoros",
+    search: "Rechercher",
+    blocked: "Tâche bloquée. Consultez Pomodoist pour savoir quoi terminer en premier.",
+    attachImages: "Joindre des images",
+    linkImages: "Associez un compte Pomodoist Pro pour joindre des images.",
+    proImages: "Les images nécessitent Pomodoist Pro.",
+    uploading: "Envoi en cours",
+    imageLimit: "Choisissez une image JPG, PNG, GIF, WebP, BMP ou AVIF de 20 Mo maximum.",
+    imageError: "Impossible de charger l’image. Réessayez.",
+    imageQuota: "Limite d’envoi atteinte.",
+    quickExample: "Rapport demain P1 2p",
     today: "Aujourd’hui",
     upcoming: "À venir",
     completedView: "Terminées",
@@ -623,6 +749,8 @@ const messages = {
     complete: "Terminer",
     restore: "Restaurer",
     startFocus: "Démarrer le focus",
+    breakLabel: "Pause",
+    startBreak: "Commencer la pause",
     delete: "Supprimer",
     cancel: "Annuler",
     deleteConfirm:
@@ -698,6 +826,20 @@ const messages = {
     linkExpired: "Le lien de connexion a expiré.",
   },
   zh: {
+    searchStatusOpen: "未完成",
+    searchStatusCompleted: "已完成",
+    searchStatusAll: "所有状态",
+    estimate: "番茄钟预估",
+    search: "搜索",
+    blocked: "任务已被阻止。请在 Pomodoist 中查看需要先完成的任务。",
+    attachImages: "添加图片",
+    linkImages: "请关联 Pomodoist Pro 账户以添加图片。",
+    proImages: "添加图片需要 Pomodoist Pro。",
+    uploading: "正在上传",
+    imageLimit: "请选择不超过 20 MB 的 JPG、PNG、GIF、WebP、BMP 或 AVIF 图片。",
+    imageError: "图片加载失败，请重试。",
+    imageQuota: "已达到上传上限。",
+    quickExample: "报告 明天 P1 2番",
     today: "今天",
     upcoming: "即将到来",
     completedView: "已完成",
@@ -711,6 +853,8 @@ const messages = {
     complete: "完成",
     restore: "恢复",
     startFocus: "开始专注",
+    breakLabel: "休息",
+    startBreak: "开始休息",
     delete: "删除",
     cancel: "取消",
     deleteConfirm: "删除此任务及其子任务？此操作无法撤销。",
@@ -778,6 +922,20 @@ const messages = {
     linkExpired: "登录链接已过期。",
   },
   ar: {
+    searchStatusOpen: "مفتوحة",
+    searchStatusCompleted: "مكتملة",
+    searchStatusAll: "كل الحالات",
+    estimate: "تقدير جلسات بومودورو",
+    search: "بحث",
+    blocked: "المهمة محظورة. افتح Pomodoist لمعرفة ما يجب إكماله أولاً.",
+    attachImages: "إرفاق صور",
+    linkImages: "اربط حساب Pomodoist Pro لإرفاق الصور.",
+    proImages: "تتطلب الصور اشتراك Pomodoist Pro.",
+    uploading: "جارٍ الرفع",
+    imageLimit: "اختر صورة JPG أو PNG أو GIF أو WebP أو BMP أو AVIF بحجم يصل إلى 20 ميغابايت.",
+    imageError: "تعذّر تحميل الصورة. أعد المحاولة.",
+    imageQuota: "تم بلوغ حد الرفع.",
+    quickExample: "التقرير غدا P1 2ب",
     today: "اليوم",
     upcoming: "القادمة",
     completedView: "المكتملة",
@@ -791,6 +949,8 @@ const messages = {
     complete: "إكمال",
     restore: "استعادة",
     startFocus: "بدء التركيز",
+    breakLabel: "استراحة",
+    startBreak: "بدء الاستراحة",
     delete: "حذف",
     cancel: "إلغاء",
     deleteConfirm:
@@ -874,8 +1034,11 @@ export function textFor(languageCode = "en") {
 export function remainingSeconds(focus, now = Date.now()) {
   const interval = focus?.interval;
   if (!interval) return 0;
+  const planned = Math.max(0, Number(interval.plannedSeconds) || 0);
+  // A ready interval is stamped when it was created, not when it starts.
+  if (interval.status === "ready") return planned;
   const startedAt = Date.parse(interval.startedAt);
-  if (!Number.isFinite(startedAt)) return 0;
+  if (!Number.isFinite(startedAt)) return planned;
   const effectiveNow = interval.status === "paused"
     ? Date.parse(interval.pausedAt) || now
     : now;
@@ -884,7 +1047,7 @@ export function remainingSeconds(focus, now = Date.now()) {
     Math.floor((effectiveNow - startedAt) / 1000) -
       Number(interval.pausedTotalSeconds || 0),
   );
-  return Math.max(0, Number(interval.plannedSeconds || 0) - elapsed);
+  return Math.max(0, planned - elapsed);
 }
 
 export function formatClock(seconds) {
@@ -922,8 +1085,10 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
         content: command.content.trim(),
         projectId: "inbox",
         status: "open",
-        priority: 4,
-        day: "",
+        priority: command.priority ?? 4,
+        estimatedFocusIntervals: command.estimatedFocusIntervals ?? null,
+        day: command.date ?? "",
+        dueJson: command.date ? JSON.stringify({ type: "allDay", date: command.date }) : null,
         createdAt: timestamp,
         optimistic: true,
       };
@@ -945,7 +1110,9 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
       const result = rows.map((row) => row.id === id ? task : row).filter(
         Boolean,
       );
-      if (task && !result.some((row) => row.id === id)) result.push(task);
+      // Search results can match a comment omitted from the compact row.
+      // Let the server decide membership for rows outside the current page.
+      if (task && !state.search && !result.some((row) => row.id === id)) result.push(task);
       return result.filter((row) =>
         matchesView(row, view, state.timeZone, now)
       );
@@ -967,8 +1134,14 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
       ...(state.focusTask?.id === id ? { focusTask: task } : {}),
     };
   }
+  if (command.type.startsWith("focus.") && (
+    command.runId && command.runId !== state.focus?.run.id ||
+    command.intervalId && command.intervalId !== state.focus?.interval.id ||
+    command.focusRevision != null && command.focusRevision !== state.focus?.revision
+  )) return state;
   switch (command.type) {
     case "focus.start":
+      if (state.focus) return state;
       return {
         ...state,
         focus: {
@@ -990,7 +1163,7 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
         },
       };
     case "focus.pause":
-      return state.focus == null ? state : {
+      return state.focus?.interval.status !== "running" ? state : {
         ...state,
         focus: {
           ...state.focus,
@@ -1003,7 +1176,7 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
         },
       };
     case "focus.resume": {
-      if (state.focus == null) return state;
+      if (state.focus?.interval.status !== "paused") return state;
       const pausedAt = Date.parse(state.focus.interval.pausedAt);
       const pausedSeconds = Number.isFinite(pausedAt)
         ? Math.max(0, Math.floor((Date.parse(timestamp) - pausedAt) / 1000))
@@ -1025,8 +1198,10 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
       };
     }
     case "focus.stop":
-    case "focus.complete":
-      return { ...state, focus: null };
+      // A shared session stays visible until the server confirms the stop.
+      return state.focus?.revision != null ? state : { ...state, focus: null };
+    // Completion may advance to a break. Keep the current clock until the
+    // authoritative response tells us which interval comes next.
     default:
       return state;
   }
@@ -1044,7 +1219,7 @@ export function scheduleFor(raw) {
 }
 
 export function taskPatch(task, fields) {
-  /** @type {{content?: string, description?: string | null, priority?: number, dueJson?: string | null}} */
+  /** @type {{content?: string, description?: string | null, priority?: number, estimatedFocusIntervals?: number | null, dueJson?: string | null}} */
   const patch = {};
   if (fields.content.trim() !== task.content) {
     patch.content = fields.content.trim();
@@ -1053,6 +1228,9 @@ export function taskPatch(task, fields) {
     patch.description = fields.description || null;
   }
   if (fields.priority !== task.priority) patch.priority = fields.priority;
+  if (fields.estimate !== undefined && fields.estimate !== String(task.estimatedFocusIntervals ?? "")) {
+    patch.estimatedFocusIntervals = fields.estimate ? Number(fields.estimate) : null;
+  }
   if (fields.date !== (task.day ?? "")) {
     patch.dueJson = fields.date
       ? JSON.stringify({ type: "allDay", date: fields.date })
@@ -1061,7 +1239,7 @@ export function taskPatch(task, fields) {
   return patch;
 }
 
-function dayInZone(value, timeZone = "UTC") {
+export function dayInZone(value, timeZone = "UTC") {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone,
     year: "numeric",
@@ -1083,6 +1261,7 @@ function scheduleDay(raw, timeZone) {
 }
 
 function matchesView(task, view = "inbox", timeZone, now) {
+  if (view === "any") return true;
   if (view === "completed") return task.status === "completed";
   if (task.status === "completed") return false;
   if (view === "all") return true;

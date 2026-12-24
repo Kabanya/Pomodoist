@@ -19,7 +19,10 @@ const admin = createClient(supabaseUrl, serviceRoleKey, {
   auth: { persistSession: false, autoRefreshToken: false },
   global: { fetch: (input, init) => fetch(input, { ...init, signal: (init && "signal" in init ? init.signal : undefined) ?? AbortSignal.timeout(10000) }) },
 });
-const store = createTelegramStore(admin, webAppUrl, telegramRuntime);
+const store = createTelegramStore(admin, webAppUrl, telegramRuntime, {
+  enabled: Deno.env.get("POMODOIST_FILES_STORAGE_ENABLED") === "true",
+  publicUrl: Deno.env.get("SUPABASE_PUBLIC_URL"),
+});
 const call = createTelegramApi(botToken, fetch, Deno.env.get("POMODOIST_TELEGRAM_API_BASE_URL") ?? "https://api.telegram.org");
 Deno.serve(request => isTelegramWebhookRequest(request)
   ? handleTelegramWebhook(request, {

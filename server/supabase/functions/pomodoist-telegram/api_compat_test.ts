@@ -72,3 +72,17 @@ Deno.test('Mini App accepts the supported Unicode comment length while bounding 
   assert.equal((await handlePomodoistTelegram(await request(body), f.deps)).status, 200);
   assert.equal((await handlePomodoistTelegram(await request({ padding: 'x'.repeat(50000) }), f.deps)).status, 413);
 });
+
+Deno.test('image requests use the authenticated Telegram identity and never cache signed URLs', async () => {
+  const f = fixture();
+  const image = { action: 'capabilities', taskId: 'test' };
+  f.store.image = async (account, input) => {
+    assert.equal(account.userId, 'guest-42');
+    assert.deepEqual(input, image);
+    return { images: [] };
+  };
+  const result = await handlePomodoistTelegram(await request({ action: 'image', image, userId: 'other' }), f.deps);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get('cache-control'), 'no-store');
+  assert.deepEqual(await result.json(), { ok: true, data: { images: [] } });
+});
