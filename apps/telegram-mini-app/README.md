@@ -45,6 +45,32 @@ Inspect `build/telegram/debug/tunnel.log` for DNS or connection errors. Quick
 Tunnels need working DNS and outbound access to Cloudflare; an HTTP proxy alone
 does not provide the tunnel's DNS/transport connectivity.
 
+## Update hosted Telegram
+
+Run `make telegram-update` from the repository root to publish the current
+working tree to production. Run `make telegram-update-check` to build and
+compare without publishing. Both commands check the production bot identity,
+menu, webhook, signed API boundary and required Telegram migrations.
+
+The updater compares the deployed function with its local Deno dependency
+graph. If they differ, it checks and tests the code, deploys just
+`pomodoist-telegram` and verifies the downloaded sources. It backs up changed
+Mini App assets under `/var/backups/pomodoist/` on the web host, publishes the
+entry point last and verifies the public files. It leaves bot registration,
+database schema, web runtime configuration and Git branches unchanged.
+
+This updates the running web container. A later web image deployment replaces
+the files. Include the same changes in the web release branch or rerun the
+updater after replacing the container.
+
+On a new deployment machine, use Node 22+, Deno, an authenticated Supabase CLI
+with `functions download --use-api` and `db query --linked --project-ref`,
+OpenSSH, tar and zip. Set `DEPLOY__TELEGRAM_SSH` to an SSH destination with
+Docker and backup directory access. Set `DEPLOY__TELEGRAM_SSH_KEY` to an
+absolute identity file path if needed. Store these in the ignored `.env.setup`
+along with the production Telegram and TestFlight profiles. Run
+`make setup-telegram` and verify the host key before the first update.
+
 ## Release artifact
 
 ```sh
@@ -72,7 +98,7 @@ contents out of browser drafts and the offline command queue.
 ## Checks
 
 ```sh
-node --test tool/web-companions.test.mjs tool/configure-telegram-bot.test.mjs
+node --test tool/web-companions.test.mjs tool/configure-telegram-bot.test.mjs tool/telegram-update.test.mjs
 npm --prefix chrome-extension test
 node tool/test-telegram-mini-app.mjs
 ```

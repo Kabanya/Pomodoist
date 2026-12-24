@@ -135,6 +135,11 @@ and then configures `@pomodoist_test_bot`; `make telegram-production-deploy` doe
 the same for production and `@pomodoist_bot`. `make deploy-all` deploys both
 environments and then configures both Telegram bots.
 
+For code changes to the existing production bot and Mini App, use
+[`make telegram-update`](../../../../apps/telegram-mini-app/README.md#update-hosted-telegram).
+It checks the existing webhook and menu, preserves pending updates and skips
+unchanged components. Use `make telegram-update-check` for a preview.
+
 Deploy the updated **existing** function and configure these server-only values:
 
 ```dotenv
