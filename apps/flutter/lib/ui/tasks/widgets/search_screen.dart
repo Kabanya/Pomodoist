@@ -168,7 +168,11 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                 key: ValueKey(scope),
                 builder: (context, motion) {
                   final visibleItems = <String, TaskItem>{
-                    for (final task in motion.retainedTasks) task.id: task,
+                    // Only a deletion needs a row after it leaves the results.
+                    for (final task in motion.retainedTasks)
+                      if (motion.eventFor(task.id)?.kind ==
+                          TaskMotionKind.deleted)
+                        task.id: task,
                     for (final task in items) task.id: task,
                   }.values.toList();
                   if (visibleItems.isEmpty) {
