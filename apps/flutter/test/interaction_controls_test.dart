@@ -53,6 +53,7 @@ import 'package:pomodoist/domain/models/tasks/project_colors.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/ui/tasks/widgets/browse_screen.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_motion.dart';
+import 'package:pomodoist/ui/tasks/view_models/task_search.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_bar.dart'
     show QuickAddBar, QuickAddComposer;
 import 'package:pomodoist/ui/tasks/view_models/task_selection_view_model.dart';
@@ -2025,6 +2026,56 @@ void main() {
           .defaultDate,
       day,
     );
+  });
+
+  testWidgets('search drops rows that stop matching the status filter', (
+    tester,
+  ) async {
+    late GoRouter router;
+    final open = _task('match', 'Search match');
+    final done = _task(open.id, open.content, status: 'completed');
+    final updates = StreamController<List<TaskItem>>.broadcast();
+    addTearDown(updates.close);
+    final harness = await _pumpApp(
+      tester,
+      onRouter: (value) => router = value,
+      tasks: [done],
+      taskStream: updates.stream,
+    );
+    router.go('/search?q=match');
+    await _pumpFrames(tester);
+    updates.add([done]);
+    await _pumpFrames(tester);
+
+    Future<void> selectStatus(String label) async {
+      await tester.tap(find.byType(DropdownButton<TaskSearchStatus>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    final toggle = find.byKey(const Key('task-completion-control-match'));
+    await selectStatus('Completed');
+    await tester.tap(toggle);
+    // Let the row register its motion event before the query stream updates.
+    await _pumpFrames(tester);
+    expect(harness.taskRepository.uncompletedTaskIds, [open.id]);
+    updates.add([open]);
+    await _pumpFrames(tester);
+    expect(toggle, findsNothing);
+    expect(find.text('No matching tasks'), findsOneWidget);
+
+    await selectStatus('Open');
+    await tester.tap(toggle);
+    await _pumpFrames(tester);
+    expect(harness.taskRepository.completedTaskIds, [done.id]);
+    updates.add([done]);
+    await _pumpFrames(tester);
+    expect(toggle, findsNothing);
+    expect(find.text('No matching tasks'), findsOneWidget);
+
+    await selectStatus('All statuses');
+    expect(toggle, findsOneWidget);
   });
 
   testWidgets('timeline live task replaces an older retained snapshot', (
