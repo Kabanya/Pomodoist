@@ -96,6 +96,79 @@ async function serve(route) {
   }
 }
 await page.route('**/*', serve);
+async function checkSharedFocus() {
+  const view = await context.newPage();
+  view.setDefaultTimeout(5000);
+  view.on('pageerror', error => errors.push(error.message));
+  // The phone clock is two hours ahead of the server.
+  await view.clock.install({ time: new Date(Date.now() + 7200000) });
+  const old = new Date(Date.now() - 86400000).toISOString();
+  const focus = { revision: 12, run: { id: id(80), status: 'active' },
+    interval: { id: id(81), status: 'ready', type: 'work', plannedSeconds: 1500, startedAt: old } };
+  const sent = [];
+  let release, snapshots = 0;
+  await view.route('**/*', async route => {
+    if (!route.request().url().endsWith('/pomodoist-telegram')) return serve(route);
+    const { command } = route.request().postDataJSON();
+    if (command) {
+      sent.push(command.type);
+      validateCommand(command);
+      assert.equal(command.focusRevision, focus.revision);
+      assert.equal(command.intervalId, focus.interval.id);
+      if (command.type === 'focus.complete') {
+        return route.fulfill({ status: 409, json: { ok: false, code: 'focus_changed' } });
+      }
+      assert.equal(command.type, 'focus.startReady');
+      await new Promise(resolve => { release = resolve; });
+      focus.revision++;
+      Object.assign(focus.interval, { status: 'running', startedAt: new Date().toISOString() });
+    } else snapshots++;
+    const data = { ...fixture.snapshot({}), account: { linked: true }, focus };
+    await route.fulfill({ json: { ok: true, data } });
+  });
+  const clock = view.locator('#focus-clock'), toggle = view.locator('#focus-toggle');
+  const reload = async () => {
+    await view.reload();
+    await view.locator('#app:not([hidden])').waitFor();
+  };
+  await view.goto('https://mini.example/telegram/');
+  await clock.waitFor();
+  await view.clock.runFor(12000);
+  assert.equal(await clock.textContent(), '25:00');
+  assert.equal(await toggle.textContent(), 'Начать фокус');
+  assert.deepEqual(sent, []);
+  const request = view.waitForRequest('**/pomodoist-telegram');
+  await toggle.evaluate(button => { button.click(); button.click(); });
+  await request;
+  assert.equal(await toggle.isDisabled(), true);
+  assert.deepEqual(sent, ['focus.startReady']);
+  release();
+  await toggle.filter({ hasText: 'Пауза' }).waitFor();
+  await view.clock.runFor(2100);
+  assert.match(await clock.textContent(), /^24:5[6-9]$/);
+  Object.assign(focus.interval, { status: 'paused', startedAt: old, pausedAt: new Date().toISOString() });
+  await reload();
+  await view.clock.runFor(8000);
+  assert.equal(await clock.textContent(), '00:00');
+  assert.equal(await toggle.textContent(), 'Продолжить');
+  assert.deepEqual(sent, ['focus.startReady']);
+  focus.interval.status = 'running';
+  const before = snapshots;
+  await reload();
+  await view.waitForFunction(() => !localStorage.getItem('pomodoist.telegram.pending.v1'));
+  await view.clock.runFor(12000);
+  assert.equal(await clock.isVisible(), true);
+  assert.equal(snapshots, before + 2); // Reload + one conflict reconciliation.
+  assert.deepEqual(sent, ['focus.startReady', 'focus.complete']);
+  focus.revision++;
+  Object.assign(focus.interval, { id: id(82), type: 'shortBreak', status: 'ready', plannedSeconds: 300 });
+  await view.evaluate(() => window.testTelegram.handlers.activated());
+  await toggle.filter({ hasText: 'Начать перерыв' }).waitFor();
+  await view.clock.runFor(8000);
+  assert.equal(await clock.textContent(), '05:00');
+  assert.deepEqual(sent, ['focus.startReady', 'focus.complete']);
+  await view.close();
+}
 async function checkStartup() {
   // Start without an injected SDK, as in a fresh Telegram webview.
   const launch = await browser.newPage({ locale: 'en-US' });
@@ -108,19 +181,25 @@ async function checkStartup() {
     window.TelegramWebviewProxy = { postEvent(name) { window.events.push(name); } };
   });
   const requests = [];
-  let sdk;
+  let sdk, unblock;
+  const blocked = new Promise(resolve => { unblock = resolve; });
   await launch.route('**/*', async route => {
     const url = new URL(route.request().url());
+    if (url.pathname === '/telegram/core.js') await blocked;
     if (url.hostname === 'telegram.org') { sdk = route; return; }
     if (url.pathname.endsWith('/pomodoist-telegram')) requests.push(route.request().headers()['x-telegram-init-data']);
     return serve(route);
   });
   await launch.goto('https://mini.example/telegram/#' + hash, { waitUntil: 'commit' });
+  await launch.waitForFunction(() => window.events.includes('web_app_ready'));
+  assert.equal(await launch.locator('#boot').isVisible(), true);
+  assert.deepEqual(requests, []);
+  unblock();
   await launch.locator('#app:not([hidden])').waitFor();
   assert.equal(await launch.evaluate(() => document.readyState), 'complete');
   assert.equal(await launch.locator('html').getAttribute('lang'), 'ru');
   assert.deepEqual(requests, [initData]);
-  assert.ok(await launch.evaluate(() => window.events.includes('web_app_ready')));
+  assert.equal(await launch.evaluate(() => window.events.filter(e => e === 'web_app_ready').length), 1);
   await sdk.fulfill({ contentType: 'text/javascript', body: telegramStubSource.replace("'signed-fixture'", JSON.stringify(initData)) });
   await launch.waitForFunction(() => window.testTelegram?.handlers.themeChanged !== undefined);
   assert.deepEqual(requests, [initData]);
@@ -137,6 +216,7 @@ const synced = () => page.waitForFunction(() => !localStorage.getItem('pomodoist
 const output = process.env.TELEGRAM_SCREENSHOT_DIR;
 try {
   await checkStartup();
+  await checkSharedFocus();
   await page.goto('https://mini.example/telegram/');
   await page.locator('#app:not([hidden])').waitFor();
   assert.equal(await page.title(), 'Pomodoist-Stg');
@@ -405,5 +485,5 @@ try {
     )].every(el => el.scrollWidth <= el.clientWidth + 1)), language);
   }
   assert.deepEqual(errors, []);
-  console.log('Mini App browser checks passed: delayed SDK, task images, task lifecycle, Quick Add, search, blocking, drafts, conflicts, focus, replay, linking, logout, polling, themes, mobile layout.');
+  console.log('Mini App browser checks passed: delayed modules and SDK, shared Focus, task images, task lifecycle, Quick Add, search, blocking, drafts, conflicts, focus, replay, linking, logout, polling, themes, mobile layout.');
 } finally { await browser.close(); }

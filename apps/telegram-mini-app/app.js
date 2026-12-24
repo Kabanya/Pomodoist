@@ -18,10 +18,12 @@ document.querySelector(".navigation").setAttribute("aria-label", appName);
 // Keep the external SDK off the webview's load path. A slow telegram.org
 // must not keep Telegram's native splash over the Mini App.
 const sdk = loadTelegram();
-let WebApp = await Promise.race([
+let WebApp = window.Telegram?.WebApp ?? launchBridge();
+const initialSdk = Promise.race([
   sdk,
   new Promise((resolve) => setTimeout(resolve, 900)),
-]) ?? launchBridge();
+]);
+if (!WebApp.initData) WebApp = await initialSdk ?? WebApp;
 const telegramContext = typeof WebApp?.initData === "string" &&
   WebApp.initData.length > 0;
 const locale = localeFor(
@@ -50,8 +52,8 @@ let routeGeneration = 0, serverGeneration = 0, snapshotRequest = 0;
 let snapshotsInFlight = 0, lastUpdatedAt = null, refreshFailed = false;
 let busy = false,
   loadingRoute = false,
-  detailBusy = false,
-  autoCompleting = false;
+  detailBusy = false;
+let attemptedCompletion, serverOffset = 0;
 let searchTimer, lastCompleted = null, toastTimer, draftTimer, clockTimer, refreshTimer;
 let storageWrites = Promise.resolve();
 let imageSession;
@@ -59,7 +61,8 @@ let imageSession;
 document.documentElement.lang = locale;
 document.documentElement.dir = text.direction;
 applyText();
-WebApp.ready();
+if (!elements.boot?.dataset.ready) WebApp.ready();
+if (elements.boot) elements.boot.hidden = true;
 applyTheme();
 if (!telegramContext) {
   elements.loading.hidden = true;
@@ -156,6 +159,14 @@ function query() {
   };
 }
 
+function acceptSnapshot(snapshot) {
+  serverState = snapshot;
+  const generated = Date.parse(snapshot.generatedAt);
+  serverOffset = Number.isFinite(generated) ? generated - Date.now() : 0;
+  lastUpdatedAt = new Date();
+  refreshFailed = false;
+}
+
 async function start() {
   const [draft, pending, snapshot] = await Promise.all([
     storageGet(draftKey),
@@ -174,9 +185,7 @@ async function start() {
       await storageRemove(pendingKey);
     }
   }
-  serverState = snapshot;
-  lastUpdatedAt = new Date();
-  refreshFailed = false;
+  acceptSnapshot(snapshot);
   projectState();
   elements.loading.hidden = true;
   elements.app.hidden = false;
@@ -309,24 +318,25 @@ function bindUi() {
   );
   elements["start-focus"].addEventListener("click", () => {
     const task = state.task;
-    if (!task || state.focus) return;
+    if (!task || state.focus || focusPending()) return;
     elements["task-dialog"].close();
     void navigate("focus");
     void runCommand({ type: "focus.start", taskId: task.id });
   });
   elements["focus-start"].addEventListener("click", () => {
-    if (state.focus) return;
+    if (state.focus || focusPending()) return;
     haptic("impactOccurred", "light");
     void runCommand({ type: "focus.start" });
   });
   elements["focus-toggle"].addEventListener(
     "click",
-    () =>
-      focusCommand(
-        state.focus?.interval.status === "paused" ? "resume" : "pause",
-      ),
+    () => {
+      const status = state.focus?.interval.status;
+      if (status === "ready" && state.focus.revision == null) return openApp();
+      void focusCommand(status === "ready" ? "startReady" : status === "paused" ? "resume" : "pause");
+    },
   );
-  elements["focus-stop"].addEventListener("click", () => focusCommand("stop"));
+  elements["focus-stop"].addEventListener("click", () => strictExit() ? openApp() : focusCommand("stop"));
   elements["focus-finish"].addEventListener(
     "click",
     () => focusCommand("complete"),
@@ -394,9 +404,7 @@ async function refreshSnapshot() {
   try {
     const snapshot = await api("snapshot", query());
     if (!isCurrent()) return false;
-    serverState = snapshot;
-    lastUpdatedAt = new Date();
-    refreshFailed = false;
+    acceptSnapshot(snapshot);
     page = snapshot.page ?? page;
     loadingRoute = false;
     projectState();
@@ -433,7 +441,7 @@ function sendCommand(command) {
   const queued = {
     ...command,
     id: command.id ?? crypto.randomUUID(),
-    optimisticAt: new Date().toISOString(),
+    optimisticAt: new Date(Date.now() + serverOffset).toISOString(),
   };
   return new Promise((resolve, reject) => {
     const pending = { command: queued, resolve, reject };
@@ -486,6 +494,10 @@ async function drainCommands() {
         }
         pendingCommands.shift();
         await persistPending().catch(() => {});
+        if (command.type.startsWith("focus.") && error.status === 409) {
+          // A different device may have advanced the session.
+          await refreshSnapshot().catch(() => {});
+        }
         projectState();
         render();
         pending.reject?.(error);
@@ -505,9 +517,7 @@ async function drainCommands() {
         if (selectedId && snapshot.task?.id !== selectedId) {
           snapshot.task = serverState.task;
         }
-        serverState = snapshot;
-        lastUpdatedAt = new Date();
-        refreshFailed = false;
+        acceptSnapshot(snapshot);
         page = snapshot.page ?? page;
         loadingRoute = false;
         projectState();
@@ -560,6 +570,7 @@ async function api(action, extra = {}) {
   }));
   if (!response.ok || payload.ok !== true) {
     const error = new Error(payload.code ?? "request_failed");
+    error.status = response.status;
     error.retryable = payload.code === "retry_later" ||
       response.status === 401 || response.status === 429 ||
       response.status >= 500;
@@ -655,11 +666,18 @@ function render() {
     loadingRoute;
   const focusTask = state.focusTask ??
     state.inbox.find((task) => task.id === state.focus?.run.taskId);
-  elements["focus-task"].textContent = focusTask?.content ?? text.focus;
-  elements["focus-toggle"].textContent =
-    state.focus?.interval.status === "paused" ? text.resume : text.pause;
-  elements["focus-status"].textContent =
-    state.focus?.interval.status === "paused" ? text.paused : text.focusing;
+  const interval = state.focus?.interval;
+  const onBreak = ["shortBreak", "longBreak"].includes(interval?.type);
+  const ready = interval?.status === "ready";
+  const paused = interval?.status === "paused";
+  elements["focus-task"].textContent = onBreak ? text.breakLabel : focusTask?.content ?? text.focus;
+  elements["focus-toggle"].textContent = ready
+    ? (state.focus.revision == null ? text.openApp : onBreak ? text.startBreak : text.startFocus)
+    : paused ? text.resume : text.pause;
+  elements["focus-stop"].hidden = ready && state.focus.revision == null;
+  elements["focus-stop"].textContent = strictExit() ? text.openApp : text.stop;
+  elements["focus-status"].textContent = paused ? text.paused
+    : onBreak ? focusTask?.content ?? "" : ready ? text.focusReady : text.focusing;
   renderSyncStatus();
   elements["account-status"].textContent = state.account.linked
     ? text.linked
@@ -726,36 +744,47 @@ function scheduleLabel(task) {
   }
 }
 
+function strictExit() {
+  return state.focus?.strictMode && state.focus.interval.status !== "ready";
+}
+
+function focusPending() {
+  return pendingCommands.some(({ command }) => command.type.startsWith("focus."));
+}
+
 function tick() {
+  const pending = focusPending();
+  elements["focus-start"].disabled = pending;
   if (!state.focus) return;
-  // A pending start has no server timestamp yet: counting down against the
-  // local guess makes the clock jump back up when the confirmation arrives.
-  const awaitingStart = pendingCommands.some((pending) =>
-    pending.command.type === "focus.start"
-  );
-  const seconds = awaitingStart
-    ? Number(state.focus.interval.plannedSeconds || 0)
-    : remainingSeconds(state.focus);
+  const { interval } = state.focus;
+  const running = interval.status === "running";
+  const awaitingStart = pendingCommands.some(({ command }) => command.type === "focus.start");
+  const seconds = awaitingStart ? Number(interval.plannedSeconds || 0)
+    : remainingSeconds(state.focus, Date.now() + serverOffset);
+  const elapsed = running && seconds === 0 && interval.plannedSeconds > 0 &&
+    Number.isFinite(Date.parse(interval.startedAt));
   elements["focus-clock"].textContent = formatClock(seconds);
-  elements["focus-finish"].hidden = seconds > 0;
-  if (seconds === 0 && !autoCompleting && !pendingCommands.length) {
-    autoCompleting = true;
-    // The server remains authoritative if the device clock runs ahead.
-    void focusCommand("complete").finally(() =>
-      window.setTimeout(() => {
-        autoCompleting = false;
-      }, 5000)
-    );
+  elements["focus-toggle"].disabled = pending || elapsed ||
+    (running && state.focus.allowPause === false);
+  elements["focus-stop"].disabled = pending;
+  elements["focus-finish"].hidden = !elapsed;
+  elements["focus-finish"].disabled = pending;
+  const key = [interval.id, interval.startedAt, interval.pausedTotalSeconds].join("/");
+  if (elapsed && !pendingCommands.length && attemptedCompletion !== key) {
+    // A rejection must not cause another automatic command on every tick.
+    attemptedCompletion = key;
+    void focusCommand("complete");
   }
 }
 
 async function focusCommand(action) {
-  if (!state.focus) return;
+  if (!state.focus || focusPending()) return;
   haptic("impactOccurred", "light");
   await runCommand({
     type: `focus.${action}`,
     runId: state.focus.run.id,
     intervalId: state.focus.interval.id,
+    focusRevision: state.focus.revision,
   });
 }
 
@@ -1054,7 +1083,7 @@ function updateDetailActions() {
     ]
   ) {
     elements[id].disabled = !task || !editingTask || detailBusy || pending ||
-      id === "start-focus" && Boolean(state.focus);
+      id === "start-focus" && (Boolean(state.focus) || focusPending());
   }
   if (task) {
     elements["detail-meta"].textContent = [
@@ -1188,9 +1217,7 @@ async function signOut() {
     routeGeneration++;
     serverGeneration++;
     snapshotRequest++;
-    serverState = snapshot;
-    lastUpdatedAt = new Date();
-    refreshFailed = false;
+    acceptSnapshot(snapshot);
     projectState();
   } catch (error) {
     showTransient(errorMessage(error));
@@ -1311,9 +1338,12 @@ function haptic(method, value) {
   } catch { /* Optional on desktop. */ }
 }
 
-function storageGet(key) {
+async function storageGet(key) {
   const local = localStorage.getItem(key);
-  return local == null ? storageCall("getItem", key) : Promise.resolve(local);
+  if (local != null) return local;
+  // Recover DeviceStorage drafts/outbox in parallel with the initial snapshot.
+  if (!WebApp.DeviceStorage) await initialSdk;
+  return storageCall("getItem", key);
 }
 
 async function storageSet(key, value) {

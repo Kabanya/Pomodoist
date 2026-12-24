@@ -66,9 +66,12 @@ account mapping and operation receipts are shared with the existing backend.
 Focus uses the existing 25-minute work interval and stored timestamps. Pause,
 resume and stop are available inside the Mini App, including on clients without
 Telegram bottom-button support. Elapsed completion is checked by the server.
-Native Flutter active timers remain device-local under the existing sync design;
-terminal Focus history and task counters synchronize. No background notification
-service is added.
+For a linked account with an existing shared session, the snapshot also exposes
+the matching Focus revision and pause/strict-mode flags. The service-only
+`pomodoist_telegram_focus` RPC checks the mapping, revision, run and interval,
+then uses the native Focus engine. A ready work interval or break stays at full
+duration until `focus.startReady`. Only a running interval can expire. Strict
+exit uses the full app. Device-local timers remain local until synchronized.
 
 The Mini App follows Telegram's light/dark mode using the Pomodoist palette,
 BackButton, safe areas, mobile keyboard layout and optional haptics. The Mini App, chat replies

@@ -8,11 +8,37 @@
     >
     <meta name="color-scheme" content="light dark">
     <title>Pomodoist</title>
-    <link rel="stylesheet" href="/telegram/styles.css">
+    <link rel="modulepreload" href="/telegram/app.js">
+    <link rel="modulepreload" href="/telegram/core.js">
+    <link rel="modulepreload" href="/telegram/quick-add.js">
+    <link rel="preload" as="style" href="/telegram/styles.css">
     <link rel="preconnect" href="https://telegram.org">
-    <script src="/config.js"></script>
+    <link rel="preload" as="script" href="/config.js">
   </head>
   <body>
+    <div id="boot" role="status" style="text-align:center;padding:35vh 0;font:500 18px system-ui">
+      Pomodoist…
+      <button id="boot-retry" type="button" aria-label="Reload" hidden>↻</button>
+    </div>
+    <script>
+      // Release the native splash as soon as the first frame is available,
+      // even if the config, modules or Telegram SDK are still in flight.
+      const boot = document.getElementById("boot");
+      const retry = document.getElementById("boot-retry");
+      retry.onclick = () => location.reload();
+      setTimeout(() => { if (!boot.hidden) retry.hidden = false; }, 10000);
+      try {
+        if (window.TelegramWebviewProxy?.postEvent) {
+          window.TelegramWebviewProxy.postEvent("web_app_ready", '""');
+          boot.dataset.ready = "true";
+        } else if (window.external?.notify) {
+          window.external.notify(JSON.stringify({ eventType: "web_app_ready", eventData: "" }));
+          boot.dataset.ready = "true";
+        }
+      } catch { /* Retry through the SDK. */ }
+    </script>
+    <link rel="stylesheet" href="/telegram/styles.css">
+    <script src="/config.js"></script>
     <main class="shell">
       <section id="outside" class="center-card" hidden>
         <div class="mark" aria-hidden="true">P</div>
