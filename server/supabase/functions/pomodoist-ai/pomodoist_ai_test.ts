@@ -120,7 +120,7 @@ Deno.test("both AI routes gate normal and Smart calls and settle only successful
           {
             env: {
               get: (key) =>
-                key === "DEEPSEEK_API_KEY" ? "provider-key" : undefined,
+                key === "OPENAI_API_KEY" ? "provider-key" : undefined,
             },
             uuid: () => "server-request",
             createClient: () => ({
@@ -205,7 +205,7 @@ Deno.test("StoreKit renewals use a verified stable purchase identity and retries
       }),
       {
         env: {
-          get: (key) => key === "DEEPSEEK_API_KEY" ? "test-key" : undefined,
+          get: (key) => key === "OPENAI_API_KEY" ? "test-key" : undefined,
         },
         createClient: () => {
           throw Error("No bearer token");

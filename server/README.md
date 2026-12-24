@@ -320,7 +320,18 @@ request and returns the same task/error envelope as `pomodoist-watch`. Both call
 one shared provider and purchase-verification adapter. The AI endpoint permits
 StoreKit-only requests through the gateway, then verifies the signed purchase on
 the server; gateway JWT verification must remain disabled for this endpoint.
-Provider keys, model selection, fallback deadlines, and access policy are unchanged.
+
+Set `OPENAI_API_KEY` on the server for task decomposition. Normal mode uses
+`gpt-6-luna` with low reasoning effort and the premium Fast service tier.
+Smart mode uses `gpt-6.1-terra` with high reasoning effort at standard rates.
+OpenAI requests disable storage with `store: false`.
+
+If OpenAI times out, returns an error or sends unusable task JSON, both modes
+try GPT-OSS 120B through Cerebras (`CEREBRAS_API_KEY`) and then OpenRouter
+(`POMODOIST_OPENROUTER_API_KEY`). Each configured fallback receives the same
+transcript and reasoning effort. Providers without keys are skipped. The OpenAI
+timeouts are 8 seconds for normal mode and 80 seconds for Smart mode. All attempts
+share one quota reservation and a total deadline of 30 or 105 seconds respectively.
 
 Watch draft batches use an atomic command receipt. Retry with the same command ID
 after a lost response. Already accepted commands from older server versions are

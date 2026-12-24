@@ -363,7 +363,7 @@ Deno.test("task focus rejects missing and completed tasks", async () => {
   }
 });
 
-Deno.test("transcript command uses Cerebras first and returns drafts without writes", async () => {
+Deno.test("transcript command uses Luna Fast first and returns drafts without writes", async () => {
   const rpcCalls: Array<
     { functionName: string; args: Record<string, unknown> }
   > = [];
@@ -404,16 +404,19 @@ Deno.test("transcript command uses Cerebras first and returns drafts without wri
   assertEquals(body.tasks, [{ quickAdd: "Buy milk" }, {
     quickAdd: "Write notes",
   }]);
-  assertEquals(urls, ["https://api.cerebras.ai/v1/chat/completions"]);
-  assertEquals(providerBody?.model, "gpt-oss-120b");
+  assertEquals(urls, ["https://api.openai.com/v1/chat/completions"]);
+  assertEquals(providerBody?.model, "gpt-6-luna");
+  assertEquals(providerBody?.service_tier, "fast");
+  assertEquals(providerBody?.store, false);
   assertEquals(providerBody?.reasoning_effort, "low");
   assertEquals(providerBody?.thinking, undefined);
-  assertEquals(providerBody?.temperature, 0.1);
-  assertEquals(providerBody?.max_tokens, 4096);
+  assertEquals(providerBody?.temperature, undefined);
+  assertEquals(providerBody?.max_tokens, undefined);
+  assertEquals(providerBody?.max_completion_tokens, 4096);
   assertEquals(rpcCalls, []);
 });
 
-Deno.test("transcript fallback preserves the input and uses available OpenRouter providers", async () => {
+Deno.test("Luna failures preserve the input and use GPT-OSS on Cerebras", async () => {
   const calls: Array<
     { url: string; body: Record<string, unknown>; key: string | null }
   > = [];
@@ -444,7 +447,7 @@ Deno.test("transcript fallback preserves the input and uses available OpenRouter
             ({
               CEREBRAS_API_KEY: "cerebras-test",
               POMODOIST_OPENROUTER_API_KEY: "openrouter-test",
-              DEEPSEEK_API_KEY: "deepseek-test",
+              OPENAI_API_KEY: "openai-test",
             } as Record<string, string>)[key],
         },
         fetch: (async (input, init) => {
@@ -503,27 +506,24 @@ Deno.test("transcript fallback preserves the input and uses available OpenRouter
       quickAdd: "Позвонить маме 2026-09-06 10:00",
     }, { quickAdd: "Купить молоко" }], failure);
     assertEquals(calls.map((call) => call.url), [
+      "https://api.openai.com/v1/chat/completions",
       "https://api.cerebras.ai/v1/chat/completions",
-      "https://openrouter.ai/api/v1/chat/completions",
     ], failure);
     assertEquals(calls.map((call) => call.key), [
+      "Bearer openai-test",
       "Bearer cerebras-test",
-      "Bearer openrouter-test",
     ]);
-    assertEquals(calls[1].body.model, "openai/gpt-oss-120b");
-    assertEquals(calls[1].body.provider, {
-      sort: "latency",
-      allow_fallbacks: true,
-      require_parameters: true,
-      ignore: ["cerebras"],
-    });
-    assertEquals(calls[1].body.reasoning, { effort: "low" });
-    assertEquals(calls[1].body.thinking, undefined);
+    assertEquals(calls[1].body.model, "gpt-oss-120b");
+    assertEquals(calls[1].body.reasoning_effort, "low");
+    assertEquals(calls[1].body.max_tokens, 4096);
+    assertEquals(calls[1].body.temperature, 0.1);
+    assertEquals(calls[1].body.max_completion_tokens, undefined);
+    assertEquals(calls[1].body.service_tier, undefined);
     assertEquals(calls[1].body.messages, calls[0].body.messages);
   }
 });
 
-Deno.test("transcript falls through both unavailable APIs to DeepSeek Flash", async () => {
+Deno.test("transcript falls through OpenAI and Cerebras to independent OpenRouter providers", async () => {
   const calls: Array<{ url: string; body: Record<string, unknown> }> = [];
   const response = await handlePomodoistWatch(
     request({
@@ -554,19 +554,24 @@ Deno.test("transcript falls through both unavailable APIs to DeepSeek Flash", as
   assertEquals(response.status, 200);
   assertEquals((await response.json()).tasks, [{ quickAdd: "Buy milk" }]);
   assertEquals(calls.map((call) => call.url), [
+    "https://api.openai.com/v1/chat/completions",
     "https://api.cerebras.ai/v1/chat/completions",
     "https://openrouter.ai/api/v1/chat/completions",
-    "https://api.deepseek.com/chat/completions",
   ]);
-  assertEquals(calls[2].body.model, "deepseek-v4-flash");
-  assertEquals(calls[2].body.thinking, { type: "disabled" });
-  assertEquals(calls[2].body.temperature, 0.1);
-  assertEquals(calls[2].body.reasoning, undefined);
+  assertEquals(calls[2].body.model, "openai/gpt-oss-120b");
+  assertEquals(calls[2].body.provider, {
+    sort: "latency",
+    allow_fallbacks: true,
+    require_parameters: true,
+    ignore: ["cerebras"],
+  });
+  assertEquals(calls[2].body.reasoning, { effort: "low" });
   assertEquals(calls[2].body.reasoning_effort, undefined);
+  assertEquals(calls[2].body.messages, calls[0].body.messages);
 });
 
-Deno.test("transcript skips missing keys and Smart uses DeepSeek V4.1 Flash", async () => {
-  for (const smart of [false, true]) {
+Deno.test("Smart falls back from Terra to GPT-OSS and skips missing keys", async () => {
+  for (const useOpenAI of [true, false]) {
     const urls: string[] = [];
     const response = await handlePomodoistWatch(
       request({
@@ -574,23 +579,31 @@ Deno.test("transcript skips missing keys and Smart uses DeepSeek V4.1 Flash", as
           type: "task.decomposeTranscript",
           transcript: "Buy milk",
           locale: "en",
-          smart,
+          smart: true,
         },
       }),
       deps({
         env: {
           get: (key) =>
-            smart || key === "DEEPSEEK_API_KEY" ? "test-key" : undefined,
+            key === "POMODOIST_OPENROUTER_API_KEY"
+              ? "router-key"
+              : useOpenAI && key === "OPENAI_API_KEY"
+              ? "openai-key"
+              : undefined,
         },
         fetch: (async (input, init) => {
           urls.push(String(input));
           const body = JSON.parse((init as { body: string }).body);
+          if (body.model === "gpt-6.1-terra") {
+            throw new DOMException("timed out", "TimeoutError");
+          }
           assertEquals(
-            body.model,
-            smart ? "deepseek-flash" : "deepseek-v4-flash",
+            new Headers(init?.headers).get("Authorization"),
+            "Bearer router-key",
           );
-          assertEquals(body.thinking, { type: smart ? "enabled" : "disabled" });
-          assertEquals(body.reasoning_effort, smart ? "high" : undefined);
+          assertEquals(body.model, "openai/gpt-oss-120b");
+          assertEquals(body.provider.ignore, undefined);
+          assertEquals(body.reasoning, { effort: "high" });
           return Response.json({
             choices: [{
               message: { content: '{"tasks":[{"quickAdd":"Buy milk"}]}' },
@@ -600,7 +613,10 @@ Deno.test("transcript skips missing keys and Smart uses DeepSeek V4.1 Flash", as
       }),
     );
     assertEquals(response.status, 200);
-    assertEquals(urls, ["https://api.deepseek.com/chat/completions"]);
+    assertEquals(urls, [
+      ...(useOpenAI ? ["https://api.openai.com/v1/chat/completions"] : []),
+      "https://openrouter.ai/api/v1/chat/completions",
+    ]);
   }
 });
 
@@ -628,14 +644,14 @@ Deno.test("transcript fallback leaves ten seconds for quota settlement", async (
         env: { get: () => "test-key" },
         fetch: (async () => {
           calls += 1;
-          elapsed = [8000, 20000, 29500, 30000][calls - 1];
+          elapsed = [8000, 16000, 27500, 30000][calls - 1];
           if (calls === 3) return Response.json({ choices: [] });
           throw new DOMException("timed out", "TimeoutError");
         }) as typeof fetch,
       }),
     );
     assertEquals(response.status, 504);
-    assertEquals(timeouts, [8000, 12000, 10000, 500]);
+    assertEquals(timeouts, [8000, 8000, 12000, 2500]);
     assertEquals(calls, 4);
   } finally {
     performance.now = originalNow;
@@ -643,7 +659,7 @@ Deno.test("transcript fallback leaves ten seconds for quota settlement", async (
   }
 });
 
-Deno.test("transcript command retries an invalid DeepSeek response", async () => {
+Deno.test("transcript command retries an invalid Terra response when no fallback is configured", async () => {
   let fetchCalls = 0;
   const response = await handlePomodoistWatch(
     request({
@@ -655,7 +671,7 @@ Deno.test("transcript command retries an invalid DeepSeek response", async () =>
       },
     }),
     deps({
-      env: { get: () => "test-key" },
+      env: { get: (key) => key === "OPENAI_API_KEY" ? "test-key" : undefined },
       fetch: (async () => {
         fetchCalls += 1;
         return Response.json({
@@ -851,7 +867,7 @@ Deno.test("logged-out transcript rejects a local StoreKit flag even with the leg
       user: null,
       env: {
         get: (key) =>
-          key === "DEEPSEEK_API_KEY"
+          key === "OPENAI_API_KEY"
             ? "test-key"
             : key === "POMODOIST_ALLOW_LOCAL_STOREKIT"
             ? "true"
@@ -894,8 +910,8 @@ Deno.test("transcript command uses the runtime UUID generator", async () => {
   assertEquals(response.status, 200);
 });
 
-Deno.test("smart transcript command enables thinking and keeps subtasks", async () => {
-  let deepSeekBody: Record<string, unknown> | undefined;
+Deno.test("smart transcript command uses Terra high and keeps subtasks", async () => {
+  let terraBody: Record<string, unknown> | undefined;
   const response = await handlePomodoistWatch(
     request({
       command: {
@@ -908,11 +924,11 @@ Deno.test("smart transcript command enables thinking and keeps subtasks", async 
     }),
     deps({
       env: {
-        get: (key) => key === "DEEPSEEK_API_KEY" ? "test-key" : undefined,
+        get: (key) => key === "OPENAI_API_KEY" ? "test-key" : undefined,
       },
       fetch: (async (_input, init) => {
         const body = (init as { body?: BodyInit } | undefined)?.body;
-        deepSeekBody = JSON.parse(body as string);
+        terraBody = JSON.parse(body as string);
         return Response.json({
           choices: [{
             message: {
@@ -930,11 +946,14 @@ Deno.test("smart transcript command enables thinking and keeps subtasks", async 
   );
 
   assertEquals(response.status, 200);
-  assertEquals(deepSeekBody?.thinking, { type: "enabled" });
-  assertEquals(deepSeekBody?.reasoning_effort, "high");
-  assertEquals(deepSeekBody?.max_tokens, 4096);
-  assertEquals("temperature" in (deepSeekBody ?? {}), false);
-  const messages = deepSeekBody?.messages as Array<Record<string, unknown>>;
+  assertEquals(terraBody?.model, "gpt-6.1-terra");
+  assertEquals(terraBody?.service_tier, "default");
+  assertEquals(terraBody?.store, false);
+  assertEquals(terraBody?.thinking, undefined);
+  assertEquals(terraBody?.reasoning_effort, "high");
+  assertEquals(terraBody?.max_completion_tokens, 8192);
+  assertEquals("temperature" in (terraBody ?? {}), false);
+  const messages = terraBody?.messages as Array<Record<string, unknown>>;
   assertEquals(
     String(messages[0].content).includes("Interpret spoken dates and times"),
     true,
@@ -947,7 +966,7 @@ Deno.test("smart transcript command enables thinking and keeps subtasks", async 
   }]);
 });
 
-Deno.test("transcript command validates input before calling DeepSeek", async () => {
+Deno.test("transcript command validates input before calling OpenAI", async () => {
   let fetchCalls = 0;
   const response = await handlePomodoistWatch(
     request({
@@ -1020,7 +1039,7 @@ Deno.test("transcript command validates locale, local time, and smart mode", asy
   assertEquals(fetchCalls, 0);
 });
 
-Deno.test("transcript command reports missing DeepSeek configuration", async () => {
+Deno.test("transcript command reports missing provider configuration", async () => {
   const response = await handlePomodoistWatch(
     request({
       command: {
@@ -1033,7 +1052,7 @@ Deno.test("transcript command reports missing DeepSeek configuration", async () 
   );
 
   assertEquals(response.status, 503);
-  assertEquals((await response.json()).code, "deepseek_not_configured");
+  assertEquals((await response.json()).code, "task_analysis_not_configured");
 });
 
 Deno.test("transcript command maps provider HTTP failures to 502", async () => {
@@ -1053,7 +1072,7 @@ Deno.test("transcript command maps provider HTTP failures to 502", async () => {
   );
 
   assertEquals(response.status, 502);
-  assertEquals((await response.json()).code, "deepseek_http_429");
+  assertEquals((await response.json()).code, "openrouter_http_429");
 });
 
 Deno.test("transcript command maps invalid provider JSON to 502", async () => {
@@ -1072,7 +1091,7 @@ Deno.test("transcript command maps invalid provider JSON to 502", async () => {
   );
 
   assertEquals(response.status, 502);
-  assertEquals((await response.json()).code, "deepseek_invalid_response");
+  assertEquals((await response.json()).code, "openrouter_invalid_response");
 });
 
 Deno.test("transcript command maps provider timeout to 504", async () => {
@@ -1093,7 +1112,7 @@ Deno.test("transcript command maps provider timeout to 504", async () => {
   );
 
   assertEquals(response.status, 504);
-  assertEquals((await response.json()).code, "deepseek_timeout");
+  assertEquals((await response.json()).code, "openrouter_timeout");
 });
 
 function request(body: Record<string, unknown>) {

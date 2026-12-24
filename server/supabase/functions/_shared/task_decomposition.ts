@@ -98,55 +98,56 @@ export async function decomposeTranscript(
     startedAt + (smart ? 115_000 : 40_000),
     deps.deadline ?? Infinity,
   );
+  const effort = smart ? "high" : "low";
+  const cerebrasKey = deps.env.get("CEREBRAS_API_KEY")?.trim();
   const providers = [
-    ...(!smart
-      ? [
-        {
-          name: "cerebras",
-          url: "https://api.cerebras.ai/v1/chat/completions",
-          key: "CEREBRAS_API_KEY",
-          timeoutMs: 8_000,
-          options: {
-            model: "gpt-oss-120b",
-            reasoning_effort: "low",
-            temperature: 0.1,
-          },
-        },
-        {
-          name: "openrouter",
-          url: "https://openrouter.ai/api/v1/chat/completions",
-          key: "POMODOIST_OPENROUTER_API_KEY",
-          timeoutMs: 12_000,
-          options: {
-            model: "openai/gpt-oss-120b",
-            reasoning: { effort: "low" },
-            temperature: 0.1,
-            provider: {
-              sort: "latency",
-              allow_fallbacks: true,
-              require_parameters: true,
-              // Cerebras has already failed; try independent providers.
-              ignore: ["cerebras"],
-            },
-          },
-        },
-      ]
-      : []),
     {
-      name: "deepseek",
-      url: "https://api.deepseek.com/chat/completions",
-      key: "DEEPSEEK_API_KEY",
-      timeoutMs: smart ? 115_000 : 40_000,
+      name: "openai",
+      url: "https://api.openai.com/v1/chat/completions",
+      apiKey: deps.env.get("OPENAI_API_KEY")?.trim(),
+      timeoutMs: smart ? 80_000 : 8_000,
       options: {
-        model: smart ? "deepseek-flash" : "deepseek-v4-flash",
-        thinking: { type: smart ? "enabled" : "disabled" },
-        ...(smart ? { reasoning_effort: "high" } : { temperature: 0.1 }),
+        model: smart ? "gpt-6.1-terra" : "gpt-6-luna",
+        reasoning_effort: effort,
+        service_tier: smart ? "default" : "fast",
+        max_completion_tokens: smart ? 8192 : 4096,
+        store: false,
       },
     },
-  ];
+    {
+      name: "cerebras",
+      url: "https://api.cerebras.ai/v1/chat/completions",
+      apiKey: cerebrasKey,
+      timeoutMs: smart ? 10_000 : 8_000,
+      options: {
+        model: "gpt-oss-120b",
+        reasoning_effort: effort,
+        temperature: 0.1,
+        max_tokens: 4096,
+      },
+    },
+    {
+      name: "openrouter",
+      url: "https://openrouter.ai/api/v1/chat/completions",
+      apiKey: deps.env.get("POMODOIST_OPENROUTER_API_KEY")?.trim(),
+      timeoutMs: smart ? 15_000 : 12_000,
+      options: {
+        model: "openai/gpt-oss-120b",
+        reasoning: { effort },
+        temperature: 0.1,
+        max_tokens: 4096,
+        provider: {
+          sort: "latency",
+          allow_fallbacks: true,
+          require_parameters: true,
+          // Skip Cerebras only if we already tried it directly.
+          ...(cerebrasKey ? { ignore: ["cerebras"] } : {}),
+        },
+      },
+    },
+  ].filter((provider) => provider.apiKey);
   const requestBody = {
     response_format: { type: "json_object" },
-    max_tokens: 4096,
     messages: [
       { role: "system", content: taskDecompositionPrompt },
       {
@@ -157,16 +158,14 @@ export async function decomposeTranscript(
     ],
   };
   let lastError = new TaskDecompositionError(
-    "deepseek_not_configured",
+    "task_analysis_not_configured",
     503,
     "No task analysis provider is configured.",
   );
 
   for (const provider of providers) {
-    const apiKey = deps.env.get(provider.key)?.trim();
-    if (!apiKey) continue;
     // Retry invalid JSON only at the last provider, within the same deadline.
-    const attempts = provider.name === "deepseek" ? 2 : 1;
+    const attempts = provider === providers.at(-1) ? 2 : 1;
     for (let attempt = 0; attempt < attempts; attempt += 1) {
       const remainingMs = Math.floor(deadline - performance.now());
       if (remainingMs <= 0) {
@@ -180,7 +179,7 @@ export async function decomposeTranscript(
         const response = await deps.fetch(provider.url, {
           method: "POST",
           headers: {
-            "Authorization": `Bearer ${apiKey}`,
+            "Authorization": `Bearer ${provider.apiKey}`,
             "content-type": "application/json",
           },
           body: JSON.stringify({ ...requestBody, ...provider.options }),
