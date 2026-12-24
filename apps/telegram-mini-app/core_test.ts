@@ -342,3 +342,22 @@ Deno.test("pending creates keep Quick Add fields and respect the current list", 
   assertEquals(applyOptimisticCommand({ ...state, view: "upcoming" }, command, now).tasks, []);
   assertEquals(applyOptimisticCommand({ ...state, view: "all", search: "else" }, command, now).tasks, []);
 });
+
+Deno.test("ready intervals retain their duration and stale commands cannot erase the current timer", () => {
+  const interval = {
+    id: "next",
+    status: "ready",
+    plannedSeconds: 1500,
+    startedAt: "2026-01-01T10:00:00Z",
+  };
+  const state = { focus: { run: { id: "run" }, interval, revision: 4 } };
+  assertEquals(remainingSeconds(state.focus, Date.parse("2026-01-02T10:00:00Z")), 1500);
+  for (const command of [
+    { type: "focus.complete" },
+    { type: "focus.pause" },
+    { type: "focus.start" },
+    { type: "focus.stop", runId: "other" },
+    { type: "focus.stop", intervalId: "previous" },
+    { type: "focus.stop", focusRevision: 3 },
+  ]) assertEquals(applyOptimisticCommand(state, command), state);
+});

@@ -28,6 +28,8 @@ const messages = {
     "complete": "완료",
     "restore": "복원",
     "startFocus": "집중 시작",
+    breakLabel: "휴식",
+    startBreak: "휴식 시작",
     "delete": "삭제",
     "cancel": "취소",
     "deleteConfirm":
@@ -129,6 +131,8 @@ const messages = {
     "complete": "完了にする",
     "restore": "元に戻す",
     "startFocus": "集中を開始",
+    breakLabel: "休憩",
+    startBreak: "休憩を開始",
     "delete": "削除",
     "cancel": "キャンセル",
     "deleteConfirm":
@@ -232,6 +236,8 @@ const messages = {
     "complete": "Concluir",
     "restore": "Restaurar",
     "startFocus": "Iniciar foco",
+    breakLabel: "Pausa",
+    startBreak: "Iniciar pausa",
     "delete": "Excluir",
     "cancel": "Cancelar",
     "deleteConfirm":
@@ -334,6 +340,8 @@ const messages = {
     complete: "Complete",
     restore: "Restore",
     startFocus: "Start focus",
+    breakLabel: "Break",
+    startBreak: "Start break",
     delete: "Delete",
     cancel: "Cancel",
     deleteConfirm: "Delete this task and its subtasks? This cannot be undone.",
@@ -432,6 +440,8 @@ const messages = {
     complete: "Завершить",
     restore: "Восстановить",
     startFocus: "Начать фокус",
+    breakLabel: "Перерыв",
+    startBreak: "Начать перерыв",
     delete: "Удалить",
     cancel: "Отмена",
     deleteConfirm:
@@ -530,6 +540,8 @@ const messages = {
     complete: "Erledigen",
     restore: "Wiederherstellen",
     startFocus: "Fokus starten",
+    breakLabel: "Pause",
+    startBreak: "Pause starten",
     delete: "Löschen",
     cancel: "Abbrechen",
     deleteConfirm: "Diese Aufgabe und ihre Unteraufgaben endgültig löschen?",
@@ -632,6 +644,8 @@ const messages = {
     complete: "Completar",
     restore: "Restaurar",
     startFocus: "Iniciar enfoque",
+    breakLabel: "Descanso",
+    startBreak: "Iniciar descanso",
     delete: "Eliminar",
     cancel: "Cancelar",
     deleteConfirm:
@@ -735,6 +749,8 @@ const messages = {
     complete: "Terminer",
     restore: "Restaurer",
     startFocus: "Démarrer le focus",
+    breakLabel: "Pause",
+    startBreak: "Commencer la pause",
     delete: "Supprimer",
     cancel: "Annuler",
     deleteConfirm:
@@ -837,6 +853,8 @@ const messages = {
     complete: "完成",
     restore: "恢复",
     startFocus: "开始专注",
+    breakLabel: "休息",
+    startBreak: "开始休息",
     delete: "删除",
     cancel: "取消",
     deleteConfirm: "删除此任务及其子任务？此操作无法撤销。",
@@ -931,6 +949,8 @@ const messages = {
     complete: "إكمال",
     restore: "استعادة",
     startFocus: "بدء التركيز",
+    breakLabel: "استراحة",
+    startBreak: "بدء الاستراحة",
     delete: "حذف",
     cancel: "إلغاء",
     deleteConfirm:
@@ -1014,8 +1034,11 @@ export function textFor(languageCode = "en") {
 export function remainingSeconds(focus, now = Date.now()) {
   const interval = focus?.interval;
   if (!interval) return 0;
+  const planned = Math.max(0, Number(interval.plannedSeconds) || 0);
+  // A ready interval is stamped when it was created, not when it starts.
+  if (interval.status === "ready") return planned;
   const startedAt = Date.parse(interval.startedAt);
-  if (!Number.isFinite(startedAt)) return 0;
+  if (!Number.isFinite(startedAt)) return planned;
   const effectiveNow = interval.status === "paused"
     ? Date.parse(interval.pausedAt) || now
     : now;
@@ -1024,7 +1047,7 @@ export function remainingSeconds(focus, now = Date.now()) {
     Math.floor((effectiveNow - startedAt) / 1000) -
       Number(interval.pausedTotalSeconds || 0),
   );
-  return Math.max(0, Number(interval.plannedSeconds || 0) - elapsed);
+  return Math.max(0, planned - elapsed);
 }
 
 export function formatClock(seconds) {
@@ -1111,8 +1134,14 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
       ...(state.focusTask?.id === id ? { focusTask: task } : {}),
     };
   }
+  if (command.type.startsWith("focus.") && (
+    command.runId && command.runId !== state.focus?.run.id ||
+    command.intervalId && command.intervalId !== state.focus?.interval.id ||
+    command.focusRevision != null && command.focusRevision !== state.focus?.revision
+  )) return state;
   switch (command.type) {
     case "focus.start":
+      if (state.focus) return state;
       return {
         ...state,
         focus: {
@@ -1134,7 +1163,7 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
         },
       };
     case "focus.pause":
-      return state.focus == null ? state : {
+      return state.focus?.interval.status !== "running" ? state : {
         ...state,
         focus: {
           ...state.focus,
@@ -1147,7 +1176,7 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
         },
       };
     case "focus.resume": {
-      if (state.focus == null) return state;
+      if (state.focus?.interval.status !== "paused") return state;
       const pausedAt = Date.parse(state.focus.interval.pausedAt);
       const pausedSeconds = Number.isFinite(pausedAt)
         ? Math.max(0, Math.floor((Date.parse(timestamp) - pausedAt) / 1000))
@@ -1169,8 +1198,10 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
       };
     }
     case "focus.stop":
-    case "focus.complete":
-      return { ...state, focus: null };
+      // A shared session stays visible until the server confirms the stop.
+      return state.focus?.revision != null ? state : { ...state, focus: null };
+    // Completion may advance to a break. Keep the current clock until the
+    // authoritative response tells us which interval comes next.
     default:
       return state;
   }

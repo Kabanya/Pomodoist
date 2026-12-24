@@ -49,7 +49,7 @@ function validatePriority(value: unknown) {
   if (!Number.isInteger(value) || Number(value) < 1 || Number(value) > 4) throw new TelegramError('invalid_task_priority');
 }
 export function validateCommand(command: JsonMap | null): asserts command is JsonMap {
-  const types = ['task.create', 'task.update', 'task.delete', 'task.complete', 'task.uncomplete', 'focus.start', 'focus.pause', 'focus.resume', 'focus.stop', 'focus.complete'];
+  const types = ['task.create', 'task.update', 'task.delete', 'task.complete', 'task.uncomplete', 'focus.start', 'focus.startReady', 'focus.pause', 'focus.resume', 'focus.stop', 'focus.complete'];
   if (!command || !types.includes(String(command.type))) throw new TelegramError('unsupported_command');
   if (!uuidPattern.test(String(command.id))) throw new TelegramError('invalid_command_id');
   if (command.type === 'task.create') {
@@ -63,6 +63,13 @@ export function validateCommand(command: JsonMap | null): asserts command is Jso
   }
   for (const key of ['runId', 'intervalId']) {
     if (command[key] !== undefined && !uuidPattern.test(String(command[key]))) throw new TelegramError('invalid_focus_id');
+  }
+  if (command.type === 'focus.startReady' || command.focusRevision !== undefined) {
+    if (!String(command.type).startsWith('focus.') || command.type === 'focus.start' ||
+        !Number.isSafeInteger(command.focusRevision) || Number(command.focusRevision) < 0 ||
+        typeof command.runId !== 'string' || typeof command.intervalId !== 'string') {
+      throw new TelegramError('invalid_focus_revision');
+    }
   }
   if (command.expectedRevision !== undefined && (!Number.isSafeInteger(command.expectedRevision) || Number(command.expectedRevision) < 0)) throw new TelegramError('invalid_task_revision');
   if (command.type === 'task.update') {
@@ -131,21 +138,33 @@ function previousStatus(state: State, taskId: string) {
   const entry = state.entities.find(e => e.entityType === 'task_kanban_status' && e.entityId === taskId);
   return entry?.data.labelId && entry.data.labelId !== 'kanban-status-done-v1' ? entry.data.labelId : 'kanban-status-backlog-v1';
 }
+export function sharedFocus(state: State) {
+  const live = state.entities.find(e => e.entityType === 'focus_live' && e.entityId === 'current')?.data;
+  const run = object(live?.run), interval = object(live?.interval), preset = object(live?.preset);
+  if (!live || !run || !active(run) || !interval || !Number.isSafeInteger(live.revision)) return null;
+  return { runId: run.id, intervalId: interval.id, revision: live.revision,
+    allowPause: preset?.allowPause !== false, strictMode: preset?.strictMode === true };
+}
+
 /** Returns null only for commands delegated to the established create/Focus logic. */
 export function taskOperations(state: State, command: JsonMap, now: Date): Operation[] | null {
   validateCommand(command);
   const type = String(command.type), id = String(command.taskId);
   if (type.startsWith('focus.')) {
     const run = [...state.focusRuns.values()].find(active);
+    // Shared sessions are server-authored. Never send these through legacy sync.
+    const shared = sharedFocus(state);
+    if (command.focusRevision !== undefined || type === 'focus.startReady' ||
+        (shared && type !== 'focus.start' && shared.runId === run?.id)) throw new TelegramError('focus_changed', 409);
     if (type === 'focus.start') {
       const task = state.tasks.get(id);
       if (command.taskId != null && (!task || task.isDeleted || task.status === 'completed')) throw new TelegramError('task_not_found', 404);
-      if (run) throw new TelegramError('focus_already_active', 409);
+      if (run || shared) throw new TelegramError('focus_already_active', 409);
     } else {
       if (!run || command.runId !== undefined && command.runId !== run.id) throw new TelegramError('focus_changed', 409);
       const interval = [...state.focusIntervals.values()].find(row => row.runId === run.id && !row.isDeleted && ['running', 'paused'].includes(String(row.status)));
       if (!interval || command.intervalId !== undefined && command.intervalId !== interval.id) throw new TelegramError('focus_changed', 409);
-      if (type === 'focus.pause' && interval.status !== 'running' || type === 'focus.resume' && interval.status !== 'paused') throw new TelegramError('focus_changed', 409);
+      if (['focus.pause', 'focus.complete'].includes(type) && interval.status !== 'running' || type === 'focus.resume' && interval.status !== 'paused') throw new TelegramError('focus_changed', 409);
     }
     return null;
   }

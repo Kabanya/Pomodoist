@@ -58,10 +58,11 @@ root: `/config.js` is at the root and Mini App assets are under `/telegram/`.
 Use the existing web server's Telegram-compatible security headers and framing
 policy. The build does not publish files or modify the production bot.
 
-The Mini App loads Telegram's SDK after the document loads. If it is slow
-or unavailable, the native bridge signals readiness and the app forwards
-the original launch data to the same server-side signature check. A late
-SDK can enable additional controls without repeating the initial request.
+The initial HTML signals readiness to native Telegram while the page preloads
+the modules. The first snapshot can start using the original signed launch data
+while the SDK loads and stored commands are restored. Signature checks stay on
+the server. A late SDK enables additional controls without repeating the request.
+The initial HTML offers reload if the scripts still have not started after 10 seconds.
 
 Task images use the existing private file service. See the
 [Telegram deployment notes](../../server/supabase/functions/pomodoist-telegram/README.md#task-images)
