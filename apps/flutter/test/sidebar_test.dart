@@ -910,6 +910,66 @@ void main() {
     await _disposeApp(tester);
   });
 
+  for (final (metadata, key, moveCaret) in [
+    ('#Work @Design', LogicalKeyboardKey.enter, false),
+    ('@Design №work', LogicalKeyboardKey.numpadEnter, false),
+    ('#Work @Design 3п', LogicalKeyboardKey.enter, true),
+    ('@Design #W', LogicalKeyboardKey.enter, true),
+    ('#Work @Design', null, false),
+  ]) {
+    testWidgets(
+      'Quick Add saves mixed data ending in $metadata via ${key?.keyLabel ?? "Add"}',
+      (tester) async {
+        final harness = await _pumpWideApp(tester);
+        await tester.tap(find.byKey(const Key('sidebar-add-task')));
+        await _pumpFrames(tester);
+        final field = find.byKey(const Key('sidebar-quick-add-input'));
+        final draft =
+            'Подготовить отчёт завтра 14:30 45м п2 3п @"Deep Work" $metadata';
+        await tester.enterText(field, draft);
+        await _pumpFrames(tester);
+        if (moveCaret) {
+          tester.widget<TextField>(field).controller!.selection =
+              TextSelection.collapsed(offset: draft.indexOf('@Design') + 3);
+          await tester.pump();
+          expect(
+            find.byKey(const ValueKey('quick-add-suggestion-@Design')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('quick-add-suggestion-#Work')),
+            findsNothing,
+          );
+        }
+        if (key == null) {
+          await tester.tap(find.byKey(const Key('sidebar-quick-add-submit')));
+        } else {
+          // The platform sends Done only when the framework lets Enter through.
+          if (!await tester.sendKeyEvent(key)) {
+            await tester.testTextInput.receiveAction(TextInputAction.done);
+          }
+        }
+        await _pumpFrames(tester);
+        final db = harness.db;
+        final tasks = await db.select(db.tasks).get();
+        expect(tasks, hasLength(1));
+        expect(tasks.single.content, 'Подготовить отчёт');
+        expect(tasks.single.priority, 2);
+        expect(tasks.single.estimatedFocusIntervals, 3);
+        expect(tasks.single.durationSeconds, 45 * 60);
+        expect(
+          TaskSchedule.fromJsonString(tasks.single.dueJson)?.start?.toLocal(),
+          DateTime(2026, 1, 3, 14, 30),
+        );
+        expect(tasks.single.projectId, isNot(inboxProjectId));
+        final labels = await db.select(db.taskLabels).get();
+        expect(labels.where((row) => row.kind == labelKindUser), hasLength(2));
+        expect(field, findsNothing);
+        await _disposeApp(tester);
+      },
+    );
+  }
+
   testWidgets('sidebar quick add suggestions support keyboard selection', (
     tester,
   ) async {

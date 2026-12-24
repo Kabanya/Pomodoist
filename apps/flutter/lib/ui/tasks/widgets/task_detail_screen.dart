@@ -10,6 +10,7 @@ import 'package:pomodoist/ui/tasks/view_models/task_branch_rows.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_branch_widgets.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:shadcn_ui/shadcn_ui.dart'
     show
         LucideIcons,
@@ -1099,6 +1100,7 @@ class _EditableTaskTitle extends ConsumerStatefulWidget {
 
 class _EditableTaskTitleState extends ConsumerState<_EditableTaskTitle> {
   final _controller = QuickAddTextController();
+  final _displayKey = GlobalKey();
   final _focusNode = FocusNode();
   bool _editing = false;
   bool get _saving =>
@@ -1155,34 +1157,47 @@ class _EditableTaskTitleState extends ConsumerState<_EditableTaskTitle> {
         onSubmitted: (_) => unawaited(_finishEditing()),
       );
     }
+    Offset? tapPosition;
     return MouseRegion(
       cursor: SystemMouseCursors.text,
       child: InkWell(
         borderRadius: BorderRadius.circular(8),
-        onTap: widget.task.canEdit ? _startEditing : null,
+        onTapUp: widget.task.canEdit
+            ? (details) => tapPosition = details.globalPosition
+            : null,
+        onTap: widget.task.canEdit ? () => _startEditing(tapPosition) : null,
         child: SizedBox(
           width: double.infinity,
-          child: Text(
-            widget.task.content,
-            key: const Key('task-title-display'),
-            style: style,
+          child: KeyedSubtree(
+            key: _displayKey,
+            child: Text(
+              widget.task.content,
+              key: const Key('task-title-display'),
+              style: style,
+            ),
           ),
         ),
       ),
     );
   }
 
-  void _startEditing() {
+  void _startEditing(Offset? tapPosition) {
     final provider = taskEditorViewModelProvider(widget.identity);
     final state = ref.read(provider);
     final draft = state.dirty || state.failed
         ? state.draft
         : widget.task.content;
+    final paragraph = _displayKey.currentContext?.findRenderObject();
+    final position =
+        tapPosition != null &&
+            paragraph is RenderParagraph &&
+            draft == widget.task.content
+        ? paragraph.getPositionForOffset(paragraph.globalToLocal(tapPosition))
+        : TextPosition(offset: draft.length);
     ref.read(provider.notifier).updateDraft(draft);
-    _controller.text = draft;
-    _controller.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _controller.text.length,
+    _controller.value = TextEditingValue(
+      text: draft,
+      selection: TextSelection.fromPosition(position),
     );
     setState(() => _editing = true);
   }

@@ -35,10 +35,7 @@ class _TaskTitleDialog extends ConsumerStatefulWidget {
 class _TaskTitleDialogState extends ConsumerState<_TaskTitleDialog> {
   final _identity = Object();
   late final _text = TextEditingController(text: widget.task.content)
-    ..selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: widget.task.content.length,
-    );
+    ..selection = TextSelection.collapsed(offset: widget.task.content.length);
   bool _error = false;
 
   @override

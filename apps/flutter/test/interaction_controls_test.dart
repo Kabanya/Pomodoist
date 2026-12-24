@@ -28,6 +28,7 @@ import 'package:app_account/app_account.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderParagraph;
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -610,6 +611,55 @@ void main() {
     expect(find.text('Task deleted'), findsOneWidget);
     expect(find.text('Focus history'), findsNothing);
   });
+
+  testWidgets(
+    'task title tap inserts at the tapped character without replacing the title',
+    (tester) async {
+      late GoRouter router;
+      const title = 'Plan launch';
+      final harness = await _pumpApp(
+        tester,
+        onRouter: (value) => router = value,
+        tasks: [_task('task-1', title)],
+      );
+      router.go('/task/task-1');
+      await _pumpFrames(tester);
+
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.byKey(const Key('task-title-display')),
+      );
+      final letter = paragraph
+          .getBoxesForSelection(
+            const TextSelection(baseOffset: 5, extentOffset: 6),
+          )
+          .single
+          .toRect();
+      await tester.tapAt(
+        paragraph.localToGlobal(
+          letter.centerLeft + Offset(letter.width / 4, 0),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(
+        find.byKey(const Key('task-title-editor')),
+      );
+      final value = field.controller!.value;
+      expect(value.selection, const TextSelection.collapsed(offset: 5));
+      tester.testTextInput.updateEditingValue(
+        value.replaced(value.selection, 'the '),
+      );
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await _pumpFrames(tester);
+      expect(
+        harness.taskRepository.updatePatches.single.content,
+        'Plan the launch',
+      );
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('task detail title edits inline', (tester) async {
     late GoRouter router;

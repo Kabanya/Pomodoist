@@ -1,6 +1,7 @@
 import 'package:pomodoist/ui/tasks/view_models/project_picker_options.dart';
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoist/config/providers.dart';
@@ -11,6 +12,36 @@ import 'package:pomodoist/ui/tasks/view_models/quick_add_view_model.dart';
 import 'package:pomodoist/utils/clock.dart';
 
 void main() {
+  test(
+    'a complete project name takes precedence over longer completions',
+    () async {
+      final container = _container(
+        projects: Stream.value([
+          _project('workshop', name: 'Workshop'),
+          _project('work', name: 'Work'),
+        ]),
+      );
+      addTearDown(container.dispose);
+      container.listen(quickAddInputViewModelProvider, (_, _) {});
+      await container.read(projectsProvider.future);
+      final model = container.read(quickAddInputViewModelProvider.notifier);
+      Iterable<String> suggestions(String draft) => model
+          .suggestions(
+            TextEditingValue(
+              text: draft,
+              selection: TextSelection.collapsed(offset: draft.length),
+            ),
+          )
+          .map((option) => option.name);
+
+      expect(suggestions('Plan p2 #Wor'), ['Workshop', 'Work']);
+      expect(suggestions('Plan p2 #work'), isEmpty);
+      expect(suggestions('Plan p2 №Work'), isEmpty);
+      expect(suggestions('Plan p2 #Works'), ['Workshop']);
+      expect(suggestions('Plan p2 #"Work'), ['Workshop', 'Work']);
+    },
+  );
+
   test(
     'project picker searches stored and localized names with Inbox first',
     () {
@@ -141,6 +172,7 @@ ProviderContainer _container({Stream<List<ProjectItem>>? projects}) {
         (ref) => projects ?? Stream.value(const <ProjectItem>[]),
       ),
       labelsProvider.overrideWith((ref) => Stream.value(const <LabelItem>[])),
+      quickAddHintTextProvider.overrideWithValue(''),
       quickAddParserProvider.overrideWithValue(const QuickAddParser()),
       focusTickerProvider.overrideWith((ref) => Stream.value(now)),
       clockProvider.overrideWithValue(FixedClock(now)),
