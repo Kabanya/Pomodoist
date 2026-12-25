@@ -5,6 +5,9 @@ and approved Blender sources are preserved. The runtime now uses a skinned glTF
 model exported from the approved 3.0.2 Blender source. Future
 layout variants are outside this iteration. Size is configurable locally.
 
+See [Five ideas for the Pomo desktop companion](pomo-companion-ideas.md)
+for possible future behavior and a suggested first experiment.
+
 ## Delivered structure
 
 1. Device-local preferences and pure reaction/focus policies under `domain/models/pomo`.

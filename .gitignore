@@ -253,8 +253,9 @@ docs/assets/app-store-grid-reference.png
 /artifacts/focus-sounds/
 /artifacts/pomodoist-focus-sounds*.zip
 
-# Desktop companion implementation and validation notes.
+# Desktop companion documentation.
 !docs/pomo-companion.md
+!docs/pomo-companion-ideas.md
 
 # Desktop Focus protection contract and acceptance ledger.
 !docs/distraction-blocking.md
