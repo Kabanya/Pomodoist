@@ -9,9 +9,9 @@ See the [companion documentation](pomo-companion.md) for current behavior.
 
 ## 1. Lifelike movement and physical reactions
 
-Pomo's current thinking pose repeats every six seconds. Keep that familiar
-pose, but vary the timing of blinks, glances and small shifts in posture so
-the repetition is harder to spot during a long session.
+The [first implementation](pomo-companion.md#lifelike-movement) keeps the
+familiar six-second thinking pose and varies the timing of blinks, glances
+and small shifts in posture during a long session.
 
 - When the pointer comes close, Pomo glances at it, then returns to work.
 - As the user drags Pomo, the body leans, feet swing and leaves trail

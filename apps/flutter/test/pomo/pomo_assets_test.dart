@@ -8,7 +8,7 @@ import 'package:pomodoist/domain/models/pomo/pomo_models.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('Pomo bundle contains only model assets and fallback stills', () async {
+  test('Pomo bundles the model, studio light and fallback stills', () async {
     final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
     final assets = manifest.listAssets().where(
       (path) => path.startsWith('assets/pomo/'),
@@ -19,6 +19,7 @@ void main() {
         'assets/pomo/manifest.json',
         'assets/pomo/model/manifest.json',
         'assets/pomo/model/pomo.glb.gz',
+        'assets/pomo/model/studio.ktx',
         for (final emotion in PomoEmotion.values)
           'assets/pomo/${emotion.name}-still.webp',
       ]),

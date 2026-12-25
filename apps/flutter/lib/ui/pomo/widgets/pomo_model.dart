@@ -6,24 +6,35 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:pomodoist/domain/models/pomo/pomo_models.dart';
 import 'package:pomodoist/ui/pomo/models/pomo_model_asset.dart';
+import 'package:pomodoist/ui/pomo/models/pomo_motion.dart';
 import 'package:pomodoist/ui/pomo/models/pomo_morph_clips.dart';
+import 'package:pomodoist/ui/pomo/widgets/pomo_frame_scheduler_stub.dart'
+    if (dart.library.ffi) 'package:pomodoist/ui/pomo/widgets/pomo_frame_scheduler_native.dart';
 import 'package:pomodoist/ui/pomo/widgets/pomo_texture_surface.dart';
 import 'package:thermion_flutter/thermion_flutter.dart' as t;
 import 'package:vector_math/vector_math_64.dart' show Matrix4, Vector3;
 
 /// A persistent native 3D scene; changing size or emotion keeps its GPU resources.
 class PomoModel extends StatefulWidget {
-  const PomoModel({required this.emotion, required this.animated, super.key});
+  const PomoModel({
+    required this.emotion,
+    required this.animated,
+    required this.motion,
+    required this.idle,
+    super.key,
+  });
 
   final PomoEmotion emotion;
   final bool animated;
+  final PomoMotion motion;
+  final bool idle;
 
   @override
   State<PomoModel> createState() => _PomoModelState();
 }
 
 class _PomoModelState extends State<PomoModel>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, WidgetsBindingObserver {
   static Future<void> _previousRelease = Future<void>.value();
   final _swapChains = <t.SwapChain>[];
   late final AnimationController _variant = AnimationController(
@@ -38,6 +49,13 @@ class _PomoModelState extends State<PomoModel>
   t.ThermionAsset? _asset;
   late t.ThermionAsset _instance;
   final _bones = <String, (int, t.ThermionEntity)>{};
+  final _controls = <String, t.ThermionEntity>{};
+  Map<String, Matrix4> _appliedJoints = {};
+  Map<String, Matrix4> _returnFrom = {};
+  final _returnClock = Stopwatch();
+  bool _wasDragging = false, _wasIdle = false;
+  Timer? _cue;
+  (PomoExpression, double)? _expression;
   bool? _thinkingVisible;
   late Map<String, dynamic> _clips;
   List<String> _names = [];
@@ -60,6 +78,7 @@ class _PomoModelState extends State<PomoModel>
   @override
   void initState() {
     super.initState();
+    widget.motion.onInput = _schedule;
     _initializing = _initialize();
   }
 
@@ -77,6 +96,7 @@ class _PomoModelState extends State<PomoModel>
         viewer.app.renderManager.getAttachedSwapChains(viewer.view),
       );
       if (!mounted) return;
+      WidgetsBinding.instance.addObserver(this);
       viewer.app.setTargetFramerate(30);
       await viewer.setAntiAliasing(false, true, false);
       await viewer.setBackgroundColor(0, 0, 0, 0);
@@ -91,21 +111,11 @@ class _PomoModelState extends State<PomoModel>
         .1,
         20,
       );
-      // Filament supports one directional light; use points for the studio fills.
-      for (final (position, intensity) in [
-        (Vector3(-2.3, 2.7, 3), 18000000.0),
-        (Vector3(2.5, 1, 2), 7200000.0),
-        (Vector3(-.8, 2.1, -1.8), 10000000.0),
-        (Vector3(0, -2, 3), 2800000.0),
-      ]) {
-        await viewer.addDirectLight(
-          t.DirectLight.point(
-            position: position,
-            intensity: intensity,
-            falloffRadius: 20,
-          ),
-        );
-      }
+      // Match the broad reflections in the Blender stills without a skybox.
+      await viewer.loadIbl(
+        'asset://assets/pomo/model/studio.ktx',
+        intensity: 24000,
+      );
       final packed = await rootBundle.load('assets/pomo/model/pomo.glb.gz');
       final bytes = await compute(
         decodePomoModel,
@@ -118,7 +128,12 @@ class _PomoModelState extends State<PomoModel>
       final bones = await _instance.getBones();
       final boneNames = await _instance.getBoneNames();
       for (var i = 0; i < bones.length; i++) {
-        _bones[boneNames[i]] = (i, bones[i]);
+        final name = boneNames[i];
+        if (name.startsWith('life.')) {
+          _controls[name] = bones[i];
+        } else {
+          _bones[name] = (i, bones[i]);
+        }
       }
       _names = await asset.getGltfAnimationNames();
       if (!PomoEmotion.values.every(
@@ -154,9 +169,30 @@ class _PomoModelState extends State<PomoModel>
   }
 
   @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!_surfaceReady || !widget.animated || _failed) return;
+    switch (state) {
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.detached:
+      case AppLifecycleState.paused:
+        syncInactivePomoFrames(visible: false);
+      case AppLifecycleState.inactive:
+        syncInactivePomoFrames(visible: true);
+      case AppLifecycleState.resumed:
+        break;
+    }
+  }
+
+  @override
   void didUpdateWidget(PomoModel oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.motion != widget.motion) {
+      oldWidget.motion.onInput = null;
+      widget.motion.onInput = _schedule;
+    }
     if (oldWidget.emotion != widget.emotion ||
+        oldWidget.idle != widget.idle ||
+        oldWidget.motion != widget.motion ||
         oldWidget.animated != widget.animated) {
       _schedule();
     }
@@ -217,7 +253,16 @@ class _PomoModelState extends State<PomoModel>
           );
         }
       }
-      final frameCount = (seconds * 60).ceil() + 1;
+      if (_expression case (final expression, final started)) {
+        _morphs.applyExpression(from, expression, elapsed - started);
+      }
+      // Let the jump finish after the crossfade. Keep the blink and the
+      // hand swap on the usual transition clock.
+      final trackSeconds = emotion == PomoEmotion.surprised
+          ? PomoMorphClips.tapIntroSeconds
+          : seconds;
+      final frameCount = (trackSeconds * 60).ceil() + 1;
+      double progress(int i) => (i / (seconds * 60)).clamp(0.0, 1.0);
       final frames = [
         for (var i = 0; i < frameCount; i++)
           PomoMorphClips.blend(
@@ -227,14 +272,14 @@ class _PomoModelState extends State<PomoModel>
               i / 60,
               loop: _clips[emotion.name]['loop'] as bool,
             ),
-            Curves.easeInOut.transform(i / (frameCount - 1)),
+            Curves.easeInOut.transform(progress(i)),
           ),
       ];
       if (blink) {
         for (var i = 0; i < frameCount; i++) {
           _morphs.applyBlink(
             frames[i],
-            PomoMorphClips.transitionBlink(i / (frameCount - 1)),
+            PomoMorphClips.transitionBlink(progress(i)),
           );
         }
       }
@@ -275,7 +320,7 @@ class _PomoModelState extends State<PomoModel>
               ...PomoMorphClips.blendBone(
                 boneFrom[entry.key]!,
                 poses[i][entry.key]!,
-                Curves.easeInOut.transform(i / (frameCount - 1)),
+                Curves.easeInOut.transform(progress(i)),
               ).storage,
           ],
           frameCount,
@@ -286,6 +331,7 @@ class _PomoModelState extends State<PomoModel>
         }
       }
     }
+    _expression = null;
     _morphFrom = from;
     _transitionSeconds = blend ? seconds : 0;
     _transitionBlinks = blend && blink;
@@ -308,17 +354,116 @@ class _PomoModelState extends State<PomoModel>
       ..start();
   }
 
+  // An event can interrupt a raised hand or a turn halfway through the
+  // gesture. Ease the extra joints out alongside the native clip transition.
+  Map<String, Matrix4> _pose(PomoMotionFrame frame, bool changing) {
+    final dragging = widget.motion.dragging;
+    final interrupted =
+        changing || (dragging && !_wasDragging) || (_wasIdle && !widget.idle);
+    _wasDragging = dragging;
+    _wasIdle = widget.idle;
+    if (interrupted) {
+      _returnFrom = widget.animated ? _appliedJoints : const {};
+      _returnClock
+        ..stop()
+        ..reset();
+      if (_returnFrom.isNotEmpty) _returnClock.start();
+    }
+    if (_returnFrom.isEmpty) return frame.joints;
+    final progress = _returnClock.elapsedMicroseconds / 220000;
+    if (progress >= 1) {
+      _returnFrom = const {};
+      _returnClock.stop();
+      return frame.joints;
+    }
+    final alpha = Curves.easeInOut.transform(progress);
+    return {
+      ...frame.joints,
+      for (final joint in _returnFrom.entries)
+        joint.key: PomoMorphClips.blendBone(
+          joint.value,
+          frame.joints[joint.key] ?? Matrix4.identity(),
+          alpha,
+        ),
+    };
+  }
+
+  Future<void> _applyJoints(Map<String, Matrix4> pose) async {
+    if (_appliedJoints.isEmpty && pose.isEmpty) return;
+    final transforms = _viewer!.app.transformManager;
+    // Only the extra, unkeyed controls change. Render-thread writes also
+    // work with Linux's native frame loop, which bypasses Dart frame hooks.
+    await Future.wait([
+      for (final name in {..._appliedJoints.keys, ...pose.keys})
+        if (pose[name] != _appliedJoints[name])
+          transforms.setTransformAsync(
+            _controls[name]!,
+            pose[name] ?? Matrix4.identity(),
+          ),
+    ]);
+    _appliedJoints = pose;
+  }
+
+  void _express(PomoEmotion emotion, PomoExpression expression) {
+    final start = _clipClock.elapsedMicroseconds / 1e6;
+    if (start < _transitionSeconds) return;
+    final name = emotion == PomoEmotion.focus
+        ? 'thinking-body'
+        : 'regular-body';
+    final entity = _meshEntities[name]!;
+    final track = _morphs.expressionTrack(
+      emotion.name,
+      name,
+      expression,
+      start,
+    );
+    if (!_viewer!.app.animationManager.setMorphAnimation(
+      entity,
+      track.weights,
+      track.indices,
+      track.indices.length,
+      track.weights.length ~/ track.indices.length,
+      1000 / 60,
+    )) {
+      throw StateError('Cannot animate Pomo expression');
+    }
+    _morphEntities.add(entity);
+    _expression = (expression, start);
+  }
+
   Future<void> _sync() async {
     final viewer = _viewer!;
     final asset = _asset!;
     try {
       while (_dirty && mounted && !_failed) {
         _dirty = false;
-        final emotion = widget.emotion;
+        _cue?.cancel();
         final animated = widget.animated;
+        widget.motion.configure(
+          emotion: widget.emotion,
+          animated: animated,
+          idle: widget.idle,
+        );
+        final frame = widget.motion.sample();
+        final emotion = frame.emotion;
         // Pomo owns this engine; Quiet must also stop texture notifications.
         if (!animated) t.ThermionFlutterPlugin.instance.pauseFrameScheduler();
-        if (_appliedEmotion != emotion || _appliedAnimated != animated) {
+        final changing =
+            _appliedEmotion != emotion ||
+            _appliedAnimated != animated ||
+            (_expression?.$1 == PomoExpression.yawn && !widget.motion.yawning);
+        final pose = _pose(frame, changing);
+        final delay = _returnFrom.isEmpty
+            ? frame.next
+            : const Duration(milliseconds: 33);
+        _cue = delay == null ? null : Timer(delay, _schedule);
+        final needsRender =
+            changing ||
+            _viewport != null ||
+            _thinkingVisible != (_variant.value >= .5);
+        await _applyJoints(pose);
+        if (!mounted) return;
+        if (changing) {
           final index = _names.indexOf(emotion.name);
           final clip = _clips[emotion.name] as Map<String, dynamic>;
           _variant.stop();
@@ -339,12 +484,19 @@ class _PomoModelState extends State<PomoModel>
             }
             await asset.setGltfAnimationTime(
               index,
-              (clip['stillSeconds'] as num).toDouble(),
+              // The original surprise still catches both feet in midair.
+              emotion == PomoEmotion.surprised
+                  ? PomoMorphClips.tapStillSeconds
+                  : (clip['stillSeconds'] as num).toDouble(),
             );
           }
           _appliedEmotion = emotion;
           _appliedAnimated = animated;
         }
+        if (frame.expression case final expression?) {
+          _express(emotion, expression);
+        }
+        if (!needsRender) continue;
         final thinking = _variant.value >= .5;
         if (_thinkingVisible != thinking) {
           await viewer.setRendering(false);
@@ -365,6 +517,12 @@ class _PomoModelState extends State<PomoModel>
           if (animated) {
             await viewer.setRendering(true);
             t.ThermionFlutterPlugin.instance.resumeFrameScheduler();
+            if (mounted &&
+                _surfaceReady &&
+                WidgetsBinding.instance.lifecycleState ==
+                    AppLifecycleState.inactive) {
+              syncInactivePomoFrames(visible: true);
+            }
           } else {
             await viewer.renderSingleFrame();
             if (mounted) _notifyTexture?.call();
@@ -378,6 +536,7 @@ class _PomoModelState extends State<PomoModel>
 
   void _report(Object error, StackTrace stack) {
     if (!mounted) return;
+    _cue?.cancel();
     setState(() => _failed = true);
     _variant.stop();
     unawaited(_release());
@@ -393,6 +552,14 @@ class _PomoModelState extends State<PomoModel>
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _cue?.cancel();
+    widget.motion.onInput = null;
+    widget.motion.configure(
+      emotion: widget.emotion,
+      animated: false,
+      idle: false,
+    );
     _variant.dispose();
     unawaited(_release());
     super.dispose();
@@ -474,7 +641,10 @@ class _PomoModelState extends State<PomoModel>
                         descriptor.markTextureFrameAvailable();
                       }
                     };
-              if (descriptor == null) return;
+              if (descriptor == null) {
+                _cue?.cancel();
+                return;
+              }
               _viewport = (descriptor.width, descriptor.height);
               _schedule();
             },

@@ -2,9 +2,16 @@
 // as PomoModel's renderer fallback, retaining the window and emotion updates.
 import 'package:flutter/widgets.dart';
 import 'package:pomodoist/domain/models/pomo/pomo_models.dart';
+import 'package:pomodoist/ui/pomo/models/pomo_motion.dart';
 
 class PomoModel extends StatelessWidget {
-  const PomoModel({required this.emotion, required bool animated, super.key});
+  const PomoModel({
+    required this.emotion,
+    required bool animated,
+    required PomoMotion motion,
+    required bool idle,
+    super.key,
+  });
 
   final PomoEmotion emotion;
 

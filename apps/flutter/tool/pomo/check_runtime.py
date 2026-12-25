@@ -54,15 +54,21 @@ def main():
     try:
         control(mode='animated')
         wait_for(lambda s: s['widgets']['Texture'] > 0)
+        control(testLifecycle='inactive')
         suspended = control(testLifecycle='hidden')
         assert suspended['lifecycleStopped'], suspended
         resumed = control(testLifecycle='inactive')
+        # A visible utility window must keep rendering while the main window
+        # is hidden, including after a readback temporarily pauses the renderer.
+        first = control(capture=True, renderCapture=False)['capture']['rgba']
         time.sleep(.3)
+        assert control(capture=True, renderCapture=False)['capture']['rgba'] != first
         status = control()
         frame_delta = status['nativeScheduler']['scheduledFrames'] - resumed['nativeScheduler']['scheduledFrames']
         assert status['nativeScheduler']['active'] and not status['nativeScheduler']['paused'], status
         assert frame_delta >= 5, frame_delta
         report['hidden_to_inactive'] = {'passed': True, 'native_frames': frame_delta}
+        control(testLifecycle='resumed')
         control(mode='hidden')
         wait_for(lambda s: not s['engineAlive'])
         control(mode='animated', settleMs=0)

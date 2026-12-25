@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter/services.dart';
 import 'package:multiview_desktop/multiview_desktop.dart';
@@ -6,6 +7,7 @@ import 'package:pomodoist/domain/models/pomo/pomo_models.dart';
 import 'package:pomodoist/domain/models/pomo/pomo_display_policy.dart';
 import 'package:pomodoist/data/repositories/pomo/pomo_environment_repository.dart';
 import '../models/pomo_host.dart';
+import '../models/pomo_motion.dart';
 import '../widgets/pomo_geometry.dart';
 import '../widgets/pomo_layout_updates.dart';
 
@@ -27,6 +29,7 @@ class PomoWindowHost implements PomoHost {
   String? _dragDisplayId;
   Future<void>? _startingDrag, _endingDrag;
   Timer? _dragTimer;
+  final motion = PomoMotion();
   late final _dragSamples = PomoLayoutUpdates(_sampleDrag);
   bool _pointerOver = false,
       _pointerDown = false,
@@ -105,6 +108,9 @@ class PomoWindowHost implements PomoHost {
       await _requestLayout();
       await w.show();
       _shown = true;
+      if (defaultTargetPlatform == TargetPlatform.macOS) {
+        _channel.setMethodCallHandler(_handleWindowEvent);
+      }
       await _syncFollowing();
       _followTimer?.cancel();
       if (isLinux) {
@@ -204,13 +210,49 @@ class PomoWindowHost implements PomoHost {
     if (value) _displayPolicy.cancelFollow();
   }
 
+  Future<void> _handleWindowEvent(MethodCall call) async {
+    if (!_shown || call.method != 'hover') return;
+    if (call.arguments case {'x': final num x, 'y': final num y}) {
+      glance(Offset(x.toDouble(), y.toDouble()));
+    }
+  }
+
+  void glance(Offset point) {
+    final pet = layout.pet;
+    final offset = (point - pet.center) / (pet.width / 2);
+    if (offset.distanceSquared <= 1) motion.look(offset);
+  }
+
   void pointerDown(bool value) {
     _pointerDown = value;
     if (value) _displayPolicy.cancelFollow();
   }
 
-  Future<void> beginDrag() async {
-    if (!isLinux || !_shown || _dragging || _endingDrag != null) return;
+  Future<void> beginDrag(Offset delta) async {
+    if (!_shown || _dragging || _endingDrag != null || window == null) return;
+    motion.lift(delta, _frame?.window.topLeft);
+    if (!isLinux) {
+      // The OS owns this drag and can consume both Flutter's updates and
+      // the final pointer-up. Observe its origin without moving the window.
+      if (motion.dragging) {
+        _dragTimer?.cancel();
+        _dragTimer = Timer.periodic(const Duration(milliseconds: 33), (_) {
+          unawaited(
+            _dragSamples.request().catchError((Object error) {
+              _stopMotionDrag();
+              onError(error);
+            }),
+          );
+        });
+      }
+      try {
+        await window!.startDragging();
+      } on Object {
+        _stopMotionDrag();
+        rethrow;
+      }
+      return;
+    }
     _displayPolicy.cancelFollow();
     _dragging = true;
     _dragPosition = _frame?.window.topLeft;
@@ -241,6 +283,7 @@ class PomoWindowHost implements PomoHost {
         unawaited(dragTo().catchError((Object error) => onError(error)));
       });
     } on Object {
+      motion.release();
       _dragging = false;
       _dragPosition = null;
       rethrow;
@@ -252,6 +295,25 @@ class PomoWindowHost implements PomoHost {
       : _dragSamples.request();
 
   Future<void> _sampleDrag() async {
+    if (!isLinux) {
+      final timer = _dragTimer;
+      if (timer == null || !motion.dragging || !_shown || window == null) {
+        _stopMotionDrag();
+        return;
+      }
+      final data = await _channel.invokeMapMethod<String, Object?>('bounds', {
+        'viewId': window!.nativeViewId,
+      });
+      if (_dragTimer != timer) return;
+      if (data == null || data['primaryDown'] != true) {
+        _stopMotionDrag();
+        return;
+      }
+      motion.move(
+        Offset((data['x'] as num).toDouble(), (data['y'] as num).toDouble()),
+      );
+      return;
+    }
     await _startingDrag;
     if (!_dragging || !_shown || window == null) return;
     final data = await _channel.invokeMapMethod<String, Object?>(
@@ -277,6 +339,7 @@ class PomoWindowHost implements PomoHost {
       (data['y'] as num).toDouble(),
     );
     if (position == _dragPosition) return;
+    motion.move(position);
     final point = position + layout.pet.center;
     final pointed = environment!.state.displays
         .where((d) => d.contains(point.dx, point.dy))
@@ -294,14 +357,19 @@ class PomoWindowHost implements PomoHost {
     await _requestLayout();
   }
 
+  void _stopMotionDrag() {
+    _dragTimer?.cancel();
+    _dragTimer = null;
+    motion.release();
+  }
+
   Future<void> endDrag() {
+    _stopMotionDrag();
     if (!_dragging) return _endingDrag ?? Future.value();
     return _endingDrag ??= _finishDrag().whenComplete(() => _endingDrag = null);
   }
 
   Future<void> _finishDrag() async {
-    _dragTimer?.cancel();
-    _dragTimer = null;
     try {
       await _startingDrag;
       await _dragSamples.request();
@@ -748,6 +816,9 @@ class PomoWindowHost implements PomoHost {
   @override
   Future<void> hide() async {
     _shown = false;
+    if (defaultTargetPlatform == TargetPlatform.macOS) {
+      _channel.setMethodCallHandler(null);
+    }
     _followTimer?.cancel();
     _followTimer = null;
     _pointerOver = _pointerDown = false;

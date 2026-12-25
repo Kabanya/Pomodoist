@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
 from compact_model import compact, package
@@ -29,6 +30,43 @@ def fixture():
 
 
 class CompactTest(unittest.TestCase):
+    def test_motion_joints_act_on_the_bundled_skin_without_changing_bind_poses(self):
+        root = Path(__file__).resolve().parents[2] / 'assets/pomo/model'
+        raw = gzip.decompress((root / 'pomo.glb.gz').read_bytes())
+        size = struct.unpack_from('<I', raw, 12)[0]
+        doc = json.loads(raw[20:20+size])
+        nodes = doc['nodes']
+        skin, = doc['skins']
+        joints = skin['joints']
+        names = [nodes[i]['name'] for i in joints]
+
+        def values(index, dtype):
+            acc = doc['accessors'][index]
+            view = doc['bufferViews'][acc['bufferView']]
+            return np.frombuffer(raw, dtype, offset=28+size+view['byteOffset'],
+                                 count=view['byteLength']//np.dtype(dtype).itemsize).reshape(acc['count'], -1)
+
+        bind = values(skin['inverseBindMatrices'], '<f4')
+        controls = [name for name in names if name.startswith('life.')]
+        self.assertEqual(controls, json.loads((root / 'manifest.json').read_text())['optimization']['motionJoints'])
+        animated = {ch['target']['node'] for clip in doc['animations'] for ch in clip['channels']}
+        for name in controls:
+            i = names.index(name)
+            self.assertNotIn(joints[i], animated)
+            parent, = [j for j, node in enumerate(nodes) if joints[i] in node.get('children', [])]
+            expected = bind[joints.index(parent)] if parent in joints else np.eye(4).ravel()
+            np.testing.assert_array_equal(bind[i], expected)
+            self.assertFalse({'translation', 'rotation', 'scale', 'matrix'} & nodes[joints[i]].keys())
+        for mesh, feet in [('regular-body', 'foot'), ('thinking-body', 'planted')]:
+            primitive, = next(m for m in doc['meshes'] if m['name'] == mesh)['primitives']
+            attrs = primitive['attributes']
+            ids = values(attrs['JOINTS_0'], 'u1')
+            weights = values(attrs['WEIGHTS_0'], '<f4')
+            np.testing.assert_allclose(weights.sum(axis=1), 1, atol=1e-6)
+            self.assertGreaterEqual(weights.min(), 0)
+            for part in ('eyes', 'crown', feet+'.L', feet+'.R'):
+                self.assertGreater(np.count_nonzero(weights[ids == names.index('life.'+part)] > .5), 100)
+
     def test_geometry_error_is_bounded_and_rig_and_morphs_survive(self):
         packed, report = compact(fixture())
         size = struct.unpack_from('<I', packed, 12)[0]

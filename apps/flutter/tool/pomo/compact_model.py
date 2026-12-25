@@ -14,6 +14,8 @@ from pathlib import Path
 import numpy as np
 from PIL import Image
 
+from motion_rig import add_motion_rig
+
 STEPS = {'POSITION': 0.00001, 'NORMAL': 1 / 4096, 'TANGENT': 1 / 4096,
          'TEXCOORD_0': 1 / 65536}
 
@@ -56,6 +58,9 @@ def compact(raw):
         for bound, fn in [('min', np.min), ('max', np.max)]:
             if bound in a:
                 a[bound] = fn(values, axis=0).tolist()
+    controls = []
+    if any(s.get('name') == 'Pomo rig' for s in doc.get('skins', [])):
+        controls = add_motion_rig(doc, chunks)
     for image in doc.get('images', []):
         assert image['mimeType'] == 'image/png'
         index = image['bufferView']
@@ -92,7 +97,7 @@ def compact(raw):
     result = (struct.pack('<III', magic, version, 28 + len(encoded) + len(packed)) +
               struct.pack('<II', len(encoded), 0x4e4f534a) + encoded +
               struct.pack('<II', len(packed), 0x004e4942) + packed)
-    return result, {'floatGrid': STEPS, 'maxAttributeError': worst,
+    return result, {'floatGrid': STEPS, 'maxAttributeError': worst, 'motionJoints': controls,
                     'textureLimits': {'color': 1024, 'normalAndRoughness': 1024}, 'viewsBefore': len(views), 'viewsAfter': len(new_views)}
 
 

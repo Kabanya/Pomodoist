@@ -278,6 +278,7 @@ flutter:
     - assets/pomo/tired-still.webp
     - assets/pomo/model/manifest.json
     - assets/pomo/model/pomo.glb.gz
+    - assets/pomo/model/studio.ktx
     - path: web/sqlite3.wasm
       platforms: [web]
     - path: web/drift_worker.js

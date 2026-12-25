@@ -1,11 +1,35 @@
 """Asset contract validation; no application UI or visual acceptance check."""
 import json
+import math
+import struct
 import sys
 from pathlib import Path
 from PIL import Image, ImageChops
 from export_config import SIZE, clip_metadata, read_export, sha256
 
+
+def validate_studio(data):
+    """Filament needs both diffuse coefficients and the filtered reflection levels."""
+    assert data[:12] == b'\xabKTX 11\xbb\r\n\x1a\n', 'Expected a KTX1 studio map'
+    header = struct.unpack_from('<13I', data, 12)
+    assert header[0] == 0x04030201 and header[4] == 0x8c3a  # Little-endian R11F_G11F_B10F
+    width, height, depth, layers, faces, levels, metadata = header[6:]
+    assert (width, height, depth, layers, faces, levels) == (64, 64, 0, 0, 6, 5)
+    # cmgen writes nine RGB spherical harmonics as its first metadata entry.
+    size, = struct.unpack_from('<I', data, 64)
+    assert data[68:71] == b'sh\0'
+    coefficients = data[71:68 + size].rstrip(b'\0').split()
+    assert len(coefficients) == 27 and all(math.isfinite(float(c)) for c in coefficients)
+    offset = 64 + metadata
+    for level in range(levels):
+        face_size, = struct.unpack_from('<I', data, offset)
+        assert face_size == 4 * (width >> level) ** 2, level
+        offset += 4 + faces * face_size
+    assert offset == len(data), 'Incomplete studio cubemap'
+
+
 root = Path(__file__).resolve().parents[2] / 'assets/pomo'
+validate_studio((root / 'model/studio.ktx').read_bytes())
 manifest = json.loads((root / 'manifest.json').read_text())
 required = {'calm', 'focus', 'rest', 'tired', 'greeting', 'happy', 'sad', 'surprised'}
 assert required <= manifest['clips'].keys(), 'Missing emotion assets'

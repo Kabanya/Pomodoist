@@ -100,12 +100,12 @@
       "loop": false
     }
   },
-  "modelSha256": "c23835efd81281ceb19411a09035261f72c15e457751d9f57a891b65bd47cf7f",
+  "modelSha256": "96a20eeb82e07078370077bbfd4c7de15226a75266a692ada9a4777f1c60d67d",
   "asset": "pomo.glb.gz",
   "encoding": "gzip",
-  "compressedSha256": "4ed0987a1ef768aa804210bd387ddcd5eb256d942484fb56332f4f3ad9e9687c",
-  "decodedBytes": 40387312,
-  "compressedBytes": 7278509,
+  "compressedSha256": "fd662606962ec0ff72ab60af9352868fee177abdec7432c616404954870c7951",
+  "decodedBytes": 40388080,
+  "compressedBytes": 7581235,
   "optimization": {
     "floatGrid": {
       "POSITION": 1e-05,
@@ -119,6 +119,16 @@
       "normalAndRoughness": 1024
     },
     "viewsBefore": 2785,
-    "viewsAfter": 1353
+    "viewsAfter": 1353,
+    "motionJoints": [
+      "life.sway",
+      "life.reach",
+      "life.crown",
+      "life.eyes",
+      "life.foot.L",
+      "life.foot.R",
+      "life.planted.L",
+      "life.planted.R"
+    ]
   }
 }

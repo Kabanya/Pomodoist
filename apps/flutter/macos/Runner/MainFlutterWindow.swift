@@ -39,6 +39,7 @@ private final class PomoWindowBridge {
   private var timer: Timer?
   private weak var window: NSWindow?
   private var paths: [NSBezierPath] = []
+  private var lastHover: NSPoint?
   private var channel: FlutterMethodChannel?
   func register(_ messenger: FlutterBinaryMessenger) {
     channel = FlutterMethodChannel(name: "pomodoist/pomo_window", binaryMessenger: messenger)
@@ -49,6 +50,7 @@ private final class PomoWindowBridge {
       }
       if call.method == "detach" {
         self.timer?.invalidate(); self.timer = nil
+        self.lastHover = nil
         self.window?.ignoresMouseEvents = false; self.window = nil
         result(nil); return
       }
@@ -60,6 +62,7 @@ private final class PomoWindowBridge {
       let top = NSScreen.screens.first?.frame.maxY ?? 0
       if call.method == "bounds" {
         result(["x": window.frame.minX, "y": top-window.frame.maxY,
+                "primaryDown": NSEvent.pressedMouseButtons & 1 != 0,
                 "width": window.frame.width, "height": window.frame.height, "scale": 1.0]); return
       }
       if call.method == "move", let x = args["x"] as? Double, let y = args["y"] as? Double {
@@ -98,6 +101,16 @@ private final class PomoWindowBridge {
     let point = window.convertPoint(fromScreen: NSEvent.mouseLocation)
     let local = content.convert(point, from: nil)
     let flutter = NSPoint(x: local.x, y: content.isFlipped ? local.y : content.bounds.height-local.y)
+    // A passive window can miss mouseMoved while it is click-through.
+    // Reuse the hit test, reporting only movement inside the pet itself.
+    if NSEvent.pressedMouseButtons == 0 && paths.first?.contains(flutter) == true {
+      if lastHover != flutter {
+        lastHover = flutter
+        channel?.invokeMethod("hover", arguments: ["x": flutter.x, "y": flutter.y])
+      }
+    } else {
+      lastHover = nil
+    }
     let ignoresMouseEvents = !paths.contains(where: { $0.contains(flutter) })
     if window.ignoresMouseEvents != ignoresMouseEvents {
       window.ignoresMouseEvents = ignoresMouseEvents

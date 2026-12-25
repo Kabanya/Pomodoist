@@ -119,6 +119,7 @@ class _SatellitesState extends ConsumerState<_Satellites> with WindowListener {
   final _openAppItem = GlobalKey();
   final _hideItem = GlobalKey();
   Rect? _contextBounds;
+  Offset _panOrigin = Offset.zero;
 
   @override
   void initState() {
@@ -252,10 +253,17 @@ class _SatellitesState extends ConsumerState<_Satellites> with WindowListener {
       ),
     );
     return MouseRegion(
-      onEnter: (_) => host.pointerOver(true),
+      onEnter: (event) {
+        host.pointerOver(true);
+        host.glance(event.localPosition);
+      },
+      onHover: (event) => host.glance(event.localPosition),
       onExit: (_) => host.pointerOver(false),
       child: Listener(
-        onPointerDown: (_) => host.pointerDown(true),
+        onPointerDown: (event) {
+          host.pointerDown(true);
+          host.glance(event.localPosition);
+        },
         onPointerUp: (_) => host.pointerDown(false),
         onPointerCancel: (_) => host.pointerDown(false),
         child: Shortcuts(
@@ -324,19 +332,14 @@ class _SatellitesState extends ConsumerState<_Satellites> with WindowListener {
                               unawaited(MultiViewDesktop.of(context).focus());
                               unawaited(c.tap());
                             },
-                            onPanStart: (details) {
-                              if (host.isLinux) {
-                                unawaited(c.perform(host.beginDrag));
-                              } else {
-                                unawaited(
-                                  c.perform(
-                                    () => MultiViewDesktop.of(
-                                      context,
-                                    ).startDragging(),
-                                  ),
-                                );
-                              }
-                            },
+                            onPanDown: (d) => _panOrigin = d.localPosition,
+                            onPanStart: (d) => unawaited(
+                              c.perform(
+                                () => host.beginDrag(
+                                  d.localPosition - _panOrigin,
+                                ),
+                              ),
+                            ),
                             onPanEnd: (_) => unawaited(c.perform(host.endDrag)),
                             onPanCancel: () =>
                                 unawaited(c.perform(host.endDrag)),
@@ -370,6 +373,8 @@ class _SatellitesState extends ConsumerState<_Satellites> with WindowListener {
                                     child: PomoModel(
                                       emotion: c.emotion,
                                       animated: c.animated,
+                                      motion: host.motion,
+                                      idle: !f.hasRun && !c.menu && !c.closing,
                                     ),
                                   ),
                                 ],

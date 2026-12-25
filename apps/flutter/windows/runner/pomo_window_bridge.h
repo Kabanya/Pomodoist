@@ -33,6 +33,8 @@ CreatePomoWindowChannel(FlutterDesktopEngineRef engine) {
       RECT rect{}; GetWindowRect(window, &rect);
       const double scale = static_cast<double>(GetDpiForWindow(window)) / 96.0;
       result->Success(flutter::EncodableValue(flutter::EncodableMap{
+        {flutter::EncodableValue("primaryDown"), flutter::EncodableValue(
+            (GetAsyncKeyState(GetSystemMetrics(SM_SWAPBUTTON) ? VK_RBUTTON : VK_LBUTTON) & 0x8000) != 0)},
         {flutter::EncodableValue("x"), flutter::EncodableValue(rect.left/scale)},
         {flutter::EncodableValue("y"), flutter::EncodableValue(rect.top/scale)},
         {flutter::EncodableValue("width"), flutter::EncodableValue((rect.right-rect.left)/scale)},

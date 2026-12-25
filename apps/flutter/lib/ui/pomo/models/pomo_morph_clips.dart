@@ -1,10 +1,15 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'package:pomodoist/domain/models/pomo/pomo_models.dart';
+import 'package:pomodoist/ui/pomo/models/pomo_motion.dart';
 import 'package:vector_math/vector_math_64.dart';
 
 /// Source curves for native skeletal, facial and arm-volume transitions.
 class PomoMorphClips {
+  static const tapIntroSeconds = 1.65;
+  static const tapStillSeconds = 1.0;
+
   PomoMorphClips(ByteData bytes) {
     final jsonLength = bytes.getUint32(12, Endian.little);
     final gltf =
@@ -81,6 +86,7 @@ class PomoMorphClips {
               for (var i = 0; i < names.length; i++)
                 if (names[i] == 'Blink.L' || names[i] == 'Blink.R') i,
             ];
+            _mouthIndices[name] = names.indexOf('MouthOpen');
           }
         } else {
           (bones[name] ??= {})[path] = curve;
@@ -94,6 +100,7 @@ class PomoMorphClips {
   final _clips = <String, Map<String, _Curve>>{};
   final _bones = <String, Map<String, Map<String, _Curve>>>{};
   final _blinkIndices = <String, List<int>>{};
+  final _mouthIndices = <String, int>{};
 
   static double transitionBlink(double progress) {
     final alpha = math
@@ -110,20 +117,94 @@ class PomoMorphClips {
     }
   }
 
+  void applyExpression(
+    Map<String, List<double>> pose,
+    PomoExpression expression,
+    double elapsed,
+  ) {
+    applyBlink(pose, expression.eyelids(elapsed));
+    if (expression == PomoExpression.yawn) {
+      for (final entry in _mouthIndices.entries) {
+        final weights = pose[entry.key]!;
+        weights[entry.value] = math.max(
+          weights[entry.value],
+          expression.mouth(elapsed),
+        );
+      }
+    }
+  }
+
+  /// Submit a short, finite track to the native renderer. Preserve the
+  /// underlying clip wherever its eyelids are already further closed.
+  ({List<int> indices, List<double> weights}) expressionTrack(
+    String clip,
+    String mesh,
+    PomoExpression expression,
+    double start,
+  ) {
+    final mouth = _mouthIndices[mesh]!;
+    final indices = [
+      ..._blinkIndices[mesh]!,
+      if (expression == PomoExpression.yawn) mouth,
+    ];
+    final curve = _clips[clip]![mesh]!;
+    final weights = <double>[];
+    for (var i = 0; i <= (expression.seconds * 60).ceil(); i++) {
+      final t = i / 60;
+      final base = curve.at(start + t, true);
+      for (final index in indices) {
+        final amount = index == mouth
+            ? expression.mouth(t)
+            : expression.eyelids(t);
+        weights.add(math.max(base[index], amount));
+      }
+    }
+    return (indices: indices, weights: weights);
+  }
+
+  static double _smoothStep(double value) {
+    final t = value.clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
+  }
+
+  // Keep the entire jump, including the face and leaf motion. Slow the
+  // takeoff, then meet the native clip at the same time and speed.
+  static double _clipTime(String clip, double seconds) {
+    if (clip != PomoEmotion.surprised.name || seconds >= tapIntroSeconds) {
+      return seconds;
+    }
+    const takeoff = .5;
+    final t = _smoothStep((seconds - takeoff) / (tapIntroSeconds - takeoff));
+    return seconds * (.6 + .4 * t);
+  }
+
   Map<String, Matrix4> sampleBones(
     String clip,
     double seconds, {
     required bool loop,
-  }) => {
-    for (final entry in _bones[clip]!.entries)
-      entry.key: Matrix4.compose(
-        Vector3.array(entry.value['translation']!.at(seconds, loop)),
-        Quaternion.fromFloat64List(
-          Float64List.fromList(entry.value['rotation']!.at(seconds, loop)),
+  }) {
+    final time = _clipTime(clip, seconds);
+    final pose = {
+      for (final entry in _bones[clip]!.entries)
+        entry.key: Matrix4.compose(
+          Vector3.array(entry.value['translation']!.at(time, loop)),
+          Quaternion.fromFloat64List(
+            Float64List.fromList(entry.value['rotation']!.at(time, loop)),
+          ),
+          Vector3.array(entry.value['scale']!.at(time, loop)),
         ),
-        Vector3.array(entry.value['scale']!.at(seconds, loop)),
-      ),
-  };
+    };
+    if (clip == PomoEmotion.surprised.name && seconds < tapIntroSeconds) {
+      // Compress about the feet just before lift-off and on contact.
+      // Both cues use source time so they follow the authored jump.
+      double pulse(double center, double radius) =>
+          _smoothStep(1 - (time - center).abs() / radius);
+      final height = 1 - .016 * pulse(.10, .10) - .012 * pulse(.94, .15);
+      final width = 1 / math.sqrt(height);
+      pose['root']!.scaleByDouble(width, height, width, 1);
+    }
+    return pose;
+  }
 
   static Matrix4 blendBone(Matrix4 from, Matrix4 to, double alpha) {
     if (alpha <= 0) return from.clone();
@@ -149,10 +230,13 @@ class PomoMorphClips {
     String clip,
     double seconds, {
     required bool loop,
-  }) => {
-    for (final entry in _clips[clip]!.entries)
-      entry.key: entry.value.at(seconds, loop),
-  };
+  }) {
+    final time = _clipTime(clip, seconds);
+    return {
+      for (final entry in _clips[clip]!.entries)
+        entry.key: entry.value.at(time, loop),
+    };
+  }
 
   static Map<String, List<double>> blend(
     Map<String, List<double>> from,

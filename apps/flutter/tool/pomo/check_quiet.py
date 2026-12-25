@@ -45,6 +45,7 @@ def main():
     def quiet():
         before = control()
         assert not before['animated'] and before['nativeScheduler']['paused'], before
+        assert not any(before['motion'].values()), before['motion']
         time.sleep(1)
         after = control()
         assert after['nativeScheduler']['scheduledFrames'] == before['nativeScheduler']['scheduledFrames'], after
@@ -61,7 +62,6 @@ def main():
 
     report = {'captures': [], 'resume_frames': []}
     try:
-        # Isolate Quiet from the separately tracked hidden -> inactive engine bug.
         control(mode='animated', testLifecycle='resumed')
         wait_for(lambda s: s['widgets']['Texture'] > 0)
         report['resume_frames'].append(animated())
@@ -73,6 +73,8 @@ def main():
         report['resume_frames'].append(animated())
         control(mode='static')
         control(testLifecycle='hidden')
+        control(testLifecycle='inactive')
+        quiet()
         control(testLifecycle='resumed')
         quiet()
         for scale in [1, 2.5]:

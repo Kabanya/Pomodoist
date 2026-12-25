@@ -2341,6 +2341,14 @@ Focus state and commands; the companion must never own a second timer.
 Active work uses the focused pose regardless of accumulated work time; idle,
 ready and paused states use Calm, and breaks use Rest. Event reactions may
 temporarily override these poses.
+
+Keep Pomo's spontaneous movements small during Focus. Reserve scratching,
+yawning and napping for time between sessions. A nap uses the resting pose
+and ends on interaction or a session change. A pointer glance should end on
+its own. Preserve native hit regions and window placement throughout a drag.
+Apply inertia and landing motion to the 3D rig alone. Quiet and Reduce Motion
+cancel pending gestures, clear the rig offsets and stop decorative updates.
+
 When idle, both the Start focus capsule and the play satellite start a Focus
 session with the saved selected preset, falling back to the default preset.
 Wait for Focus state to load before deciding to create a session. Keep the main

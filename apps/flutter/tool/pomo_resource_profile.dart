@@ -17,6 +17,8 @@ import 'package:pomodoist/domain/models/pomo/pomo_models.dart';
 import 'package:pomodoist/data/services/local/database/app_database.dart';
 import 'package:pomodoist/ui/core/widgets/pomodoist_app.dart';
 import 'package:pomodoist/ui/pomo/view_models/pomo_controller.dart';
+import 'package:pomodoist/ui/pomo/view_models/pomo_window_host.dart';
+import 'package:pomodoist/ui/pomo/widgets/pomo_frame_scheduler_native.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:thermion_flutter/thermion_flutter.dart' as t;
 // shortcut: uses Thermion 0.5.0 scheduler diagnostics; revisit on renderer upgrades.
@@ -147,7 +149,14 @@ Future<void> main() async {
           'rgba': base64Encode(pixels.single.$2),
         };
       } finally {
-        if (pause) t.ThermionFlutterPlugin.instance.resumeFrameScheduler();
+        if (pause) {
+          t.ThermionFlutterPlugin.instance.resumeFrameScheduler();
+          if (controller.animated &&
+              WidgetsBinding.instance.lifecycleState ==
+                  AppLifecycleState.inactive) {
+            syncInactivePomoFrames(visible: true);
+          }
+        }
       }
     }
     if (parameters['record'] == 'true') {
@@ -164,6 +173,7 @@ Future<void> main() async {
     }
 
     WidgetsBinding.instance.rootElement?.visitChildren(visit);
+    final motion = (controller.host as PomoWindowHost).motion;
     return ServiceExtensionResponse.result(
       jsonEncode({
         'mode': _mode,
@@ -174,6 +184,12 @@ Future<void> main() async {
         'visible': controller.visible,
         'animated': controller.animated,
         'emotion': controller.emotion.name,
+        'motion': {
+          'gesture': motion.gesture?.name,
+          'asleep': motion.asleep,
+          'lookingAtPointer': motion.lookingAtPointer,
+          'dragging': motion.dragging,
+        },
         'error': controller.error?.toString(),
         'flutterErrors': _errors,
         'nativeScheduler': {

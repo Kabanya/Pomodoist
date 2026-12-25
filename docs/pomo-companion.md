@@ -6,7 +6,7 @@ model exported from the approved 3.0.2 Blender source. Future
 layout variants are outside this iteration. Size is configurable locally.
 
 See [Five ideas for the Pomo desktop companion](pomo-companion-ideas.md)
-for possible future behavior and a suggested first experiment.
+for the design exploration behind the motion and other possible directions.
 
 ## Delivered structure
 
@@ -48,9 +48,11 @@ for possible future behavior and a suggested first experiment.
    Labels use the shared localization system; surfaces use the active app palette.
 6. Native 3D rendering: `PomoModel` uses Thermion/Filament with a transparent
    Flutter texture, a shared skeleton, facial morph targets and eight glTF clips.
-   Blender procedural materials are baked into color, roughness and normal maps;
-   lighting and animation run in real time. Existing WebP stills are used only
-   while loading or after a renderer failure; animated WebP is no longer played.
+   Blender procedural materials are baked into color, roughness and normal maps.
+   Filament lights the animated model with a studio environment map. The broad
+   highlight on the upper right and the warm fill below match the direction of
+   the light in the Blender stills. The background stays transparent. The app
+   shows WebP stills only while loading or after a renderer failure.
 
 ## Size and compact settings
 
@@ -128,6 +130,54 @@ analysis passed; 124 Pomo tests passed and four Linux transport tests failed on
 macOS because D-Bus could not determine the Linux UID. This check does not cover
 the full companion window, continuous video timing, or Windows/Linux rendering.
 
+## Lifelike movement
+
+The 3D companion shares one motion controller across macOS, Windows and
+Linux. It adds brief gestures to the existing clips. The Focus timer,
+reaction priority, window bounds and button hit regions stay independent.
+The Windows ARM64 preview still uses static images because the renderer
+does not ship native libraries for that target.
+
+- Moving the pointer over Pomo draws a short glance. The eyes follow its
+  direction and return to the task even if the pointer stays over Pomo.
+- On tap, Pomo dips slightly, jumps to the original height and softens
+  the landing. The body, hands, leaves and face follow the same slowed
+  takeoff and return to the native Surprised timeline at 1.65 seconds.
+  Quiet and Reduce Motion use the grounded pose at one second.
+- Native drag samples drive body lean, swinging feet and trailing leaves.
+  Lean builds up from the instant of pickup, excluding time spent idle.
+  Release produces a small compression, rebound and settle within the
+  original rendering surface. The OS keeps control of the window position.
+- Focus adds occasional blinks, glances and small weight shifts at varying
+  intervals. Between sessions Pomo can also scratch the side of the head.
+  After two minutes without interaction with Pomo, a yawn leads into the
+  Rest clip. Pointer activity, a reaction or a new session wakes Pomo.
+  Paused and ready intervals remain awake. No system-wide idle log is needed.
+- Quiet and Reduce Motion clear the offsets and use a static pose.
+  The model schedules updates only for a gesture or the next cue. A sleeping
+  companion needs no Dart motion timer.
+
+During packing, `tool/pomo/motion_rig.py` adds unkeyed joints for body sway,
+reach, gaze, crown and both versions of the feet. The weighted controls
+inherit the original inverse bind matrices. Neutral transforms preserve the
+Blender poses. The renderer writes offsets on the render thread and plays
+finite blink and yawn tracks through the existing facial morphs.
+
+On macOS, the existing click-through hit test also forwards pointer motion
+inside the pet. This lets Pomo react before the window receives focus. A
+visible companion keeps rendering when the main window is hidden and Flutter
+reports the app as inactive. Hiding Pomo still releases the renderer.
+
+To check the macOS build, launch `tool/macos/run-resource-profile.sh` from
+the repository root. The guest profile reports the current gesture, gaze,
+drag and sleep state under `motion`. Run the following checks one at a time
+with the VM service URL printed by the harness.
+
+```sh
+python3 apps/flutter/tool/pomo/check_runtime.py "$VM_URI" build/pomo-runtime
+python3 apps/flutter/tool/pomo/check_quiet.py "$VM_URI" build/pomo-quiet
+```
+
 ## Validation contract
 
 Unit tests and automated static checks are the default validation scope. App
@@ -180,12 +230,12 @@ scenes and high-resolution geometry remain unchanged. The application exports
 its eight supported emotions; the master's extra overview/study scenes are not
 additional application states.
 
-All bundled Pomo assets (compressed model, manifests and eight fallback stills)
-must total at most **10,000,000 bytes**. Thermion's native libraries are measured
-separately. This is an installed asset budget, not a guarantee about RAM or the
-compressed installer. Only `pomo.glb.gz` is bundled; the raw intermediate stays
-under `build/`. Loading decompresses it in a worker isolate and passes a standard
-GLB buffer to Thermion. Corrupt assets use the existing still/error path.
+All bundled Pomo assets (compressed model, studio map, manifests and eight stills)
+must total at most **10,000,000 bytes** installed. Measure Thermion's native
+libraries, RAM usage and installer size separately. The app bundles the model
+as `pomo.glb.gz`. The uncompressed intermediate stays under `build/`. A worker
+isolate decompresses the model and passes a standard GLB buffer to Thermion.
+Corrupt model data uses the existing still/error path.
 
 Run from the repository root:
 
@@ -199,6 +249,25 @@ python3 -m unittest discover -s apps/flutter/tool/pomo -p 'test_*.py'
 After geometry and render comparison, replace only `pomo.glb.gz` and
 `manifest.json` in `apps/flutter/assets/pomo/model/` with the candidate files,
 then run the Pomo tests, including the complete bundle-size check.
+
+### Studio lighting
+
+`apps/flutter/assets/pomo/model/studio.ktx` stores diffuse lighting and five
+levels of blur for reflections on surfaces of different roughness. `PomoModel`
+loads it once per scene. The three soft lights follow the Calm scene in the
+Blender master. Adjust their size, color and strength in
+`apps/flutter/tool/pomo/studio_light.py`. To regenerate the map, install NumPy,
+put Filament's `cmgen` (1.82.0) on `PATH` and run the commands below from the
+repository root. Normal builds use the bundled map.
+
+```sh
+python3 apps/flutter/tool/pomo/studio_light.py
+python3 apps/flutter/tool/pomo/validate_assets.py
+```
+
+Compare Calm and Focus with their fallback stills at the same size. Check the
+highlight on the cheek, the green leaves and the shadow under the chin. In
+Focus, check that the hand stays distinct from the face.
 
 ### Repository storage and model updates
 
