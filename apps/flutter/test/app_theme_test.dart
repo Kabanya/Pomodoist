@@ -330,8 +330,6 @@ void main() {
           reduced.primaryDialogTheme.animateIn!,
           reduced.primaryDialogTheme.animateOut!,
           reduced.alertDialogTheme.animateIn!,
-          reduced.popoverTheme.effects!,
-          reduced.contextMenuTheme.effects!,
           reduced.tooltipTheme.effects!,
           reduced.sheetTheme.animateIn!,
           reduced.sheetTheme.animateOut!,
@@ -342,6 +340,10 @@ void main() {
             isTrue,
           );
         }
+        expect(reduced.popoverTheme.effects, isEmpty);
+        expect(reduced.selectTheme.effects, isEmpty);
+        expect(reduced.contextMenuTheme.effects, isEmpty);
+        expect(reduced.selectTheme.popoverReverseDuration, Duration.zero);
         expect(reduced.popoverTheme.reverseDuration, Duration.zero);
         expect(reduced.sheetTheme.snapAnimationDuration, Duration.zero);
         expect(

@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/widgets/app_choice_field.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -272,26 +273,15 @@ class BlockingScreen extends ConsumerWidget {
             style: TextStyle(color: context.appColors.secondaryText),
           ),
           heading(l.distractionProfile),
-          DropdownButtonFormField<String>(
-            key: ValueKey(
-              '${preset.id}:$profileId:${preset.distractionProfileConfigured}:$busy',
-            ),
-            initialValue: profileId ?? '',
-            decoration: InputDecoration(labelText: l.distractionProfile),
-            isExpanded: true,
-            items: [
-              DropdownMenuItem(value: '', child: Text(l.distractionNone)),
-              if (missing)
-                DropdownMenuItem(
-                  value: profileId,
-                  child: Text(l.blockingProfileMissing),
-                ),
-              for (final p in state.profiles)
-                DropdownMenuItem(
-                  value: p.id,
-                  child: Text(p.name, overflow: TextOverflow.ellipsis),
-                ),
-            ],
+          AppChoiceField<String>(
+            key: const Key('blocking-profile'),
+            value: profileId ?? '',
+            icon: LucideIcons.shield,
+            choices: {
+              '': l.distractionNone,
+              if (missing) profileId: l.blockingProfileMissing,
+              for (final p in state.profiles) p.id: p.name,
+            },
             onChanged: busy
                 ? null
                 : (id) =>
@@ -452,21 +442,13 @@ class BlockingScreen extends ConsumerWidget {
                 SettingsRow(
                   title: l.distractionStrictExit,
                   subtitle: l.distractionStrictDescription,
-                  control: DropdownButtonFormField<int>(
-                    initialValue: state.strictExitSeconds,
-                    decoration: InputDecoration(
-                      labelText: l.distractionStrictExit,
-                    ),
-                    items: [
-                      DropdownMenuItem(
-                        value: 60,
-                        child: Text(l.distractionWait60),
-                      ),
-                      DropdownMenuItem(
-                        value: 0,
-                        child: Text(l.distractionConfirmImmediately),
-                      ),
-                    ],
+                  control: AppChoiceField<int>(
+                    key: const Key('blocking-exit'),
+                    value: state.strictExitSeconds,
+                    choices: {
+                      60: l.distractionWait60,
+                      0: l.distractionConfirmImmediately,
+                    },
                     onChanged: active || busy
                         ? null
                         : (v) => unawaited(

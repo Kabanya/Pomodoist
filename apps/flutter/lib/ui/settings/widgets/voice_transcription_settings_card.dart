@@ -1,6 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
+import 'package:shadcn_ui/shadcn_ui.dart'
+    show
+        LucideIcons,
+        ShadButton,
+        ShadContextMenuItem,
+        ShadOption,
+        ShadPopoverController,
+        ShadSelect;
+import 'package:pomodoist/ui/core/themes/app_theme.dart';
+import 'package:pomodoist/ui/core/widgets/app_action_menu.dart';
 
 import 'package:pomodoist/domain/models/voice/desktop_voice_model.dart';
 import 'package:pomodoist/domain/models/voice/voice_transcription_mode.dart';
@@ -81,14 +90,25 @@ class VoiceTranscriptionSettingsCard extends ConsumerWidget {
   }
 }
 
-enum _ModelAction { pick, refresh, folder }
-
-class _ModelPicker extends ConsumerWidget {
+class _ModelPicker extends ConsumerStatefulWidget {
   const _ModelPicker({required this.cloud});
   final bool cloud;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ModelPicker> createState() => _ModelPickerState();
+}
+
+class _ModelPickerState extends ConsumerState<_ModelPicker> {
+  final _menu = ShadPopoverController();
+
+  @override
+  void dispose() {
+    _menu.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final settings = ref.watch(whisperModelSettingsProvider);
     final action = ref.watch(desktopModelActionsProvider);
@@ -113,105 +133,108 @@ class _ModelPicker extends ConsumerWidget {
         choice == WhisperPreference.automatic
         ? l10n.whisperDefault
         : '${choice.model.label} · ${l10n.whisperSize(choice.model.megabytes)}';
-    DropdownMenuItem<Object> command(
-      _ModelAction value,
-      IconData icon,
-      String name,
-    ) => DropdownMenuItem(
-      value: value,
-      child: Row(
-        children: [
-          Icon(icon, size: 16),
-          const SizedBox(width: 8),
-          Expanded(child: Text(name)),
-        ],
-      ),
-    );
+    Widget command(IconData icon, String name, VoidCallback run) =>
+        ShadButton.ghost(
+          height: 44,
+          mainAxisAlignment: MainAxisAlignment.start,
+          leading: Icon(icon, size: 16),
+          onPressed: () {
+            _menu.hide();
+            run();
+          },
+          child: Flexible(child: Text(name)),
+        );
+
+    final current =
+        selected?.path ??
+        (settings.supported ? settings.choice : WhisperPreference.automatic);
+    String label(Object value) => switch (value) {
+      WhisperPreference choice =>
+        settings.supported ? tier(choice) : l10n.localModelApple,
+      _ => files[value]?.name ?? '',
+    };
     final error = action.error ?? catalog?.error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButton<Object>(
+        SizedBox(
           key: const ValueKey('voice-model-picker'),
-          isExpanded: true,
-          itemHeight: null,
-          value:
-              selected?.path ??
-              (settings.supported
-                  ? settings.choice
-                  : WhisperPreference.automatic),
-          items: [
-            if (settings.supported)
-              for (final choice in WhisperPreference.values)
-                DropdownMenuItem(
-                  value: choice,
-                  child: Text(tier(choice), overflow: TextOverflow.ellipsis),
-                )
-            else
-              DropdownMenuItem(
-                value: WhisperPreference.automatic,
-                child: Text(l10n.localModelApple),
-              ),
-            if (files.isNotEmpty)
-              DropdownMenuItem(
-                enabled: false,
-                child: Text(l10n.localModelFound, style: small),
-              ),
-            for (final m in files.values)
-              DropdownMenuItem(
-                value: m.path,
-                child: Tooltip(
-                  message: m.path,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        m.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        '${source(m)} · ${l10n.whisperSize((m.bytes / 1000000).round())}',
-                        style: small,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
+          child: ShadSelect<Object>(
+            key: ValueKey((action.isLoading, action.hasError)),
+            popoverController: _menu,
+            enabled: !action.isLoading,
+            initialValue: current,
+            padding: const EdgeInsets.all(12),
+            selectedOptionBuilder: (_, value) => Text(
+              label(value),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            options: [
+              for (final choice
+                  in settings.supported
+                      ? WhisperPreference.values
+                      : [WhisperPreference.automatic])
+                ShadOption<Object>(value: choice, child: Text(label(choice))),
+              if (files.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Text(l10n.localModelFound, style: small),
+                ),
+              for (final m in files.values)
+                ShadOption<Object>(
+                  value: m.path,
+                  child: Tooltip(
+                    message: m.path,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          m.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          '${source(m)} · ${l10n.whisperSize((m.bytes / 1000000).round())}',
+                          style: small,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            if (settings.desktop) ...[
-              command(_ModelAction.pick, LucideIcons.plus, l10n.localModelPick),
-              if (!settings.supported)
+              if (settings.desktop) ...[
+                Divider(height: 8, color: context.appColors.border),
                 command(
-                  _ModelAction.folder,
-                  LucideIcons.folder,
-                  l10n.localModelFolder,
+                  LucideIcons.plus,
+                  l10n.localModelPick,
+                  () => actions.select(),
                 ),
-              command(
-                _ModelAction.refresh,
-                LucideIcons.refreshCw,
-                l10n.localModelRefresh,
-              ),
+                if (!settings.supported)
+                  command(
+                    LucideIcons.folder,
+                    l10n.localModelFolder,
+                    actions.folder,
+                  ),
+                command(
+                  LucideIcons.refreshCw,
+                  l10n.localModelRefresh,
+                  actions.refresh,
+                ),
+              ],
             ],
-          ],
-          onChanged: action.isLoading
-              ? null
-              : (value) {
-                  switch (value) {
-                    case WhisperPreference choice:
-                      actions.builtIn(choice);
-                    case String path:
-                      if (files[path] case final model?) actions.select(model);
-                    case _ModelAction.pick:
-                      actions.select();
-                    case _ModelAction.refresh:
-                      actions.refresh();
-                    case _ModelAction.folder:
-                      actions.folder();
-                  }
-                },
+            onChanged: (value) {
+              if (value is WhisperPreference) actions.builtIn(value);
+              if (files[value] case final model?) {
+                actions.select(model);
+              }
+            },
+          ),
         ),
         if (action.isLoading || catalog?.isLoading == true)
           Text(l10n.localModelChecking, style: small),
@@ -232,44 +255,61 @@ class _ModelPicker extends ConsumerWidget {
             WhisperModel.small => l10n.whisperAccuracy,
           }),
         if (selected != null || settings.supported) const WhisperModelStatus(),
-        if (cloud && selected != null)
+        if (widget.cloud && selected != null)
           Text(l10n.localModelActivate, style: small),
         if (settings.desktop && settings.added.isNotEmpty)
           Align(
             alignment: AlignmentDirectional.centerStart,
-            child: PopupMenuButton<DesktopVoiceModel>(
+            child: AppActionMenu(
               enabled: !action.isLoading,
               tooltip: l10n.localModelRemove,
-              onSelected: actions.remove,
-              itemBuilder: (_) => [
+              width: null,
+              constraints: const BoxConstraints(minWidth: 240, maxWidth: 360),
+              items: [
                 for (final model in settings.added)
-                  PopupMenuItem(
-                    value: model,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(model.name),
-                        Text(
-                          model.path,
-                          style: small,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+                  ShadContextMenuItem(
+                    height: 72,
+                    leading: Icon(
+                      LucideIcons.minus,
+                      size: 16,
+                      color: context.appColors.error,
+                    ),
+                    onPressed: () => actions.remove(model),
+                    child: Tooltip(
+                      message: model.path,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            model.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          Text(
+                            model.path,
+                            style: small,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
               ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(LucideIcons.minus, size: 16),
-                    const SizedBox(width: 8),
-                    Flexible(child: Text(l10n.localModelRemove)),
-                  ],
-                ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(LucideIcons.minus, size: 16),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      l10n.localModelRemove,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

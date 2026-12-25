@@ -54,7 +54,7 @@ import 'package:pomodoist/domain/models/tasks/project_colors.dart';
 import 'package:pomodoist/domain/models/tasks/task_models.dart';
 import 'package:pomodoist/ui/tasks/widgets/browse_screen.dart';
 import 'package:pomodoist/ui/tasks/widgets/task_motion.dart';
-import 'package:pomodoist/ui/tasks/view_models/task_search.dart';
+import 'package:pomodoist/ui/core/widgets/app_date_time_picker.dart';
 import 'package:pomodoist/ui/tasks/widgets/quick_add_bar.dart'
     show QuickAddBar, QuickAddComposer;
 import 'package:pomodoist/ui/tasks/view_models/task_selection_view_model.dart';
@@ -1165,7 +1165,7 @@ void main() {
 
     await tester.enterText(find.byKey(const Key('task-due-input')), '');
     final day = find.descendant(
-      of: find.byType(CalendarDatePicker),
+      of: find.byType(AppCalendarGrid),
       matching: find.text('15'),
     );
     await tester.ensureVisible(day);
@@ -1222,11 +1222,9 @@ void main() {
     await tester.pump();
     expect(
       tester
-          .widget<FilledButton>(
-            find.widgetWithText(FilledButton, 'Add to tasks'),
-          )
-          .onPressed,
-      isNotNull,
+          .widget<ShadButton>(find.widgetWithText(ShadButton, 'Add to tasks'))
+          .enabled,
+      isTrue,
     );
     await tester.tap(find.text('Add to tasks'));
     await tester.pumpAndSettle();
@@ -2029,6 +2027,44 @@ void main() {
     );
   });
 
+  testWidgets('routine time choices update only the edited boundary', (
+    tester,
+  ) async {
+    late GoRouter router;
+    await _pumpApp(
+      tester,
+      onRouter: (value) => router = value,
+      size: const Size(1200, 900),
+      tasks: const [],
+    );
+    router.go('/calendar');
+    await _pumpFrames(tester);
+    await tester.tap(find.text('Configure periods'));
+    await _pumpFrames(tester);
+    final start = find.byKey(const ValueKey('routine-start-0'));
+    final end = find.byKey(const ValueKey('routine-end-0'));
+    for (final (field, minutes) in [(start, 375), (end, 705)]) {
+      await tester.tap(field);
+      await _pumpFrames(tester);
+      final option = find.byWidgetPredicate(
+        (widget) => widget is ShadOption<int> && widget.value == minutes,
+      );
+      await tester.ensureVisible(option);
+      await _pumpFrames(tester);
+      await tester.tap(option);
+      await _pumpFrames(tester);
+      expect(find.byType(ShadOption<int>), findsNothing);
+    }
+    expect(
+      find.descendant(of: start, matching: find.textContaining('6:15')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: end, matching: find.textContaining('11:45')),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('search drops rows that stop matching the status filter', (
     tester,
   ) async {
@@ -2049,7 +2085,7 @@ void main() {
     await _pumpFrames(tester);
 
     Future<void> selectStatus(String label) async {
-      await tester.tap(find.byType(DropdownButton<TaskSearchStatus>));
+      await tester.tap(find.byKey(const Key('search-status')));
       await tester.pumpAndSettle();
       await tester.tap(find.text(label).last);
       await tester.pumpAndSettle();

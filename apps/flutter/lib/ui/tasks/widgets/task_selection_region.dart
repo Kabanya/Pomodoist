@@ -1,3 +1,6 @@
+import 'package:pomodoist/ui/tasks/widgets/task_menu_items.dart';
+import 'package:pomodoist/ui/core/widgets/app_date_time_picker.dart';
+import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/tasks/view_models/task_blocking_view_model.dart';
 import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_picker.dart';
@@ -7,7 +10,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:pomodoist/ui/core/widgets/bottom_panel_surface.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
-import 'package:shadcn_ui/shadcn_ui.dart' show LucideIcons;
+import 'package:shadcn_ui/shadcn_ui.dart'
+    show LucideIcons, ShadButton, ShadInput;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart' as intl;
@@ -311,9 +315,9 @@ class _TaskSelectionRegionState extends ConsumerState<TaskSelectionRegion> {
         child: BottomPanelSurface(child: actions),
       );
     }
-    return Material(
+    return BottomPanelSurface(
       key: const Key('task-selection-bottom-bar'),
-      elevation: 8,
+      floating: false,
       child: SafeArea(top: false, child: actions),
     );
   }
@@ -324,19 +328,24 @@ class _TaskSelectionRegionState extends ConsumerState<TaskSelectionRegion> {
     Future<void> Function(BuildContext) action,
   ) {
     return Expanded(
-      child: TextButton(
-        onPressed: _controller.hasSelection && !_controller.pending
-            ? () => action(context)
-            : null,
-        style: TextButton.styleFrom(
-          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
-        ),
+      child: ShadButton.ghost(
+        enabled: _controller.hasSelection && !_controller.pending,
+        onPressed: () => action(context),
+        height: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
+        foregroundColor: context.appColors.secondaryText,
+        hoverForegroundColor: context.appColors.primaryText,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 21),
             const SizedBox(height: 2),
-            Text(label, maxLines: 1, style: const TextStyle(fontSize: 11)),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11),
+            ),
           ],
         ),
       ),
@@ -384,7 +393,7 @@ class _TaskSelectionRegionState extends ConsumerState<TaskSelectionRegion> {
           children: [
             Text(
               context.l10n.taskProject,
-              style: Theme.of(context).textTheme.titleLarge,
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 12),
             Flexible(
@@ -427,8 +436,9 @@ class _TaskSelectionRegionState extends ConsumerState<TaskSelectionRegion> {
     final priority = await _showChoice<int>(
       context,
       title: context.l10n.taskPriority,
-      choices: [
-        for (final value in [1, 2, 3, 4]) (value, context.l10n.priority(value)),
+      items: (choose) => [
+        for (final value in [1, 2, 3, 4])
+          TaskPriorityOption(priority: value, onPressed: () => choose(value)),
       ],
     );
     if (priority == null || !mounted) return;
@@ -445,15 +455,28 @@ class _TaskSelectionRegionState extends ConsumerState<TaskSelectionRegion> {
     final action = await _showChoice<_MoreAction>(
       context,
       title: context.l10n.taskMore,
-      choices: [
-        (
-          _MoreAction.complete,
-          reopen
+      items: (choose) => [
+        TaskMenuRow(
+          leading: Icon(
+            reopen ? LucideIcons.rotateCcw : LucideIcons.circleCheck,
+          ),
+          title: reopen
               ? context.l10n.taskReopenSelected
               : context.l10n.taskCompleteSelected,
+          onPressed: () => choose(_MoreAction.complete),
         ),
-        (_MoreAction.duplicate, context.l10n.taskDuplicate),
-        (_MoreAction.delete, context.l10n.commonDelete),
+        TaskMenuRow(
+          leading: const Icon(LucideIcons.copy),
+          title: context.l10n.taskDuplicate,
+          onPressed: () => choose(_MoreAction.duplicate),
+        ),
+        Divider(color: context.appColors.border, height: 8),
+        TaskMenuRow(
+          leading: const Icon(LucideIcons.trash2),
+          title: context.l10n.commonDelete,
+          destructive: true,
+          onPressed: () => choose(_MoreAction.delete),
+        ),
       ],
     );
     if (action == null || !mounted) return;
@@ -530,9 +553,17 @@ class _TaskSelectionRegionState extends ConsumerState<TaskSelectionRegion> {
     final includeSubtasks = await _showChoice<bool>(
       context,
       title: context.l10n.taskDuplicateTitle,
-      choices: [
-        (false, context.l10n.taskDuplicateSelectedOnly),
-        (true, context.l10n.taskDuplicateWithSubtasks),
+      items: (choose) => [
+        TaskMenuRow(
+          leading: const Icon(LucideIcons.copy),
+          title: context.l10n.taskDuplicateSelectedOnly,
+          onPressed: () => choose(false),
+        ),
+        TaskMenuRow(
+          leading: const Icon(LucideIcons.listTree),
+          title: context.l10n.taskDuplicateWithSubtasks,
+          onPressed: () => choose(true),
+        ),
       ],
     );
     if (includeSubtasks == null || !mounted) return;
@@ -654,7 +685,7 @@ class _TaskSelectionRegionState extends ConsumerState<TaskSelectionRegion> {
   Future<T?> _showChoice<T>(
     BuildContext context, {
     required String title,
-    required List<(T, String)> choices,
+    required List<Widget> Function(ValueChanged<T> choose) items,
   }) {
     return showAdaptiveTaskPanel<T>(
       context,
@@ -664,13 +695,9 @@ class _TaskSelectionRegionState extends ConsumerState<TaskSelectionRegion> {
         children: [
           Padding(
             padding: const EdgeInsets.all(12),
-            child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+            child: Text(title, style: Theme.of(context).textTheme.titleMedium),
           ),
-          for (final choice in choices)
-            ListTile(
-              title: Text(choice.$2),
-              onTap: () => Navigator.of(panelContext).pop(choice.$1),
-            ),
+          ...items((value) => Navigator.of(panelContext).pop(value)),
         ],
       ),
     );
@@ -744,6 +771,7 @@ Future<T?> showAdaptiveTaskPanel<T>(
     return showModalBottomSheet<T>(
       context: context,
       useRootNavigator: true,
+      showDragHandle: true,
       sheetAnimationStyle: AnimationStyle(
         duration: AppMotion.duration(context, AppMotion.panel),
         reverseDuration: AppMotion.duration(context, AppMotion.panel),
@@ -763,7 +791,7 @@ Future<T?> showAdaptiveTaskPanel<T>(
     ),
     builder: (dialogContext) => Dialog(
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 680),
+        constraints: const BoxConstraints(maxWidth: 420, maxHeight: 780),
         child: builder(dialogContext),
       ),
     ),
@@ -812,12 +840,13 @@ class _TaskDuePanelState extends State<_TaskDuePanel> {
         taskNextWeekPresetDate(_today),
       ),
     ];
-    final height = (MediaQuery.sizeOf(context).height * 0.82)
-        .clamp(420.0, 680.0)
+    final height = (MediaQuery.sizeOf(context).height * 0.90)
+        .clamp(420.0, 780.0)
         .toDouble();
     return SizedBox(
       height: height,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(
             child: ListView(
@@ -825,52 +854,68 @@ class _TaskDuePanelState extends State<_TaskDuePanel> {
               children: [
                 Text(
                   l10n.taskDue,
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 12),
-                TextField(
+                ShadInput(
                   key: const Key('task-due-input'),
                   controller: _controller,
                   autofocus: true,
-                  decoration: InputDecoration(
-                    hintText: l10n.taskEnterDue,
-                    errorText: _error,
-                    prefixIcon: const Icon(LucideIcons.clock),
-                  ),
+                  placeholder: Text(l10n.taskEnterDue),
+                  leading: const Icon(LucideIcons.clock, size: 18),
                   onSubmitted: (_) => _applyDone(),
                 ),
+                if (_error != null)
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      _error!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: context.appColors.error,
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 8),
                 for (final preset in presets)
-                  ListTile(
+                  TaskMenuRow(
                     leading: Icon(preset.$1),
-                    title: Text(preset.$2),
+                    title: preset.$2,
                     trailing: Text(
                       intl.DateFormat.EEEE(
                         Localizations.localeOf(context).toLanguageTag(),
                       ).format(preset.$3),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: context.appColors.secondaryText,
+                      ),
+                      textAlign: TextAlign.end,
                     ),
-                    onTap: () => _applyPreset(preset.$3),
+                    onPressed: () => _applyPreset(preset.$3),
                   ),
-                const Divider(),
-                CalendarDatePicker(
-                  initialDate: _selectedDate ?? _today,
-                  firstDate: DateTime(_today.year - 2),
-                  lastDate: DateTime(_today.year + 10),
-                  onDateChanged: (date) => setState(() => _selectedDate = date),
+                Divider(height: 24, color: context.appColors.border),
+                Center(
+                  child: AppCalendarGrid(
+                    initialDate: _today,
+                    selected: _selectedDate ?? _today,
+                    firstDate: DateTime(_today.year - 2),
+                    lastDate: DateTime(_today.year + 10),
+                    onSelected: (date) => setState(() => _selectedDate = date),
+                  ),
                 ),
               ],
             ),
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Row(
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 8,
               children: [
-                TextButton(
+                ShadButton.ghost(
                   onPressed: () => widget.onResult(const TaskDueResult.clear()),
                   child: Text(l10n.taskClearDue),
                 ),
-                const Spacer(),
-                FilledButton(
+                ShadButton(
                   key: const Key('task-due-done'),
                   onPressed: _applyDone,
                   child: Text(l10n.commonDone),
@@ -958,38 +1003,34 @@ class _TaskLabelPanelState extends State<_TaskLabelPanel> {
           padding: const EdgeInsets.all(12),
           child: Text(
             context.l10n.taskLabels,
-            style: Theme.of(context).textTheme.titleLarge,
+            style: Theme.of(context).textTheme.titleMedium,
           ),
         ),
         for (final label in widget.labels)
-          CheckboxListTile(
-            value: _selected.contains(label.name),
-            title: Text(label.name),
-            secondary: LabelIconView(label: label),
-            onChanged: (_) => setState(() {
+          TaskMenuRow(
+            checked: _selected.contains(label.name),
+            title: label.name,
+            leading: LabelIconView(label: label),
+            onPressed: () => setState(() {
               if (!_selected.remove(label.name)) _selected.add(label.name);
             }),
           ),
+        Divider(height: 24, color: context.appColors.border),
         Wrap(
           alignment: WrapAlignment.end,
           spacing: 8,
+          runSpacing: 8,
           children: [
-            OutlinedButton(
-              onPressed: _selected.isEmpty
-                  ? null
-                  : () => widget.onDone((
-                      names: _selected.toList(),
-                      remove: true,
-                    )),
+            ShadButton.outline(
+              enabled: _selected.isNotEmpty,
+              onPressed: () =>
+                  widget.onDone((names: _selected.toList(), remove: true)),
               child: Text(context.l10n.labelBulkRemove),
             ),
-            FilledButton(
-              onPressed: _selected.isEmpty
-                  ? null
-                  : () => widget.onDone((
-                      names: _selected.toList(),
-                      remove: false,
-                    )),
+            ShadButton(
+              enabled: _selected.isNotEmpty,
+              onPressed: () =>
+                  widget.onDone((names: _selected.toList(), remove: false)),
               child: Text(context.l10n.labelBulkAdd),
             ),
           ],

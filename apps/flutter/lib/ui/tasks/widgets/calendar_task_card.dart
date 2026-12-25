@@ -174,9 +174,25 @@ class _CalendarTaskCardState extends ConsumerState<_CalendarTaskCard> {
         !actions.pending.contains(task.id) &&
         !(selection?.pending ?? false);
     final choices =
-        <({String label, IconData icon, Future<void> Function() run})>[];
-    void add(String label, IconData icon, Future<void> Function() run) =>
-        choices.add((label: label, icon: icon, run: run));
+        <
+          ({
+            String label,
+            IconData icon,
+            Future<void> Function() run,
+            bool destructive,
+          })
+        >[];
+    void add(
+      String label,
+      IconData icon,
+      Future<void> Function() run, {
+      bool destructive = false,
+    }) => choices.add((
+      label: label,
+      icon: icon,
+      run: run,
+      destructive: destructive,
+    ));
     if (selection?.active ?? false) {
       if (selection!.hasSelection && !selection.pending) {
         add(
@@ -284,7 +300,7 @@ class _CalendarTaskCardState extends ConsumerState<_CalendarTaskCard> {
           add(l10n.commonDelete, LucideIcons.trash2, () async {
             selection.begin(task.id);
             await selection.delete(context);
-          });
+          }, destructive: true);
         }
       }
     }
@@ -322,12 +338,13 @@ class _CalendarTaskCardState extends ConsumerState<_CalendarTaskCard> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-              const SizedBox(height: 12),
+              Divider(height: 24, color: context.appColors.border),
               for (var i = 0; i < choices.length; i++)
-                ListTile(
-                  leading: Icon(choices[i].icon, size: 20),
-                  title: Text(choices[i].label),
-                  onTap: () => Navigator.pop(sheetContext, i),
+                TaskMenuRow(
+                  leading: Icon(choices[i].icon),
+                  title: choices[i].label,
+                  destructive: choices[i].destructive,
+                  onPressed: () => Navigator.pop(sheetContext, i),
                 ),
             ],
           ),

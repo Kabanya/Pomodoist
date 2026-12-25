@@ -118,7 +118,7 @@ class _CalendarRoutineEditorState extends State<_CalendarRoutineEditor> {
                       : null,
                 ),
                 const SizedBox(height: 6),
-                for (final draft in _periods)
+                for (final (index, draft) in _periods.indexed)
                   Padding(
                     key: ObjectKey(draft),
                     padding: const EdgeInsets.symmetric(vertical: 8),
@@ -156,9 +156,9 @@ class _CalendarRoutineEditorState extends State<_CalendarRoutineEditor> {
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Expanded(child: _timeField(draft, true)),
+                            Expanded(child: _timeField(draft, index, true)),
                             const SizedBox(width: 10),
-                            Expanded(child: _timeField(draft, false)),
+                            Expanded(child: _timeField(draft, index, false)),
                           ],
                         ),
                       ],
@@ -216,42 +216,36 @@ class _CalendarRoutineEditorState extends State<_CalendarRoutineEditor> {
     ),
   );
 
-  Widget _timeField(_CalendarPeriodDraft draft, bool start) =>
-      DropdownButtonFormField<int>(
-        initialValue: start ? draft.start : draft.end,
-        isExpanded: true,
-        decoration: InputDecoration(
-          labelText: start
-              ? context.l10n.calendarPeriodStart
-              : context.l10n.calendarPeriodEnd,
-        ),
-        items: [
-          for (final minute in ({
-            start ? draft.start : draft.end,
-            for (
-              var value = start ? 0 : 15;
-              value <= (start ? 1425 : 1440);
-              value += 15
-            )
-              value,
-          }.toList()..sort()))
-            DropdownMenuItem(
-              value: minute,
-              child: Text(_calendarTime(context, minute)),
-            ),
-        ],
-        onChanged: _saving
-            ? null
-            : (value) {
-                if (value != null) {
-                  setState(() {
-                    if (start) {
-                      draft.start = value;
-                    } else {
-                      draft.end = value;
-                    }
-                  });
-                }
-              },
-      );
+  Widget _timeField(_CalendarPeriodDraft draft, int index, bool start) {
+    final current = start ? draft.start : draft.end;
+    final minutes = {
+      current,
+      for (
+        var value = start ? 0 : 15;
+        value <= (start ? 1425 : 1440);
+        value += 15
+      )
+        value,
+    }.toList()..sort();
+    return AppChoiceField<int>(
+      key: ValueKey('routine-${start ? 'start' : 'end'}-$index'),
+      value: current,
+      label: start
+          ? context.l10n.calendarPeriodStart
+          : context.l10n.calendarPeriodEnd,
+      textStyle: AppTheme.monoTextStyle,
+      choices: {
+        for (final minute in minutes) minute: _calendarTime(context, minute),
+      },
+      onChanged: _saving
+          ? null
+          : (value) => setState(() {
+              if (start) {
+                draft.start = value;
+              } else {
+                draft.end = value;
+              }
+            }),
+    );
+  }
 }

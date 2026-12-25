@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/widgets/app_choice_field.dart';
 import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/core/localization/formatters.dart';
 import 'package:pomodoist/ui/distractions/view_models/blocking_view_model.dart';
@@ -95,21 +96,14 @@ class DistractionResources extends ConsumerWidget {
                   children: [
                     SizedBox(
                       width: 200,
-                      child: DropdownButtonFormField<String>(
-                        key: ValueKey(
-                          '${a.kind}:${a.id}:${a.category}:$saving',
-                        ),
-                        initialValue: a.category,
-                        decoration: InputDecoration(
-                          labelText: l.distractionCategory,
-                        ),
-                        items: [
+                      child: AppChoiceField<String>(
+                        key: ValueKey('category:${a.kind}:${a.id}'),
+                        value: a.category,
+                        label: l.distractionCategory,
+                        choices: {
                           for (final c in distractionCategories)
-                            DropdownMenuItem(
-                              value: c,
-                              child: Text(distractionCategoryLabel(context, c)),
-                            ),
-                        ],
+                            c: distractionCategoryLabel(context, c),
+                        },
                         onChanged: saving
                             ? null
                             : (c) => unawaited(
@@ -174,26 +168,23 @@ class _DistractionResourceException extends ConsumerWidget {
     final l = context.l10n;
     return SizedBox(
       width: 200,
-      child: DropdownButtonFormField<String>(
-        key: ValueKey(
-          '${profile.id}:${resource.kind}:${resource.id}:${profile.json['updatedAt']}:$saving',
-        ),
-        initialValue:
+      child: AppChoiceField<String>(
+        key: ValueKey('exception:${resource.kind}:${resource.id}'),
+        value:
             profile.overrides
-                .where(
-                  (r) => r['id'] == resource.id && r['kind'] == resource.kind,
-                )
-                .firstOrNull?['action'] ??
+                    .where(
+                      (r) =>
+                          r['id'] == resource.id && r['kind'] == resource.kind,
+                    )
+                    .firstOrNull?['action']
+                as String? ??
             'category',
-        decoration: InputDecoration(labelText: l.distractionException),
-        items: [
-          DropdownMenuItem(
-            value: 'category',
-            child: Text(l.distractionUseCategory),
-          ),
-          DropdownMenuItem(value: 'allow', child: Text(l.distractionAllow)),
-          DropdownMenuItem(value: 'block', child: Text(l.distractionBlock)),
-        ],
+        label: l.distractionException,
+        choices: {
+          'category': l.distractionUseCategory,
+          'allow': l.distractionAllow,
+          'block': l.distractionBlock,
+        },
         onChanged: saving
             ? null
             : (action) => unawaited(

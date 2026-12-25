@@ -1,8 +1,14 @@
+import 'package:pomodoist/ui/core/widgets/app_date_time_picker.dart';
 import 'package:pomodoist/ui/core/localization/app_date_formatter.dart';
 import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
 import 'package:flutter/material.dart';
 import 'package:shadcn_ui/shadcn_ui.dart'
-    show LucideIcons, ShadButton, ShadIconButton;
+    show
+        LucideIcons,
+        ShadButton,
+        ShadIconButton,
+        ShadPopover,
+        ShadPopoverController;
 import 'package:flutter/services.dart';
 
 import 'package:pomodoist/ui/core/localization/app_l10n.dart';
@@ -35,7 +41,7 @@ class UpcomingCalendar extends StatefulWidget {
 }
 
 class _UpcomingCalendarState extends State<UpcomingCalendar> {
-  final MenuController _menuController = MenuController();
+  final _menuController = ShadPopoverController();
   final FocusNode _monthFocusNode = FocusNode(
     debugLabel: 'Upcoming calendar month opener',
   );
@@ -51,7 +57,20 @@ class _UpcomingCalendarState extends State<UpcomingCalendar> {
   double _horizontalDragDistance = 0;
 
   @override
+  void initState() {
+    super.initState();
+    _menuController.addListener(_onMonthToggle);
+  }
+
+  void _onMonthToggle() {
+    if (!_menuController.isOpen) _restoreMonthFocus();
+  }
+
+  @override
   void dispose() {
+    _menuController
+      ..removeListener(_onMonthToggle)
+      ..dispose();
     _monthFocusNode.dispose();
     _railFocusNode.dispose();
     _railScrollController.dispose();
@@ -222,15 +241,7 @@ class _UpcomingCalendarState extends State<UpcomingCalendar> {
       child: ShadButton.ghost(
         key: const ValueKey('upcoming-calendar-month'),
         focusNode: _monthFocusNode,
-        onPressed: isWide
-            ? () {
-                if (_menuController.isOpen) {
-                  _menuController.close();
-                } else {
-                  _menuController.open();
-                }
-              }
-            : _showMonthSheet,
+        onPressed: isWide ? _menuController.toggle : _showMonthSheet,
         foregroundColor: colors.primaryText,
         height: !isWide ? 0 : 48,
         expands: true,
@@ -293,22 +304,16 @@ class _UpcomingCalendarState extends State<UpcomingCalendar> {
             ),
           Expanded(
             child: isWide
-                ? MenuAnchor(
+                ? ShadPopover(
                     controller: _menuController,
-                    childFocusNode: _monthFocusNode,
-                    onClose: _restoreMonthFocus,
-                    menuChildren: [
-                      SizedBox(
-                        key: const ValueKey('upcoming-calendar-month-popover'),
-                        width: 360,
-                        height: 400,
-                        child: PrimaryScrollController.none(
-                          child: _buildDatePicker(_menuController.close),
-                        ),
-                      ),
-                    ],
-                    builder: (context, controller, child) =>
-                        Center(child: monthButton),
+                    groupId: _menuController,
+                    padding: const EdgeInsets.all(12),
+                    popover: (_) => SingleChildScrollView(
+                      key: const ValueKey('upcoming-calendar-month-popover'),
+                      primary: false,
+                      child: _buildDatePicker(_menuController.hide),
+                    ),
+                    child: Center(child: monthButton),
                   )
                 : Center(child: monthButton),
           ),
@@ -456,7 +461,7 @@ class _UpcomingCalendarState extends State<UpcomingCalendar> {
     });
   }
 
-  CalendarDatePicker _buildDatePicker(VoidCallback close) {
+  Widget _buildDatePicker(VoidCallback close) {
     final today = _localDate(widget.today);
     final firstDate = DateTime(today.year - 100, 1, 1);
     final lastDate = DateTime(today.year + 100, 12, 31);
@@ -465,12 +470,13 @@ class _UpcomingCalendarState extends State<UpcomingCalendar> {
         candidate.isBefore(firstDate) || candidate.isAfter(lastDate)
         ? today
         : candidate;
-    return CalendarDatePicker(
+    return AppCalendarGrid(
       initialDate: initialDate,
-      currentDate: today,
+      selected: initialDate,
+      groupId: _menuController,
       firstDate: firstDate,
       lastDate: lastDate,
-      onDateChanged: (date) {
+      onSelected: (date) {
         _activateDate(date, reanchor: true);
         close();
       },
@@ -482,14 +488,17 @@ class _UpcomingCalendarState extends State<UpcomingCalendar> {
       context: context,
       useRootNavigator: true,
       isScrollControlled: true,
+      showDragHandle: true,
+      sheetAnimationStyle: AnimationStyle(
+        duration: AppMotion.duration(context, AppMotion.panel),
+        reverseDuration: AppMotion.duration(context, AppMotion.panel),
+      ),
       builder: (sheetContext) {
         return SafeArea(
-          child: SizedBox(
+          child: SingleChildScrollView(
             key: const ValueKey('upcoming-calendar-month-sheet'),
-            height: 420,
-            child: PrimaryScrollController.none(
-              child: _buildDatePicker(() => Navigator.of(sheetContext).pop()),
-            ),
+            padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+            child: _buildDatePicker(() => Navigator.of(sheetContext).pop()),
           ),
         );
       },

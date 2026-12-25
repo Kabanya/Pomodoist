@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/widgets/app_choice_field.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -258,10 +259,7 @@ void main() {
       () => find.byType(AlertDialog).evaluate().isEmpty,
       'profile saved',
     );
-    await choose(
-      find.byType(DropdownButtonFormField<String>).first,
-      'E2E blocking',
-    );
+    await choose(find.byKey(const Key('blocking-profile')), 'E2E blocking');
     await tap(button('Resources and exceptions'));
 
     Future<void> addSite(String host) async {
@@ -283,7 +281,7 @@ void main() {
     Finder resourceDropdown(String name, int index) => find
         .descendant(
           of: resource(name),
-          matching: find.byType(DropdownButtonFormField<String>),
+          matching: find.byType(AppChoiceField<String>),
         )
         .at(index);
     await until(

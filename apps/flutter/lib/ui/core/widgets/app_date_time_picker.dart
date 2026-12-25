@@ -386,6 +386,56 @@ TimeOfDay? parsePickerTime(
   );
 }
 
+/// The same month grid is used for immediate choices and date editors.
+class AppCalendarGrid extends StatelessWidget {
+  const AppCalendarGrid({
+    required this.initialDate,
+    required this.firstDate,
+    required this.lastDate,
+    required this.onSelected,
+    this.selected,
+    this.groupId,
+    super.key,
+  });
+
+  final DateTime initialDate;
+  final DateTime firstDate;
+  final DateTime lastDate;
+  final DateTime? selected;
+  final ValueChanged<DateTime> onSelected;
+  final Object? groupId;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = math.max(44.0, MediaQuery.textScalerOf(context).scale(44));
+    final month = selected ?? initialDate;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: ShadCalendar(
+        key: ValueKey(DateTime(month.year, month.month)),
+        selected: selected,
+        initialMonth: month,
+        fromMonth: firstDate,
+        toMonth: lastDate,
+        selectableDayPredicate: (day) =>
+            !day.isBefore(firstDate) && !day.isAfter(lastDate),
+        weekStartsOn: AppDateFormatter.of(context).firstWeekday,
+        captionLayout: ShadCalendarCaptionLayout.dropdown,
+        dayButtonSize: size,
+        monthConstraints: BoxConstraints.tightFor(width: 7 * size),
+        navigationButtonSize: 44,
+        headerHeight: size,
+        dayButtonPadding: EdgeInsets.zero,
+        allowDeselection: false,
+        groupId: groupId,
+        onChanged: (date) {
+          if (date != null) onSelected(date);
+        },
+      ),
+    );
+  }
+}
+
 class _DatePanel extends StatefulWidget {
   const _DatePanel({
     required this.initialDate,
@@ -592,43 +642,13 @@ class _DatePanelState extends State<_DatePanel> {
             ),
           ),
         const SizedBox(height: 12),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ShadCalendar(
-            key: ValueKey(
-              _selected == null
-                  ? null
-                  : DateTime(_selected!.year, _selected!.month),
-            ),
-            selected: _selected,
-            initialMonth: _selected ?? widget.initialDate,
-            fromMonth: widget.firstDate,
-            toMonth: widget.lastDate,
-            selectableDayPredicate: (day) =>
-                !day.isBefore(widget.firstDate) &&
-                !day.isAfter(widget.lastDate),
-            weekStartsOn: _formatter!.firstWeekday,
-            captionLayout: ShadCalendarCaptionLayout.dropdown,
-            dayButtonSize: math.max(
-              44,
-              MediaQuery.textScalerOf(context).scale(44),
-            ),
-            monthConstraints: BoxConstraints.tightFor(
-              width:
-                  7 * math.max(44, MediaQuery.textScalerOf(context).scale(44)),
-            ),
-            navigationButtonSize: 44,
-            headerHeight: math.max(
-              44,
-              MediaQuery.textScalerOf(context).scale(44),
-            ),
-            dayButtonPadding: EdgeInsets.zero,
-            allowDeselection: false,
-            groupId: widget.groupId,
-            onChanged: (date) {
-              if (date != null) _select(date);
-            },
-          ),
+        AppCalendarGrid(
+          selected: _selected,
+          initialDate: widget.initialDate,
+          firstDate: widget.firstDate,
+          lastDate: widget.lastDate,
+          groupId: widget.groupId,
+          onSelected: _select,
         ),
       ],
     );

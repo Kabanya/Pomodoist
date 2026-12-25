@@ -241,73 +241,71 @@ class _MinimalPresetMenu extends StatelessWidget {
     final colors = context.appColors;
     final title = selectedPreset?.displayName(l10n) ?? l10n.noPreset;
 
-    return MenuAnchor(
-      style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(colors.surface),
-        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
-        shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        ),
-      ),
-      menuChildren: [
-        for (final preset in presets)
-          MenuItemButton(
-            key: ValueKey('minimal-preset-choice-${preset.id}'),
-            leadingIcon: SizedBox.square(
-              dimension: 20,
-              child: preset.id == selectedPreset?.id
-                  ? Icon(LucideIcons.check, size: 18, color: colors.accent)
+    return LayoutBuilder(
+      builder: (context, constraints) => AppActionMenu(
+        key: const Key('minimal-preset-menu'),
+        tooltip: iconOnly ? '${l10n.preset}: $title' : l10n.preset,
+        width: iconOnly ? 48 : null,
+        constraints: const BoxConstraints(minWidth: 216, maxWidth: 320),
+        items: [
+          for (final preset in presets)
+            ShadContextMenuItem(
+              key: ValueKey('minimal-preset-choice-${preset.id}'),
+              height: 44,
+              leading: Icon(
+                LucideIcons.timer,
+                size: 18,
+                color: preset.id == selectedPreset?.id
+                    ? colors.accent
+                    : colors.secondaryText,
+              ),
+              trailing: preset.id == selectedPreset?.id
+                  ? Icon(LucideIcons.check, size: 16, color: colors.accent)
                   : null,
-            ),
-            onPressed: () {
-              if (preset.id != selectedPreset?.id) {
-                onSelected(preset.id);
-              }
-            },
-            child: Text(preset.displayName(l10n)),
-          ),
-        if (presets.isNotEmpty) const Divider(height: 1),
-        MenuItemButton(
-          key: const Key('minimal-preset-customize'),
-          leadingIcon: const Icon(LucideIcons.slidersHorizontal, size: 20),
-          onPressed: onCustomize,
-          child: Text(l10n.customize),
-        ),
-        MenuItemButton(
-          key: const Key('minimal-preset-create'),
-          leadingIcon: const Icon(LucideIcons.plus, size: 20),
-          onPressed: onCreate,
-          child: Text(l10n.newPreset),
-        ),
-      ],
-      builder: (context, controller, child) {
-        return Tooltip(
-          message: iconOnly ? '${l10n.preset}: $title' : l10n.preset,
-          child: TextButton(
-            key: const Key('minimal-preset-menu'),
-            onPressed: controller.isOpen ? controller.close : controller.open,
-            style: ButtonStyle(
-              minimumSize: const WidgetStatePropertyAll(Size(48, 48)),
-              padding: WidgetStatePropertyAll(
-                EdgeInsets.symmetric(
-                  horizontal: iconOnly ? 2 : 10,
-                  vertical: 6,
+              backgroundColor: preset.id == selectedPreset?.id
+                  ? colors.accentTint
+                  : null,
+              onPressed: () {
+                if (preset.id != selectedPreset?.id) onSelected(preset.id);
+              },
+              child: Semantics(
+                selected: preset.id == selectedPreset?.id,
+                child: Text(
+                  preset.displayName(l10n),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
-              foregroundColor: WidgetStatePropertyAll(colors.secondaryText),
-              backgroundColor: WidgetStateProperty.resolveWith((states) {
-                if (states.contains(WidgetState.hovered) ||
-                    states.contains(WidgetState.focused) ||
-                    states.contains(WidgetState.pressed)) {
-                  return colors.surfaceHover;
-                }
-                return Colors.transparent;
-              }),
-              overlayColor: const WidgetStatePropertyAll(Colors.transparent),
-              shape: WidgetStatePropertyAll(
-                RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-              ),
             ),
+          if (presets.isNotEmpty) Divider(height: 8, color: colors.border),
+          ShadContextMenuItem(
+            key: const Key('minimal-preset-customize'),
+            height: 44,
+            enabled: onCustomize != null,
+            leading: Icon(
+              LucideIcons.slidersHorizontal,
+              size: 18,
+              color: colors.secondaryText,
+            ),
+            onPressed: onCustomize,
+            child: Text(l10n.customize),
+          ),
+          ShadContextMenuItem(
+            key: const Key('minimal-preset-create'),
+            height: 44,
+            leading: Icon(
+              LucideIcons.plus,
+              size: 18,
+              color: colors.secondaryText,
+            ),
+            onPressed: onCreate,
+            child: Text(l10n.newPreset),
+          ),
+        ],
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: constraints.maxWidth),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: iconOnly ? 2 : 8),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -317,24 +315,21 @@ class _MinimalPresetMenu extends StatelessWidget {
                   Flexible(
                     child: Text(
                       title,
+                      maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: colors.secondaryText,
-                      ),
                     ),
                   ),
                 const SizedBox(width: 4),
                 Icon(
                   LucideIcons.chevronDown,
-                  size: iconOnly ? 14 : 20,
-                  color: colors.mutedText,
+                  size: iconOnly ? 14 : 16,
+                  color: colors.secondaryText,
                 ),
               ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

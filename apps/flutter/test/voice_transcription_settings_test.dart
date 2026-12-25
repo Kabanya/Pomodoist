@@ -82,8 +82,8 @@ void main() {
     expect(find.widgetWithText(ChoiceChip, 'Cloud'), findsOneWidget);
     final picker = find.byKey(const ValueKey("voice-model-picker"));
     expect(
-      tester.widget<DropdownButton<Object>>(picker).value,
-      WhisperPreference.automatic,
+      find.descendant(of: picker, matching: find.text('Default (Tiny)')),
+      findsOneWidget,
     );
     for (final choice in [
       ...WhisperPreference.values.skip(1),

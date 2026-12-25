@@ -385,6 +385,9 @@ class AppTheme {
         curve: AppMotion.curve,
       ),
     ];
+    // ShadAnimate divides by the total effect duration. Skip it altogether
+    // for menus when the system requests reduced motion.
+    final menuEffects = reduceMotion ? const <Effect<dynamic>>[] : enter;
     final exit = <Effect<dynamic>>[
       FadeEffect(
         begin: 1,
@@ -485,8 +488,29 @@ class AppTheme {
       primaryDialogTheme: dialog,
       alertDialogTheme: dialog,
       popoverTheme: shad.ShadPopoverTheme(
-        effects: enter,
+        effects: menuEffects,
         reverseDuration: popupDuration,
+      ),
+      selectTheme: shad.ShadSelectTheme(
+        effects: menuEffects,
+        popoverReverseDuration: popupDuration,
+        decoration: shad.ShadDecoration(
+          color: colors.surface,
+          secondaryFocusedBorder: shad.ShadBorder.all(
+            offset: 0,
+            radius: BorderRadius.circular(8),
+          ),
+        ),
+      ),
+      optionTheme: shad.ShadOptionTheme(
+        textStyle: theme.textTheme.bodyMedium,
+        selectedTextStyle: theme.textTheme.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w600,
+        ),
+        selectedIconColor: colors.accent,
+        selectedBackgroundColor: colors.accentTint,
+        hoveredBackgroundColor: colors.surfaceHover,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       ),
       menubarTheme: const shad.ShadMenubarTheme(
         selectOnHover: false,
@@ -502,7 +526,7 @@ class AppTheme {
         ),
       ),
       contextMenuTheme: shad.ShadContextMenuTheme(
-        effects: enter,
+        effects: menuEffects,
         popoverReverseDuration: popupDuration,
       ),
       tooltipTheme: shad.ShadTooltipTheme(
@@ -765,15 +789,6 @@ class AppTheme {
           borderRadius: BorderRadius.circular(8),
         ),
         textStyle: textTheme.bodySmall?.copyWith(color: colors.primaryText),
-      ),
-      popupMenuTheme: PopupMenuThemeData(
-        elevation: 4,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(8),
-          side: BorderSide(color: colors.border),
-        ),
-        color: colors.surface,
-        surfaceTintColor: Colors.transparent,
       ),
       bottomSheetTheme: BottomSheetThemeData(
         shape: RoundedRectangleBorder(

@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/widgets/app_choice_field.dart';
 import 'package:pomodoist/ui/tasks/view_models/task_subtask_progress.dart';
 import 'package:pomodoist/ui/tasks/view_models/search_view_model.dart';
 import 'package:pomodoist/ui/tasks/widgets/project_select.dart';
@@ -121,18 +122,17 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
                             onChanged: _viewModel.setProject,
                           ),
                         ),
-                        DropdownButton<TaskSearchStatus>(
+                        AppChoiceField<TaskSearchStatus>(
+                          key: const Key('search-status'),
                           value: viewState.status,
-                          items: [
-                            for (final entry in statusLabels.entries)
-                              DropdownMenuItem(
-                                value: entry.key,
-                                child: Text(entry.value),
-                              ),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) _viewModel.setStatus(value);
+                          choices: statusLabels,
+                          icon: switch (viewState.status) {
+                            TaskSearchStatus.open => LucideIcons.circle,
+                            TaskSearchStatus.completed =>
+                              LucideIcons.circleCheck,
+                            TaskSearchStatus.all => LucideIcons.listChecks,
                           },
+                          onChanged: _viewModel.setStatus,
                         ),
                         ShadButton.ghost(
                           onPressed: _clearFilters,

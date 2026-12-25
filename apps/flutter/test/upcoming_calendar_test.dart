@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/widgets/app_date_time_picker.dart';
 import 'support/test_app.dart';
 import 'package:shadcn_ui/shadcn_ui.dart' show ShadButton;
 import 'dart:ui' show Tristate;
@@ -121,7 +122,7 @@ void main() {
       await _pumpCalendar(tester, width: 760, today: today);
 
       await tester.tap(find.byKey(const ValueKey('upcoming-calendar-month')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
 
       expect(
         find.byKey(const ValueKey('upcoming-calendar-month-popover')),
@@ -131,10 +132,11 @@ void main() {
         find.byKey(const ValueKey('upcoming-calendar-month-sheet')),
         findsNothing,
       );
-      expect(find.byType(CalendarDatePicker), findsOneWidget);
+      expect(find.byType(AppCalendarGrid), findsOneWidget);
 
       await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
+      expect(find.byType(AppCalendarGrid), findsNothing);
     });
 
     testWidgets('narrow month control opens a safe-area bottom sheet', (
@@ -143,7 +145,7 @@ void main() {
       await _pumpCalendar(tester, width: 759, today: today);
 
       await tester.tap(find.byKey(const ValueKey('upcoming-calendar-month')));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
 
       final sheet = find.byKey(const ValueKey('upcoming-calendar-month-sheet'));
       expect(sheet, findsOneWidget);
@@ -151,14 +153,14 @@ void main() {
         find.byKey(const ValueKey('upcoming-calendar-month-popover')),
         findsNothing,
       );
-      expect(find.byType(CalendarDatePicker), findsOneWidget);
+      expect(find.byType(AppCalendarGrid), findsOneWidget);
       expect(
         find.ancestor(of: sheet, matching: find.byType(SafeArea)),
         findsOneWidget,
       );
 
       Navigator.of(tester.element(sheet)).pop();
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.pumpAndSettle();
     });
   });
 
@@ -339,13 +341,20 @@ void main() {
       );
 
       await tester.tap(find.byKey(const ValueKey('upcoming-calendar-month')));
-      await tester.pump(const Duration(milliseconds: 300));
-      final picker = tester.widget<CalendarDatePicker>(
-        find.byType(CalendarDatePicker),
+      await tester.pumpAndSettle();
+      final picker = tester.widget<AppCalendarGrid>(
+        find.byType(AppCalendarGrid),
       );
       expect(picker.firstDate, DateTime(1926, 1, 1));
-      picker.onDateChanged(DateTime(2026, 12, 29));
-      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(AppCalendarGrid),
+              matching: find.text('29'),
+            )
+            .last,
+      );
+      await tester.pumpAndSettle();
 
       expect(selected, [DateTime(2026, 12, 29)]);
       expect(
@@ -580,7 +589,7 @@ void main() {
           await tester.tap(
             find.byKey(const ValueKey('upcoming-calendar-month')),
           );
-          await tester.pump(const Duration(milliseconds: 300));
+          await tester.pumpAndSettle();
 
           if (width >= 760) {
             await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -590,7 +599,8 @@ void main() {
             );
             Navigator.of(tester.element(sheet)).pop();
           }
-          await tester.pump(const Duration(milliseconds: 300));
+          await tester.pumpAndSettle();
+          expect(find.byType(AppCalendarGrid), findsNothing);
 
           final opener = tester.widget<ShadButton>(
             find.byKey(const ValueKey('upcoming-calendar-month')),

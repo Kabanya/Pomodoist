@@ -1,3 +1,6 @@
+import 'package:pomodoist/ui/tasks/widgets/task_menu_items.dart';
+import 'package:pomodoist/ui/core/themes/app_theme.dart';
+import 'package:pomodoist/ui/tasks/widgets/project_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -167,20 +170,32 @@ class _QuickAddInputState extends ConsumerState<QuickAddInput> {
           return const SizedBox.shrink();
         }
         final items = options.toList();
+        final colors = context.appColors;
         return Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            elevation: 4,
-            borderRadius: BorderRadius.circular(8),
+          alignment: AlignmentDirectional.topStart,
+          child: Container(
+            margin: const EdgeInsets.only(top: 4),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: colors.border),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .08),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
             clipBehavior: Clip.antiAlias,
             child: ConstrainedBox(
               constraints: const BoxConstraints(
-                maxHeight: 220,
+                maxHeight: 280,
                 minWidth: 220,
                 maxWidth: 360,
               ),
               child: ListView.builder(
-                padding: EdgeInsets.zero,
+                padding: const EdgeInsets.all(4),
                 shrinkWrap: true,
                 itemCount: items.length,
                 itemBuilder: (context, index) {
@@ -192,22 +207,27 @@ class _QuickAddInputState extends ConsumerState<QuickAddInput> {
                       : null;
                   final highlighted =
                       AutocompleteHighlightedOption.of(context) == index;
-                  return ListTile(
+                  final project = option.marker == '@'
+                      ? null
+                      : inputState.projects
+                            .where((item) => item.name == option.name)
+                            .firstOrNull;
+                  return TaskMenuRow(
                     key: ValueKey(
                       'quick-add-suggestion-${option.marker}${option.name}',
                     ),
-                    dense: true,
-                    leading: label == null
-                        ? Text(option.marker)
-                        : Semantics(
-                            label: option.marker,
-                            child: LabelIconView(label: label, size: 18),
-                          ),
-                    title: Text(option.name),
-                    tileColor: highlighted
-                        ? Theme.of(context).colorScheme.secondaryContainer
-                        : null,
-                    onTap: () {
+                    canRequestFocus: false,
+                    highlighted: highlighted,
+                    leading: Semantics(
+                      label: option.marker,
+                      child: label != null
+                          ? LabelIconView(label: label, size: 18)
+                          : project != null
+                          ? ProjectChoiceIcon(project: project, size: 18)
+                          : Text(option.marker),
+                    ),
+                    title: option.name,
+                    onPressed: () {
                       _valueBeforeSelection = widget.controller.value;
                       onSelected(option);
                     },

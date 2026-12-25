@@ -2137,6 +2137,15 @@ and comments. Center it within the Browse content width.
 
 - Interactive elements must have distinguishable hover, pressed, selected,
   disabled, loading, error, and keyboard focus states where applicable.
+- Use `ShadSelect` for single-value fields. `AppChoiceField` handles labeled
+  text choices, including the status filter, routine times and blocking rules.
+  Keep the current value checked, let long options wrap and keep the open list
+  scrollable. Keep voice file commands separate from selectable model values.
+  Use the shared `AppCalendarGrid` for date choices in anchored menus and
+  touch panels, preserving each caller's date bounds and confirmation behavior.
+- Task suggestions and adaptive action panels use `TaskMenuRow` with a
+  neutral hover surface, visible selection and semantic destructive color.
+  Quick Add and bulk priority selection share `TaskPriorityOption`.
 - Overflow actions use `AppActionMenu` with `ShadContextMenuItem`; pointer menus
   reuse `AppContextMenuRegion`. Do not introduce Material `PopupMenuButton` or
   `showMenu` for app actions. Keep checked, disabled and destructive states,

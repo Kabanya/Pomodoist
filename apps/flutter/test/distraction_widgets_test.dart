@@ -1,3 +1,4 @@
+import 'package:pomodoist/ui/core/widgets/app_choice_field.dart';
 import 'package:pomodoist/domain/models/billing/billing_models.dart';
 import 'package:pomodoist/config/providers.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
@@ -473,7 +474,7 @@ void main() {
       await tester.pumpAndSettle();
       final resourceControls = find.descendant(
         of: find.byType(Dialog),
-        matching: find.byType(DropdownButtonFormField<String>),
+        matching: find.byType(AppChoiceField<String>),
       );
       final category = resourceControls.first;
       await tester.ensureVisible(category);
@@ -523,7 +524,7 @@ void main() {
         width: 1200,
         focusRepository: focusRepository,
       );
-      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.tap(find.byKey(const Key('blocking-profile')));
       await tester.pumpAndSettle();
       await tester.tap(find.text('No blocking profile').last);
       await tester.pumpAndSettle();
@@ -538,9 +539,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         tester
-            .widget<DropdownButtonFormField<int>>(
-              find.byType(DropdownButtonFormField<int>),
-            )
+            .widget<AppChoiceField<int>>(find.byType(AppChoiceField<int>))
             .onChanged,
         isNull,
       );
