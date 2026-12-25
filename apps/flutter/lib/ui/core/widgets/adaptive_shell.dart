@@ -1,6 +1,5 @@
 import 'package:pomodoist/ui/pomo/view_models/pomo_controller.dart';
 import 'package:pomodoist/ui/core/widgets/shortcut_hints.dart';
-import 'package:pomodoist/ui/distractions/view_models/distraction_view_model.dart';
 // ignore_for_file: deprecated_member_use
 
 import 'package:pomodoist/ui/core/widgets/compact_task_button_location.dart';
@@ -402,7 +401,9 @@ class _AdaptiveShellState extends ConsumerState<AdaptiveShell> {
                 child: CompactShellHeading(
                   shown: pageTitle != null,
                   onMenuPressed: pageOwnsCompactHeader ? _toggleSidebar : null,
-                  child: widget.child,
+                  // Keep the nested navigator's route barrier from hiding
+                  // the sidebar and shell heading from screen readers.
+                  child: Semantics(container: true, child: widget.child),
                 ),
               ),
               if (widget.dataReady)
@@ -1165,7 +1166,9 @@ class _ShellTopBar extends ConsumerWidget {
                   : location == '/today'
                   ? const TodayShellTitle()
                   : Semantics(
+                      container: true,
                       header: true,
+                      headingLevel: 1,
                       label: title,
                       excludeSemantics: true,
                       child: Text(
@@ -1495,12 +1498,12 @@ class _TodoistSidebarState extends ConsumerState<_TodoistSidebar> {
                       padding: EdgeInsets.zero,
                       children: [
                         groupLabel(l10n.sidebarDaily),
-                        for (final path in [
+                        for (final path in const [
                           '/inbox',
                           '/today',
                           '/upcoming',
                           '/focus',
-                          if (ref.watch(blockingAvailableProvider)) '/blocking',
+                          '/blocking',
                           '/habits',
                         ])
                           destinationTile(path),
@@ -1853,6 +1856,7 @@ class _SidebarDestinationTile extends StatelessWidget {
       selected: selected,
       label: destination.label,
       hint: shortcut,
+      onTap: onTap,
       excludeSemantics: true,
       child: Material(
         key: ValueKey('sidebar-destination-${destination.path}'),

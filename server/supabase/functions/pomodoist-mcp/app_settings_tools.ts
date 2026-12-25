@@ -18,7 +18,7 @@ const customTheme = z.object({ light: z.record(z.string().max(64), hex).optional
   image_url: z.string().url().max(2048).refine(value => { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password; }).optional(),
   image_palette: z.enum(['light', 'dark']).optional(), image_zone: z.enum(['main', 'sidebar', 'quickAdd']).optional(),
 }).strict();
-const navigation = z.object({ style: z.enum(['soft', 'labels']), destinations: z.array(z.enum(['today', 'upcoming', 'focus', 'inbox', 'projects', 'browse', 'search', 'calendar', 'timeline', 'kanban', 'priorityMatrix', 'reports', 'habits', 'settings'])).max(5).refine(items => new Set(items).size === items.length) }).strict();
+const navigation = z.object({ style: z.enum(['soft', 'labels']), destinations: z.array(z.enum(['today', 'upcoming', 'focus', 'inbox', 'projects', 'browse', 'search', 'calendar', 'timeline', 'kanban', 'priorityMatrix', 'reports', 'habits', 'blocking', 'settings'])).max(5).refine(items => new Set(items).size === items.length) }).strict();
 const appearanceValue = z.union([z.string().max(128), z.number().finite(), z.boolean(), customTheme, navigation]);
 const modelId = z.string().trim().min(1).max(256).regex(/^[^\x00-\x1f\x7f]+$/);
 const modelEndpoint = z.string().trim().max(2048).refine(value => {

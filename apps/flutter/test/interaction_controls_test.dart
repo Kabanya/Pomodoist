@@ -42,6 +42,7 @@ import 'package:pomodoist/data/services/local/database/app_database.dart'
     hide FocusDailyStats;
 import 'package:pomodoist/utils/clock.dart';
 import 'package:pomodoist/config/billing_store_dependencies.dart';
+import 'package:pomodoist/ui/distractions/widgets/blocking_screen.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_screen.dart';
 import 'package:pomodoist/domain/models/focus/focus_view_mode.dart';
 import 'package:pomodoist/domain/use_cases/quick_add/quick_add_use_case.dart';
@@ -4046,30 +4047,59 @@ void main() {
     expect(find.text('Open browse task'), findsNothing);
   });
 
-  testWidgets('Blocking stays hidden and its route redirects to Focus', (
-    tester,
-  ) async {
-    late GoRouter router;
-    await _pumpApp(
-      tester,
-      onRouter: (value) => router = value,
-      size: const Size(1200, 900),
-    );
-
-    expect(
-      find.byKey(const ValueKey('sidebar-destination-/focus')),
-      findsOneWidget,
-    );
-    expect(
-      find.byKey(const ValueKey('sidebar-destination-/blocking')),
-      findsNothing,
-    );
-    router.go('/blocking');
-    await _pumpFrames(tester);
-    expect(_routerUri(router), '/focus');
-    expect(find.byType(FocusScreen), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'Blocking opens from the compact drawer with device-specific controls',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      late GoRouter router;
+      await _pumpApp(
+        tester,
+        onRouter: (value) => router = value,
+        size: const Size(360, 800),
+        locale: const Locale('ru'),
+      );
+      await tester.tap(find.byKey(const Key('shell-menu-button')));
+      await _pumpFrames(tester);
+      await tester.tap(
+        find.byKey(const ValueKey('sidebar-destination-/blocking')),
+      );
+      await _pumpFrames(tester);
+      expect(_routerUri(router), '/blocking');
+      final l10n = AppLocalizations.of(
+        tester.element(find.byType(BlockingScreen)),
+      );
+      expect(find.text('Блокировки'), findsOneWidget);
+      expect(
+        find.semantics.byPredicate(
+          (node) => node.getSemanticsData().headingLevel == 1,
+        ),
+        isSemantics(label: l10n.blockingTitle, isHeader: true),
+      );
+      expect(find.byKey(const Key('compact-add-task')), findsNothing);
+      expect(find.text(l10n.distractionPair), findsNothing);
+      if (defaultTargetPlatform == TargetPlatform.android) {
+        expect(
+          find.byKey(const Key('focus-block-distracting-apps')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('focus-block-distracting-sites-android')),
+          findsOneWidget,
+        );
+      } else {
+        expect(find.text(l10n.distractionNativeUnavailable), findsOneWidget);
+      }
+      await tester.tap(find.text(l10n.openFocus));
+      await _pumpFrames(tester);
+      expect(_routerUri(router), '/focus');
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+  );
 
   testWidgets('browse completed task link opens completed task screen', (
     tester,

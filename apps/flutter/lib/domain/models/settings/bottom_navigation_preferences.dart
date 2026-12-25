@@ -19,6 +19,7 @@ enum BottomNavigationDestination {
   priorityMatrix('/priority-matrix'),
   reports('/reports'),
   habits('/habits'),
+  blocking('/blocking'),
   settings('/settings');
 
   const BottomNavigationDestination(this.path);

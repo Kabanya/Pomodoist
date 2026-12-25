@@ -49,7 +49,7 @@ Deno.test('OpenClaw names retain identical UUID settings gateway without task mu
 
 Deno.test('appearance schema accepts every adapter group including bottom navigation', async () => {
   const { calls, invoke } = fixture();
-  for (const [setting, value] of Object.entries({ themeMode: 'dark', theme: 'custom', customTheme: { dark: { primary: '#123456' } }, icon: 'classic', statusItemStyle: 'classic', bottomNavigation: { style: 'soft', destinations: ['today', 'focus'] }, taskDetailLayout: 'panel', taskListStyle: 'compact', taskBranchStyle: 'lines', taskRowSpacing: 'comfortable', taskTimeDisplayMode: 'estimate', zoom: 1.1, focusTimerStyle: 'classic', focusViewMode: 'timer' })) {
+  for (const [setting, value] of Object.entries({ themeMode: 'dark', theme: 'custom', customTheme: { dark: { primary: '#123456' } }, icon: 'classic', statusItemStyle: 'classic', bottomNavigation: { style: 'soft', destinations: ['today', 'focus', 'blocking'] }, taskDetailLayout: 'panel', taskListStyle: 'compact', taskBranchStyle: 'lines', taskRowSpacing: 'comfortable', taskTimeDisplayMode: 'estimate', zoom: 1.1, focusTimerStyle: 'classic', focusViewMode: 'timer' })) {
     await invoke('set_app_appearance', { request_id: uuid, device_id: uuid, expected_version: 'v1', setting, value });
     assertEquals(calls.at(-1).p_command.value, value);
   }

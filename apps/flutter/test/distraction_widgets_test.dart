@@ -201,33 +201,6 @@ Widget _settings() => const Scaffold(body: BlockingScreen());
 Finder _button(String text) => find.widgetWithText(ShadButton, text);
 
 void main() {
-  testWidgets(
-    'Blocking UI stays hidden on desktop for this release',
-    (tester) async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      expect(container.read(blockingAvailableProvider), isFalse);
-    },
-    variant: TargetPlatformVariant({
-      TargetPlatform.macOS,
-      TargetPlatform.windows,
-      TargetPlatform.linux,
-    }),
-  );
-
-  testWidgets(
-    'Blocking UI is unavailable on mobile',
-    (tester) async {
-      final container = ProviderContainer();
-      addTearDown(container.dispose);
-      expect(container.read(blockingAvailableProvider), isFalse);
-    },
-    variant: TargetPlatformVariant({
-      TargetPlatform.android,
-      TargetPlatform.iOS,
-    }),
-  );
-
   setUpAll(loadTestAppResources);
 
   for (final width in [360.0, 1200.0]) {
@@ -611,13 +584,6 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('Blocking settings link stays hidden on desktop', (tester) async {
-    final commands = _Commands(const DistractionSettingsState(available: true));
-    await _mount(tester, commands, const Scaffold(body: DistractionSettings()));
-    expect(find.text('Blocking'), findsNothing);
-    expect(tester.takeException(), isNull);
-  }, variant: TargetPlatformVariant({TargetPlatform.macOS}));
-
   testWidgets('Blocking setup does not require expanding privacy details', (
     tester,
   ) async {
@@ -638,7 +604,7 @@ void main() {
   });
 
   testWidgets(
-    'unavailable protection renders neither settings nor local badge',
+    'Settings still links to Blocking without desktop protection or a local badge',
     (tester) async {
       final commands = _Commands(const DistractionSettingsState());
       await _mount(
@@ -646,7 +612,7 @@ void main() {
         commands,
         const FocusExitHost(child: Scaffold(body: DistractionSettings())),
       );
-      expect(find.text('Blocking'), findsNothing);
+      expect(_button('Blocking'), findsOneWidget);
       expect(find.byType(Chip), findsNothing);
       expect(find.text('End strict Focus?'), findsNothing);
       expect(tester.takeException(), isNull);

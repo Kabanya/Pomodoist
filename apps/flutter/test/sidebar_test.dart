@@ -23,6 +23,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pomodoist/config/account_providers.dart';
 import 'package:pomodoist/config/app_language.dart';
+import 'package:pomodoist/config/distraction_dependencies.dart';
 import 'package:pomodoist/config/voice_dependencies.dart';
 import 'package:pomodoist/ui/core/widgets/app_startup_gate.dart';
 import 'package:pomodoist/ui/core/view_models/app_theme_mode_view_model.dart';
@@ -91,6 +92,7 @@ void main() {
     expect(find.text('Today'), findsAtLeastNWidgets(1));
     expect(find.text('Upcoming'), findsOneWidget);
     expect(find.text('Focus'), findsOneWidget);
+    expect(find.text('Blocking'), findsOneWidget);
     expect(find.text('Browse'), findsOneWidget);
     expect(find.text('Reports'), findsOneWidget);
     expect(find.text('Settings'), findsOneWidget);
@@ -106,6 +108,8 @@ void main() {
       '/today',
       '/upcoming',
       '/focus',
+      '/blocking',
+      '/habits',
       '/timeline',
       '/kanban',
       '/priority-matrix',
@@ -761,6 +765,31 @@ void main() {
     expect(find.text('Voice add'), findsOneWidget);
     await _disposeApp(tester);
   });
+
+  testWidgets(
+    'Blocking opens the desktop profile editor from the sidebar',
+    (tester) async {
+      final semantics = tester.ensureSemantics();
+      await _pumpWideApp(tester);
+      expect(
+        find.semantics.byLabel('Blocking'),
+        isSemantics(label: 'Blocking', isButton: true, hasTapAction: true),
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('sidebar-destination-/blocking')),
+      );
+      await _pumpFrames(tester);
+      expect(find.text('Show pairing code'), findsOneWidget);
+      expect(find.text('Discover used apps'), findsOneWidget);
+      semantics.dispose();
+      await _disposeApp(tester);
+    },
+    variant: TargetPlatformVariant({
+      TargetPlatform.macOS,
+      TargetPlatform.windows,
+      TargetPlatform.linux,
+    }),
+  );
 
   testWidgets('Kanban uses outer 820 breakpoint and hides wide mini player', (
     tester,
@@ -1875,6 +1904,10 @@ Future<_SidebarHarness> _pumpApp(
         ),
         appDatabaseProvider.overrideWithValue(db),
         focusRepositoryProvider.overrideWithValue(FakeFocusRepository()),
+        localFocusRepositoryProvider.overrideWith(
+          (ref) => ref.watch(focusRepositoryProvider),
+        ),
+        protectionCoordinatorProvider.overrideWith((ref) async => null),
         applePurchasesSupportedProvider.overrideWithValue(false),
         billingAccountEntitlementProvider.overrideWithValue(hasAccountPro),
         if (voiceController != null)

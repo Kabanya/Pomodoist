@@ -2669,16 +2669,17 @@ generation; the rhythm/overview redesign does not change storage or sync.
 
 ## Blocking preset desk
 
-Blocking UI is temporarily hidden for this release through
-`blockingAvailableProvider`. Hide the sidebar destination and Settings link on
-all platforms and redirect `/blocking` to `/focus`. Keep the screen, saved
-profiles, preset associations, sync and protection services intact and independent
-of this UI gate. The isolated Blocking E2E overrides the gate to exercise the
-retained functionality.
+On every platform, show Blocking after Focus in the sidebar and compact
+drawer. Tasks and Focus settings link to the same `/blocking` destination.
+Users can pin Blocking to the bottom navigation. Keep the default and saved
+tab selections unchanged.
 
-When enabled for isolated validation, the desktop-only `/blocking` destination
-follows Focus in the sidebar. Settings links to it rather than duplicating its
-controls. At a content width of 820 px or
+On Android, reuse the Focus app and website controls with their device-local
+settings. On iOS and web, show the localized protection availability message.
+Both layouts provide a link to Focus. Only the native desktop apps show
+the preset editor, app discovery and browser pairing.
+
+In the desktop editor, at a content width of 820 px or
 more, show the preset rail beside the selected preset's settings. Below that
 width, put a horizontal preset list above the settings. Selecting a preset edits
 its association without changing Focus selection or the active session.

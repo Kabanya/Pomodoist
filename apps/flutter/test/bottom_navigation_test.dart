@@ -67,26 +67,31 @@ void main() {
     expect(panel.height, 0);
     expect(panel.child, isNull);
   });
-  test('habits can be selected without changing previous bottom tabs', () {
-    final existing = BottomNavigationPreferences.decode(
-      '{"destinations":["focus","calendar"]}',
+  for (final (destination, path) in const [
+    (BottomNavigationDestination.habits, '/habits'),
+    (BottomNavigationDestination.blocking, '/blocking'),
+  ]) {
+    test(
+      '${destination.name} can be pinned without changing previous tabs',
+      () {
+        final existing = BottomNavigationPreferences.decode(
+          '{"destinations":["focus","calendar"]}',
+        );
+        final selected = existing.add(destination);
+        expect(existing.destinations, [
+          BottomNavigationDestination.focus,
+          BottomNavigationDestination.calendar,
+        ]);
+        final restored = BottomNavigationPreferences.decode(selected.encode());
+        expect(restored.destinations, [...existing.destinations, destination]);
+        expect(restored.selectedFor(path), destination);
+        expect(
+          BottomNavigationPreferences.defaultDestinations,
+          isNot(contains(destination)),
+        );
+      },
     );
-    expect(existing.destinations, [
-      BottomNavigationDestination.focus,
-      BottomNavigationDestination.calendar,
-    ]);
-    final selected = existing.add(BottomNavigationDestination.habits);
-    expect(
-      BottomNavigationPreferences.decode(
-        selected.encode(),
-      ).selectedFor('/habits'),
-      BottomNavigationDestination.habits,
-    );
-    expect(
-      BottomNavigationPreferences.defaultDestinations,
-      isNot(contains(BottomNavigationDestination.habits)),
-    );
-  });
+  }
   test(
     'motion keeps the panel equal to its buttons and reveals both labels',
     () {

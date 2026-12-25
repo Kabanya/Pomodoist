@@ -14,21 +14,20 @@ import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
 
-class DistractionSettings extends ConsumerWidget {
+class DistractionSettings extends StatelessWidget {
   const DistractionSettings({super.key});
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    if (!ref.watch(blockingAvailableProvider) ||
-        !ref.watch(distractionViewModelProvider).available) {
-      return const SizedBox.shrink();
-    }
+  Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(top: 24),
-      child: ShadButton.outline(
-        height: 48,
-        leading: const Icon(LucideIcons.shield, size: 16),
-        onPressed: () => context.go('/blocking'),
-        child: Text(context.l10n.blockingTitle),
+      child: MergeSemantics(
+        child: ShadButton.outline(
+          height: 48,
+          leading: const Icon(LucideIcons.shield, size: 16),
+          onPressed: () => context.go('/blocking'),
+          child: Text(context.l10n.blockingTitle),
+        ),
       ),
     );
   }

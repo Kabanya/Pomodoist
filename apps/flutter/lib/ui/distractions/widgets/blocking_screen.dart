@@ -15,7 +15,9 @@ import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/distractions/view_models/blocking_view_model.dart';
 import 'package:pomodoist/ui/distractions/view_models/distraction_view_model.dart';
 import 'package:pomodoist/ui/distractions/widgets/distraction_settings.dart';
+import 'package:pomodoist/ui/focus/view_models/android_protection_view_model.dart';
 import 'package:pomodoist/ui/focus/view_models/focus_view_model.dart';
+import 'package:pomodoist/ui/focus/widgets/focus_android_controls.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_preset_localizations.dart';
 import 'package:pomodoist/ui/settings/widgets/settings_components.dart';
 
@@ -47,8 +49,48 @@ class BlockingScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(distractionViewModelProvider);
     final l = context.l10n;
+    final title = CompactShellHeading.isShown(context)
+        ? null
+        : Semantics(
+            container: true,
+            header: true,
+            headingLevel: 1,
+            child: Text(
+              l.blockingTitle,
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+          );
     if (!state.available) {
-      return Center(child: Text(l.distractionNativeUnavailable));
+      final android = ref.watch(androidProtectionAvailableProvider);
+      return SingleChildScrollView(
+        padding: EdgeInsets.all(usesCompactMobileLayout(context) ? 16 : 32),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (title != null) ...[title, const SizedBox(height: 8)],
+            if (android)
+              const FocusAndroidControls()
+            else
+              Text(
+                l.distractionNativeUnavailable,
+                style: TextStyle(color: context.appColors.secondaryText),
+              ),
+            const SizedBox(height: 24),
+            Align(
+              alignment: android
+                  ? Alignment.center
+                  : AlignmentDirectional.centerStart,
+              child: MergeSemantics(
+                child: ShadButton.outline(
+                  height: 48,
+                  onPressed: () => context.go('/focus'),
+                  child: Text(l.openFocus),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
     }
     final focus = ref.watch(focusViewModelProvider);
     final presetsExpanded = ref.watch(blockingPresetsExpandedProvider);
@@ -866,13 +908,7 @@ class BlockingScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (!CompactShellHeading.isShown(context)) ...[
-                    Text(
-                      l.blockingTitle,
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                    const SizedBox(height: 8),
-                  ],
+                  if (title != null) ...[title, const SizedBox(height: 8)],
                   Text(
                     l.blockingDescription,
                     style: TextStyle(color: context.appColors.secondaryText),

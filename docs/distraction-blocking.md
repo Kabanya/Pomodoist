@@ -97,8 +97,8 @@ acknowledgements is returning to the desktop Focus window.
 ## Android Focus blocking
 
 Android protection is device-local and does not need an account, pairing or a
-server connection. The Focus screen shows `Block distracting apps` and
-`Block distracting sites` switches. `Choose apps` lists launcher applications
+server connection. Blocking and Focus share the same `Block distracting apps`
+and `Block distracting sites` switches. `Choose apps` lists launcher applications
 and stores the selected package names; `Website settings` manages the same
 domain list used on desktop, seeded with youtube.com, youtu.be, tiktok.com,
 instagram.com, x.com and twitter.com. Settings persist per build flavor in
@@ -121,7 +121,7 @@ Stopping the interval, reaching its end or disabling either switch removes the
 protection and closes any visible shield.
 
 Users must enable `Pomodoist Focus protection` in Android accessibility
-settings; the Focus screen links to that page and reports when it is off.
+settings. Both screens link to that page and report when it is off.
 Supported browsers are Chromium-based browsers, Firefox, Edge, Opera, Samsung
 Internet, DuckDuckGo, Vivaldi, Ecosia, Privacy Browser and the AOSP WebView
 shell, which expose the current address in accessibility nodes. Protection
@@ -142,8 +142,9 @@ availability check. Only address-in-use conflicts advance to another port;
 exhaustion and other socket failures remain explicit errors. Repeated starts
 share one startup operation, and disposal closes an in-flight listener too.
 
-Pair using the `port-code` value in Tasks and Focus settings; the extension
-extracts the port, so no separate port entry is needed. The six-digit suffix
+Open Blocking in the desktop sidebar or from Tasks and Focus settings.
+Pair using the `port-code` value. The extension extracts the port, so
+no separate port entry is needed. The six-digit suffix
 and a manual port remain supported for legacy clients. A code expires after two
 minutes and is single-use. Pairing issues a separate random connection token,
 pinned to the extension origin and account/flavor. Logout revokes pairing.
