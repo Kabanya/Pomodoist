@@ -2838,6 +2838,10 @@
       }
     }
   },
+  "focusBlockingTitle": "Blocking",
+  "focusBlockingSites": "Sites",
+  "focusBlockingNoAccess": "No access",
+  "focusBlockingAllow": "Allow",
   "focusBlockDistractingApps": "Block distracting apps",
   "focusChooseBlockedApps": "Choose apps",
   "focusBlockedAppsDescription": "Selected apps are covered by Pomodoist while Focus protects work.",

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pomodoist/config/distraction_protection_coordinator.dart';
 import 'package:pomodoist/config/distraction_repository.dart';
+import 'package:pomodoist/data/repositories/distractions/android_protection_repository_impl.dart';
 import 'package:pomodoist/data/repositories/distractions/focus_website_settings.dart';
 import 'package:pomodoist/data/repositories/distractions/live_focus_repository.dart';
 import 'package:pomodoist/data/repositories/focus/focus_repository_impl.dart';
@@ -14,6 +15,7 @@ import 'package:pomodoist/data/services/local/database/app_database.dart';
 import 'package:pomodoist/data/services/local/outbox_service.dart';
 import 'package:pomodoist/data/services/notifications/notification_scheduler.dart';
 import 'package:pomodoist/data/services/platform/distraction_native_gateway.dart';
+import 'package:pomodoist/domain/models/focus/focus_models.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
 import '../testing/fakes/fake_focus_repository.dart';
@@ -48,6 +50,131 @@ class _SetupBridge extends Fake implements FocusBridge {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test(
+    'Android enforces the local work timer even with a cached shared break',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final rules = StoredAndroidProtectionRepository(
+        prefs,
+        flavor: 'production',
+      );
+      await rules.update(
+        appsEnabled: true,
+        sitesEnabled: true,
+        packages: ['com.android.chrome'],
+        domains: ['youtube.com'],
+      );
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await db.ensureSeedData();
+      final timer = DriftFocusRepository(
+        db,
+        DriftOutboxService(db),
+        Notifications(),
+      );
+      final time = DateTime.utc(2026, 12, 25);
+      final stamp = time.toIso8601String();
+      final focus =
+          LiveFocusRepository(
+              local: timer,
+              remote: null,
+              owner: 'account',
+              deviceId: 'phone',
+              preferences: prefs,
+              clock: () => time,
+            )
+            ..session = {
+              'id': 'shared',
+              'run': {
+                'id': 'shared',
+                'taskId': 'other-task',
+                'presetId': 'classic',
+                'status': 'active',
+                'startedAt': stamp,
+                'createdAt': stamp,
+                'updatedAt': stamp,
+                'targetWorkIntervals': 4,
+                'completedWorkIntervals': 1,
+              },
+              'interval': {
+                'id': 'rest',
+                'runId': 'shared',
+                'type': 'shortBreak',
+                'status': 'ready',
+                'plannedSeconds': 300,
+                'pausedTotalSeconds': 0,
+                'sequenceNumber': 2,
+                'startedAt': stamp,
+                'createdAt': stamp,
+                'updatedAt': stamp,
+              },
+            };
+      addTearDown(focus.dispose);
+      await focus.start();
+      const channel = MethodChannel('test/android-focus');
+      final messenger =
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+      Map? sent;
+      var bound = true;
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        if (call.method == 'clearProtection') sent = null;
+        if (call.method != 'setProtection') return null;
+        sent = call.arguments as Map;
+        return bound;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final coordinator = ProtectionCoordinator(
+        focus: focus,
+        native: DistractionNativeGateway(channel: channel),
+        flavor: 'production',
+        android: true,
+        preferences: prefs,
+        taskTitle: (id) async => id,
+      );
+      addTearDown(coordinator.dispose);
+
+      Future<void> applyWhen(bool Function() ready) async {
+        if (!ready()) await focus.changes.firstWhere((_) => ready());
+        await coordinator.apply();
+        expect(coordinator.error, isNull);
+      }
+
+      (await timer.startRun(
+        const StartFocusRunInput(),
+        now: time,
+      )).getOrThrow();
+      await applyWhen(() => focus.localTimer?.interval.type == 'work');
+      expect(focus.activeInterval?.type, 'shortBreak');
+      expect(sent?['blockedApps'], ['android:com.android.chrome']);
+      expect(sent?['blockedDomains'], ['youtube.com']);
+      expect(sent?['taskTitle'], '');
+      expect(
+        sent?['expiresAt'],
+        time.add(const Duration(minutes: 25)).toIso8601String(),
+      );
+      expect(coordinator.nativeApplied, isTrue);
+
+      bound = false;
+      await coordinator.apply();
+      expect(coordinator.nativeApplied, isFalse);
+      bound = true;
+      await rules.update(appsEnabled: false);
+      (await timer.pauseActiveInterval(now: time)).getOrThrow();
+      await applyWhen(() => focus.localTimer?.interval.status == 'paused');
+      expect(sent?['blockedApps'], isEmpty);
+      expect(sent?['blockedDomains'], ['youtube.com']);
+      expect(sent?['countdown'], isFalse);
+      expect(coordinator.nativeApplied, isTrue);
+
+      (await timer.resumeActiveInterval(now: time)).getOrThrow();
+      (await timer.skipActiveInterval(now: time)).getOrThrow();
+      await applyWhen(() => focus.localTimer?.interval.type == 'shortBreak');
+      expect(sent, isNull);
+      expect(coordinator.nativeApplied, isFalse);
+      expect(focus.session?['id'], 'shared');
+    },
+  );
   test(
     'first enable opens guided setup and later enables stay in Focus',
     () async {
@@ -453,7 +580,11 @@ void main() {
           },
         );
         expect(freshStart['session'], isNotNull);
-        await command('requestStop', 'fresh-stop', payload: {'confirmed': true});
+        await command(
+          'requestStop',
+          'fresh-stop',
+          payload: {'confirmed': true},
+        );
         await Future<void>.delayed(Duration.zero);
         expect(focus.activeRun, isNull);
         await command(

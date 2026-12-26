@@ -9669,6 +9669,30 @@ abstract class AppLocalizations {
   /// **'{browser} connected'**
   String focusWebsiteConnected(String browser);
 
+  /// No description provided for @focusBlockingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking'**
+  String get focusBlockingTitle;
+
+  /// No description provided for @focusBlockingSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites'**
+  String get focusBlockingSites;
+
+  /// No description provided for @focusBlockingNoAccess.
+  ///
+  /// In en, this message translates to:
+  /// **'No access'**
+  String get focusBlockingNoAccess;
+
+  /// No description provided for @focusBlockingAllow.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get focusBlockingAllow;
+
   /// No description provided for @focusBlockDistractingApps.
   ///
   /// In en, this message translates to:

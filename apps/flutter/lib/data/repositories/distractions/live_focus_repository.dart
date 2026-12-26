@@ -88,6 +88,21 @@ class LiveFocusRepository implements FocusRepository {
   bool get sharedActive =>
       session?['run'] is Map &&
       ['active', 'paused'].contains(session!['run']['status']);
+
+  /// The timer shown by clients that control the local repository directly.
+  /// Run and interval streams can update separately during a transition.
+  ({FocusRunItem run, FocusIntervalItem interval})? get localTimer {
+    final run = _localRun, interval = _localInterval;
+    if (run == null ||
+        interval == null ||
+        interval.runId != run.id ||
+        serverOwnedRunIds.contains(run.id) ||
+        adoptedRunIds.contains(run.id)) {
+      return null;
+    }
+    return (run: run, interval: interval);
+  }
+
   FocusRunItem? get activeRun => localMode
       ? _localRun
       : sharedActive

@@ -37,6 +37,9 @@ class FocusShieldActivity : Activity() {
         @Volatile
         private var current: FocusShieldActivity? = null
 
+        val protectedPackage: String?
+            get() = current?.takeUnless { it.isFinishing }?.shieldPackage
+
         fun isShowingFor(packageName: String, host: String?): Boolean {
             val activity = current ?: return false
             return activity.shieldPackage == packageName && activity.shieldHost == host

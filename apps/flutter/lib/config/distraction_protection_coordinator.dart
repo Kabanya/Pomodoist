@@ -466,26 +466,32 @@ class ProtectionCoordinator {
       } else {
         await native.stopDiscovery();
       }
-      final snapshot = focus.protection;
+      // Android's screen and launcher control the local timer. A cached shared
+      // interval can be a different phase (or a different run altogether).
+      // Never use its deadline or task title for the visible local timer.
+      final deviceTimer = android ? focus.localTimer : null;
+      final localOverride = deviceTimer != null && !focus.localMode;
+      final snapshot = localOverride ? null : focus.protection;
+      final run = deviceTimer?.run ?? focus.activeRun;
+      final interval = deviceTimer?.interval ?? focus.activeInterval;
       final androidSettings = android && preferences != null
           ? StoredAndroidProtectionRepository(
               preferences!,
               flavor: flavor,
             ).state
           : null;
-      final androidInterval = focus.activeInterval;
       final androidActive =
           androidSettings != null &&
-          !focus.detached &&
-          focus.activeRun != null &&
-          androidInterval != null &&
-          androidInterval.type == 'work' &&
-          ['running', 'paused'].contains(androidInterval.status);
+          (deviceTimer != null || !focus.detached) &&
+          run != null &&
+          interval != null &&
+          interval.runId == run.id &&
+          interval.type == 'work' &&
+          ['running', 'paused'].contains(interval.status);
       if (snapshot == null && !androidActive) {
-        final interval = focus.activeInterval;
-        final guardExpiry = focus.guardExpiry;
+        final guardExpiry = localOverride ? null : focus.guardExpiry;
         if (!focus.detached &&
-            focus.activeRun != null &&
+            run != null &&
             guardExpiry != null &&
             guardExpiry.isAfter(focus.now())) {
           await native.setProtection(
@@ -527,7 +533,6 @@ class ProtectionCoordinator {
           if (androidActive)
             if (androidSettings.sitesEnabled) ...androidSettings.domains,
         ];
-        final interval = androidInterval;
         final remaining =
             snapshot?['remainingSeconds'] as int? ??
             (interval == null
@@ -550,13 +555,13 @@ class ProtectionCoordinator {
                 plannedSeconds: interval.plannedSeconds,
                 pausedTotalSeconds: interval.pausedTotalSeconds,
               );
-        await native.setProtection(
+        final applied = await native.setProtection(
           active: true,
           blockedApps: blocked.toList(),
           blockedDomains: blockedDomains,
-          taskTitle: focus.activeRun?.taskId == null
+          taskTitle: run?.taskId == null
               ? ''
-              : await taskTitle(focus.activeRun!.taskId!) ?? '',
+              : await taskTitle(run!.taskId!) ?? '',
           remainingSeconds: remaining,
           countdown: snapshot != null
               ? snapshot['status'] == 'running'
@@ -564,7 +569,9 @@ class ProtectionCoordinator {
           expiresAt: expiresAt,
           mascotImage: mascotImage,
         );
-        nativeApplied = capabilities?.supported == true;
+        nativeApplied = android
+            ? applied == true
+            : capabilities?.supported == true;
       }
       error = null;
     } on Object catch (e) {

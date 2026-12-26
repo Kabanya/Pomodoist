@@ -5635,6 +5635,18 @@ class AppLocalizationsRu extends AppLocalizations {
   }
 
   @override
+  String get focusBlockingTitle => 'Блокировка';
+
+  @override
+  String get focusBlockingSites => 'Сайты';
+
+  @override
+  String get focusBlockingNoAccess => 'Нет доступа';
+
+  @override
+  String get focusBlockingAllow => 'Разрешить';
+
+  @override
   String get focusBlockDistractingApps => 'Блокировать отвлекающие приложения';
 
   @override

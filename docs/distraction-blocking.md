@@ -107,6 +107,11 @@ unioned with app blocks from the active shared profile; websites use the
 device list, because shared profile domain rules are delivered to desktop
 browsers rather than to the accessibility service.
 
+When the Android timer controls a local run, its work interval and deadline
+take precedence over a cached shared session. A shared break cannot cancel
+local blocking. A local break releases the device rules. Focus reports
+blocking as active only after a connected service confirms unexpired rules.
+
 Blocking uses one accessibility service (`FocusAccessibilityService`). The
 service observes window changes, matches the foreground package against the
 selected apps and the address bar against the domain list in supported
@@ -114,9 +119,10 @@ browsers, and starts a full-screen `FocusShieldActivity`. The shield is a real
 activity rather than a window overlay, so its buttons, back gesture and screen
 reader stay usable. It shows the blocked app or host, the remaining time and a
 `Return to Focus` action that brings Pomodoist back to the front. The service
-re-evaluates on every window change, so returning to the blocked app or site
-shows the shield again. A host that triggered a shield stays remembered while
-the shield covers the address bar; this prevents the guard from oscillating.
+rechecks the active window on connection and once per second while rules
+are active, including when Android omits a window-change event. The shield
+retains the package and host it covers. Events from the shield's own views
+keep it open. Resuming the main Pomodoist activity dismisses it.
 Stopping the interval, reaching its end or disabling either switch removes the
 protection and closes any visible shield.
 

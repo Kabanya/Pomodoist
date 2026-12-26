@@ -5442,6 +5442,18 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get focusBlockingTitle => '차단';
+
+  @override
+  String get focusBlockingSites => '사이트';
+
+  @override
+  String get focusBlockingNoAccess => '권한 없음';
+
+  @override
+  String get focusBlockingAllow => '허용';
+
+  @override
   String get focusBlockDistractingApps => '집중을 방해하는 앱 차단';
 
   @override

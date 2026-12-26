@@ -5653,6 +5653,18 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get focusBlockingTitle => 'Bloqueio';
+
+  @override
+  String get focusBlockingSites => 'Sites';
+
+  @override
+  String get focusBlockingNoAccess => 'Sem acesso';
+
+  @override
+  String get focusBlockingAllow => 'Permitir';
+
+  @override
   String get focusBlockDistractingApps => 'Bloquear aplicações que distraem';
 
   @override
@@ -7577,6 +7589,18 @@ class AppLocalizationsPtBr extends AppLocalizationsPt {
   String focusWebsiteConnected(String browser) {
     return '$browser conectado';
   }
+
+  @override
+  String get focusBlockingTitle => 'Bloqueio';
+
+  @override
+  String get focusBlockingSites => 'Sites';
+
+  @override
+  String get focusBlockingNoAccess => 'Sem acesso';
+
+  @override
+  String get focusBlockingAllow => 'Permitir';
 
   @override
   String get focusBlockDistractingApps => 'Bloquear aplicativos que distraem';

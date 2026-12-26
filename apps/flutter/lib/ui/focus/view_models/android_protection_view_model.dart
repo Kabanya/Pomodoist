@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:pomodoist/config/distraction_dependencies.dart';
@@ -70,5 +71,34 @@ final accessibilityEnabledProvider = FutureProvider.autoDispose<bool>((
   ref,
 ) async {
   if (!androidDistractionsAvailable) return false;
+  final lifecycle = AppLifecycleListener(onResume: ref.invalidateSelf);
+  ref.onDispose(lifecycle.dispose);
   return ref.read(androidAccessibilityAccessProvider).accessibilityEnabled();
 });
+
+final androidProtectionAppliedProvider = Provider.autoDispose<bool>((ref) {
+  final coordinator = ref.watch(protectionCoordinatorProvider).value;
+  if (coordinator == null) return false;
+  final subscription = coordinator.changes.listen((_) => ref.invalidateSelf());
+  ref.onDispose(subscription.cancel);
+  return coordinator.nativeApplied;
+});
+
+enum AndroidBlockingStatus { off, configured, needsAccess, active }
+
+/// A saved switch is a preference. Only the native service can confirm a block.
+final androidBlockingStatusProvider =
+    Provider.autoDispose<AndroidBlockingStatus?>((ref) {
+      if (!ref.watch(androidProtectionAvailableProvider)) return null;
+      final settings = ref.watch(androidProtectionViewModelProvider);
+      if (settings == null) return null;
+      if (!settings.appsEnabled && !settings.sitesEnabled) {
+        return AndroidBlockingStatus.off;
+      }
+      final access = ref.watch(accessibilityEnabledProvider);
+      if (access.isLoading) return AndroidBlockingStatus.configured;
+      if (access.value != true) return AndroidBlockingStatus.needsAccess;
+      return ref.watch(androidProtectionAppliedProvider)
+          ? AndroidBlockingStatus.active
+          : AndroidBlockingStatus.configured;
+    });

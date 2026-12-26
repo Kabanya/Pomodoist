@@ -5325,6 +5325,18 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get focusBlockingTitle => '屏蔽';
+
+  @override
+  String get focusBlockingSites => '网站';
+
+  @override
+  String get focusBlockingNoAccess => '无权限';
+
+  @override
+  String get focusBlockingAllow => '允许';
+
+  @override
   String get focusBlockDistractingApps => '屏蔽分心应用';
 
   @override

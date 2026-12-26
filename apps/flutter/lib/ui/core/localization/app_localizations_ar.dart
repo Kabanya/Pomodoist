@@ -5523,6 +5523,18 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
+  String get focusBlockingTitle => 'الحظر';
+
+  @override
+  String get focusBlockingSites => 'المواقع';
+
+  @override
+  String get focusBlockingNoAccess => 'لا يوجد إذن';
+
+  @override
+  String get focusBlockingAllow => 'السماح';
+
+  @override
   String get focusBlockDistractingApps => 'حظر التطبيقات المشتتة';
 
   @override

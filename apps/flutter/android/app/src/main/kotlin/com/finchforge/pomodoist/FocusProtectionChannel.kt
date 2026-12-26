@@ -72,7 +72,12 @@ object FocusProtectionChannel {
                     countdown = args["countdown"] != false,
                 )
                 FocusAccessibilityService.notifyProtectionChanged()
-                result.success(null)
+                val state = FocusProtectionStore.read(activity)
+                result.success(
+                    FocusAccessibilityService.instance != null &&
+                        state.isEnforced() &&
+                        (state.blockedApps.isNotEmpty() || state.blockedDomains.isNotEmpty()),
+                )
             }
             "clearProtection" -> {
                 FocusProtectionStore.write(

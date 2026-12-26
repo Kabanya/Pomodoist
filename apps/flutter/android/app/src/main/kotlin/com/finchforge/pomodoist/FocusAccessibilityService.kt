@@ -80,12 +80,7 @@ class FocusAccessibilityService : AccessibilityService() {
 
     private val ticker = object : Runnable {
         override fun run() {
-            val state = FocusProtectionStore.read(this@FocusAccessibilityService)
-            if (!state.isEnforced()) {
-                hideShield()
-            } else if (currentPackage != null) {
-                evaluate(currentPackage!!)
-            }
+            refresh()
             handler.postDelayed(this, 1_000L)
         }
     }
@@ -94,22 +89,17 @@ class FocusAccessibilityService : AccessibilityService() {
         super.onServiceConnected()
         instance = this
         Log.d(TAG, "service connected")
+        handler.removeCallbacks(ticker)
         handler.post(ticker)
-        refresh()
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         val packageName = event.packageName?.toString() ?: return
         if (packageName == this.packageName) {
-            // Content events from the shield itself keep it stable. A real
-            // window change means Pomodoist is in front, so release the shield.
-            if (event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
-                event.className?.toString()?.contains("FocusShieldActivity") != true
-            ) {
-                currentPackage = packageName
-                hideShield()
-            }
+            // A shield can emit WINDOW_STATE_CHANGED for a child FrameLayout.
+            // MainActivity.onResume handles an actual return to Pomodoist.
+            currentPackage = FocusShieldActivity.protectedPackage
             return
         }
         if (packageName == "com.android.systemui") return
@@ -140,11 +130,23 @@ class FocusAccessibilityService : AccessibilityService() {
 
     fun refresh() {
         val state = FocusProtectionStore.read(this)
-        if (!state.isEnforced()) {
+        if (!state.isEnforced() ||
+            (state.blockedApps.isEmpty() && state.blockedDomains.isEmpty())
+        ) {
             hideShield()
             return
         }
-        currentPackage?.let { evaluate(it) }
+        // Android does not replay the foreground event when this service
+        // reconnects. Also recover if an OEM coalesced a window transition.
+        val root = rootInActiveWindow
+        val visible = root?.packageName?.toString() ?: currentPackage ?: return
+        if (visible == "com.android.systemui") return
+        currentPackage = if (visible == packageName) {
+            FocusShieldActivity.protectedPackage
+        } else {
+            visible
+        }
+        currentPackage?.let { evaluate(it, state, root) }
     }
 
     private fun onForeground(packageName: String) {
@@ -167,17 +169,19 @@ class FocusAccessibilityService : AccessibilityService() {
                 )
             }
         }
-        evaluate(packageName)
+        evaluate(packageName, state)
     }
 
-    private fun evaluate(packageName: String) {
-        val state = FocusProtectionStore.read(this)
+    private fun evaluate(
+        packageName: String,
+        state: FocusProtectionState = FocusProtectionStore.read(this),
+        root: AccessibilityNodeInfo? = null,
+    ) {
         if (!state.isEnforced()) {
             hideShield()
             return
         }
-        val blockedPackages = state.blockedApps.map { it.removePrefix("android:") }.toSet()
-        if (packageName in blockedPackages) {
+        if (packageName in state.blockedApps || "android:$packageName" in state.blockedApps) {
             showShield(packageName, null)
             notifyBlocked(packageName, null)
             return
@@ -186,7 +190,8 @@ class FocusAccessibilityService : AccessibilityService() {
             // While the shield covers the browser, the active window no longer
             // exposes the address bar. Keep the host that triggered the shield
             // so a null scan does not tear it down and flicker.
-            val host = currentBrowserHost() ?: FocusShieldActivity.hostFor(packageName)
+            val host = currentBrowserHost(packageName, root ?: rootInActiveWindow)
+                ?: FocusShieldActivity.hostFor(packageName)
             if (host != null && matches(state.blockedDomains, host)) {
                 showShield(packageName, host)
                 notifyBlocked(packageName, host)
@@ -215,8 +220,8 @@ class FocusAccessibilityService : AccessibilityService() {
             host == normalized || host.endsWith(".$normalized")
         }
 
-    private fun currentBrowserHost(): String? {
-        val root = rootInActiveWindow ?: return null
+    private fun currentBrowserHost(packageName: String, root: AccessibilityNodeInfo?): String? {
+        if (root == null || root.packageName?.toString() != packageName) return null
         var bestScore = 0
         var bestHost: String? = null
         val queue = ArrayDeque<Pair<AccessibilityNodeInfo, Int>>()
@@ -242,6 +247,7 @@ class FocusAccessibilityService : AccessibilityService() {
             }
             if (score > bestScore) {
                 parseHost(text)?.let {
+                    if (score == 3) return it
                     bestScore = score
                     bestHost = it
                 }
@@ -283,7 +289,7 @@ class FocusAccessibilityService : AccessibilityService() {
         }
         try {
             startActivity(intent)
-            Log.d(TAG, "shield started for $packageName host=$host")
+            Log.d(TAG, "shield started, website=${host != null}")
         } catch (error: Exception) {
             Log.e(TAG, "shield failed", error)
         }

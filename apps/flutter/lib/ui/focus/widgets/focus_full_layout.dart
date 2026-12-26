@@ -10,6 +10,7 @@ class FocusCompactHeader extends StatelessWidget {
     required this.onPresetSelected,
     required this.onCustomize,
     required this.onCreate,
+    this.headerAction,
     super.key,
   });
 
@@ -21,6 +22,7 @@ class FocusCompactHeader extends StatelessWidget {
   final ValueChanged<String> onPresetSelected;
   final ValueChanged<FocusPresetItem> onCustomize;
   final VoidCallback onCreate;
+  final Widget? headerAction;
 
   @override
   Widget build(BuildContext context) {
@@ -75,27 +77,8 @@ class FocusCompactHeader extends StatelessWidget {
                     )
                   : null,
             ),
-            // Equal 96 px wings keep the title at the viewport's center.
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-                child: Semantics(
-                  header: true,
-                  label: l10n.focusTitle,
-                  excludeSemantics: true,
-                  child: Text(
-                    l10n.focusTitle,
-                    key: const Key('shell-page-title'),
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            // Equal 96 px wings keep the title group centered.
+            Expanded(child: FocusHeader(compact: true, action: headerAction)),
             SizedBox.square(
               dimension: 48,
               child: active
@@ -147,27 +130,57 @@ class FocusCompactHeader extends StatelessWidget {
 }
 
 class FocusHeader extends StatelessWidget {
-  const FocusHeader({super.key});
+  const FocusHeader({this.compact = false, this.action, super.key});
+
+  final bool compact;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      key: const Key('focus-heading'),
+    final title = context.l10n.focusTitle;
+    final textTheme = Theme.of(context).textTheme;
+    final heading = Semantics(
+      key: compact ? null : const Key('focus-heading'),
       header: true,
+      label: title,
+      excludeSemantics: true,
       child: Text(
-        context.l10n.focusTitle,
-        style: Theme.of(context).textTheme.headlineMedium,
+        title,
+        key: compact ? const Key('shell-page-title') : null,
+        textAlign: compact ? TextAlign.center : TextAlign.start,
+        maxLines: compact ? 2 : null,
+        overflow: compact ? TextOverflow.ellipsis : null,
+        style: compact
+            ? textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700)
+            : textTheme.headlineMedium,
       ),
+    );
+    if (!compact && action == null) return heading;
+    return Wrap(
+      alignment: compact ? WrapAlignment.center : WrapAlignment.start,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (compact)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: heading,
+          )
+        else
+          heading,
+        ?action,
+      ],
     );
   }
 }
 
 class _FocusFullHeader extends StatelessWidget {
   const _FocusFullHeader({
+    required this.headerAction,
     required this.preset,
     required this.menu,
     required this.onMinimize,
   });
+  final Widget? headerAction;
   final Widget preset;
   final Widget menu;
   final VoidCallback? onMinimize;
@@ -179,7 +192,7 @@ class _FocusFullHeader extends StatelessWidget {
         Expanded(
           child: CompactShellHeading.isShown(context)
               ? const SizedBox.shrink()
-              : const FocusHeader(),
+              : FocusHeader(action: headerAction),
         ),
         ConstrainedBox(
           constraints: BoxConstraints(

@@ -129,7 +129,9 @@ class DistractionNativeGateway {
     await _channel.invokeMethod<void>('allowQuit');
   }
 
-  Future<void> setProtection({
+  /// Android confirms whether a connected service has an unexpired rule set.
+  /// Desktop backends complete the call without reporting this state.
+  Future<bool?> setProtection({
     required bool active,
     required List<String> blockedApps,
     required String taskTitle,
@@ -138,16 +140,23 @@ class DistractionNativeGateway {
     Uint8List? mascotImage,
     bool countdown = true,
     List<String> blockedDomains = const [],
-  }) => _invoke('setProtection', {
-    'active': active,
-    'blockedApps': blockedApps,
-    'blockedDomains': blockedDomains,
-    'taskTitle': taskTitle,
-    'remainingSeconds': remainingSeconds,
-    'countdown': countdown,
-    'expiresAt': expiresAt.toUtc().toIso8601String(),
-    'mascotImage': ?mascotImage,
-  });
+  }) async {
+    final arguments = <String, Object?>{
+      'active': active,
+      'blockedApps': blockedApps,
+      'blockedDomains': blockedDomains,
+      'taskTitle': taskTitle,
+      'remainingSeconds': remainingSeconds,
+      'countdown': countdown,
+      'expiresAt': expiresAt.toUtc().toIso8601String(),
+      'mascotImage': ?mascotImage,
+    };
+    if (_useWayland) {
+      await _wayland!.command('setProtection', arguments);
+      return null;
+    }
+    return _channel.invokeMethod<bool>('setProtection', arguments);
+  }
 
   /// Whether the Android accessibility service is enabled by the user.
   Future<bool> accessibilityEnabled() async {

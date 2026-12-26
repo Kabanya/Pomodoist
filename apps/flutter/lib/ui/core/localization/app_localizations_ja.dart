@@ -5426,6 +5426,18 @@ class AppLocalizationsJa extends AppLocalizations {
   }
 
   @override
+  String get focusBlockingTitle => 'ブロック';
+
+  @override
+  String get focusBlockingSites => 'サイト';
+
+  @override
+  String get focusBlockingNoAccess => '権限なし';
+
+  @override
+  String get focusBlockingAllow => '許可';
+
+  @override
   String get focusBlockDistractingApps => '気が散るアプリをブロック';
 
   @override

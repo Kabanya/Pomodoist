@@ -1630,8 +1630,8 @@ On compact mobile/web layouts below 820 px, Focus owns a pinned, safe-area-aware
 header in place of the generic shell heading. Keep the drawer and a ghost
 preset button (timer icon and chevron) on the left, and the accent overflow and
 direct Full / Minimal toggle on the right. Use equal 96 px side groups and
-48 px touch targets so the title stays centered in the viewport and the toggle
-stays in the same far-right slot in both modes. Preserve the full preset name in
+48 px touch targets so the title group stays centered and the toggle stays
+in the same far-right slot in both modes. Preserve the full preset name in
 the tooltip and accessible label. Allow the title two lines with scaled text.
 Reuse preset editing, active-session restrictions and action menus. Remove the
 duplicate stage header and idle Minimal preset picker only on this surface;
@@ -1692,14 +1692,34 @@ Changing this presentation never starts, stops or resets a running interval.
 Keep preset selection in the header and retain existing strict-mode constraints,
 localized feedback, accessible timer summaries and Reduce Motion behavior.
 
+### Android Focus blocking
+
+On the main Android Focus screen, place a 48 px shield button beside the title
+in both Minimal and Full views, before and during a session. Center the pair
+between the existing compact header controls. Let the title and shield wrap
+when text is enlarged. Keep the timer and its controls free of blocking
+settings. Embedded and fixed-mode timers omit the shield.
+
+Use a muted crossed shield when both switches are off, a plain accent shield
+for configured preferences, and a shield with an exclamation mark when Android
+accessibility access is missing. Reserve the checked shield for rules confirmed
+by the native service. Announce the state in the button's localized tooltip.
+
+Open a scrollable, safe-area-aware bottom sheet with a drag handle. Give Apps
+and Sites separate rows. Tapping the label, count or chevron edits the list.
+Only the trailing switch changes the preference. When access is missing, show
+a short status and an Allow action that opens Android accessibility settings.
+Refresh access on resume. Reuse the standalone Blocking screen's device-local
+selections and leave the timer running when opening or dismissing the sheet.
+
 ### Focus website blocking
 
 In Full view, the main macOS, Windows and Linux Focus screen places **Block
 distracting sites** and **Website settings** below the timer actions. In
 Minimal view, show only a centered lock button there. Pressing it reveals or
-collapses the controls and status messages inline, including app blocking on
-Android. Start collapsed when entering Minimal and expose the expanded state
-to assistive technology. Toggling details leaves protection unchanged.
+collapses the controls and status messages inline. Start collapsed when
+entering Minimal and expose the expanded state to assistive technology.
+Toggling details leaves protection unchanged.
 Keep the switch available before and during a run. Opening setup
 or saving domains does not start or reset the timer. The first enable opens the
 browser connection guide when a browser still needs to connect. Offer manual

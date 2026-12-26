@@ -65,6 +65,7 @@ class FocusIdleStage extends StatelessWidget {
     this.onSessionDisplayChanged,
     this.minHeight = 0,
     this.showHeader = true,
+    this.headerAction,
     this.showViewModeMenu = true,
     this.websiteControls,
     required this.onPresetSelected,
@@ -84,6 +85,7 @@ class FocusIdleStage extends StatelessWidget {
   final ValueChanged<FocusSessionDisplay>? onSessionDisplayChanged;
   final double minHeight;
   final bool showHeader;
+  final Widget? headerAction;
   final bool showViewModeMenu;
   final Widget? websiteControls;
   final ValueChanged<String> onPresetSelected;
@@ -135,6 +137,7 @@ class FocusIdleStage extends StatelessWidget {
                   children: [
                     if (showHeader)
                       _FocusFullHeader(
+                        headerAction: headerAction,
                         preset: presetMenu,
                         onMinimize: showViewModeMenu
                             ? () => onViewModeChanged(FocusViewMode.minimal)
@@ -411,6 +414,7 @@ class FocusActiveStage extends StatelessWidget {
     this.onSessionDisplayChanged,
     this.minHeight = 0,
     this.showHeader = true,
+    this.headerAction,
     this.websiteControls,
     required this.actions,
     required this.onViewModeChanged,
@@ -434,6 +438,7 @@ class FocusActiveStage extends StatelessWidget {
   final ValueChanged<FocusSessionDisplay>? onSessionDisplayChanged;
   final double minHeight;
   final bool showHeader;
+  final Widget? headerAction;
   final Widget? websiteControls;
   final FocusStageActions actions;
   final ValueChanged<FocusViewMode> onViewModeChanged;
@@ -502,6 +507,7 @@ class FocusActiveStage extends StatelessWidget {
                   children: [
                     if (showHeader)
                       _FocusFullHeader(
+                        headerAction: headerAction,
                         preset: _MinimalPresetMenu(
                           presets: presets,
                           selectedPreset: preset,

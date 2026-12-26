@@ -5653,6 +5653,18 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
+  String get focusBlockingTitle => 'Blocage';
+
+  @override
+  String get focusBlockingSites => 'Sites';
+
+  @override
+  String get focusBlockingNoAccess => 'Accès refusé';
+
+  @override
+  String get focusBlockingAllow => 'Autoriser';
+
+  @override
   String get focusBlockDistractingApps => 'Bloquer les applis distrayantes';
 
   @override
