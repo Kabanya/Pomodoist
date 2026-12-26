@@ -54,10 +54,16 @@ class DistractionResources extends ConsumerWidget {
     final commands = ref.watch(distractionCommandsProvider)!;
     final l = context.l10n;
     final profile = state.profiles.where((p) => p.id == profileId).firstOrNull;
-    final resources = {
-      for (final a in [...state.inventory, ...state.assignments])
-        '${a.kind}:${a.id}': a,
-    }.values;
+    final resources = state.resources;
+    for (final rule in profile?.rules ?? const <BlockingRule>[]) {
+      if (rule.kind != 'domain' || normalizeDomain(rule.id) != rule.id) {
+        continue;
+      }
+      resources.putIfAbsent(
+        'domain:${rule.id}',
+        () => ResourceAssignment.fromJson({'kind': 'domain', 'id': rule.id}),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -79,8 +85,9 @@ class DistractionResources extends ConsumerWidget {
             ),
           ],
         ),
-        if (resources.isEmpty) Text(l.distractionNoResources),
-        for (final a in resources)
+        if (resources.isEmpty && !ref.watch(mobileBlockingEditorProvider))
+          Text(l.distractionNoResources),
+        for (final a in resources.values)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Column(
@@ -164,7 +171,6 @@ class _DistractionResourceException extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saving = ref.watch(blockingViewModelProvider).saving;
-    final commands = ref.watch(distractionCommandsProvider)!;
     final l = context.l10n;
     return SizedBox(
       width: 200,
@@ -188,29 +194,10 @@ class _DistractionResourceException extends ConsumerWidget {
         onChanged: saving
             ? null
             : (action) => unawaited(
-                ref
-                    .read(blockingViewModelProvider.notifier)
-                    .save(
-                      () => commands.saveProfile(
-                        DistractionProfile.fromJson({
-                          ...profile.json,
-                          'updatedAt': DateTime.now().toUtc().toIso8601String(),
-                          'overrides': [
-                            ...profile.overrides.where(
-                              (r) =>
-                                  r['id'] != resource.id ||
-                                  r['kind'] != resource.kind,
-                            ),
-                            if (action != 'category')
-                              {
-                                'kind': resource.kind,
-                                'id': resource.id,
-                                'action': action,
-                              },
-                          ],
-                        }),
-                      ),
-                    ),
+                ref.read(blockingViewModelProvider.notifier).setRule(
+                  profile.id,
+                  (kind: resource.kind, id: resource.id, action: action),
+                ),
               ),
       ),
     );
@@ -239,6 +226,8 @@ Future<void> showDistractionProfileEditor(
   final l = context.l10n,
       name = TextEditingController(text: current?.name ?? '');
   final categories = {...?current?.blockedCategories};
+  final protection = ref.read(distractionViewModelProvider);
+  final pauseLocked = current != null && protection.active && protection.strict;
   var pause = current?.blockOnPause ?? true,
       short = current?.blockOnShortBreak ?? false,
       long = current?.blockOnLongBreak ?? false;
@@ -285,7 +274,9 @@ Future<void> showDistractionProfileEditor(
                 SwitchListTile(
                   title: Text(l.distractionOnPause),
                   value: pause,
-                  onChanged: (v) => setState(() => pause = v),
+                  onChanged: pauseLocked
+                      ? null
+                      : (v) => setState(() => pause = v),
                 ),
                 SwitchListTile(
                   title: Text(l.distractionOnShortBreak),
@@ -369,6 +360,9 @@ Future<void> _addResource(BuildContext context, WidgetRef ref) async {
   String? error;
   await showDialog<void>(
     context: context,
+    animationStyle: AnimationStyle(
+      duration: AppMotion.duration(context, AppMotion.popup),
+    ),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) => AlertDialog(
         title: Text(l.distractionAddSite),

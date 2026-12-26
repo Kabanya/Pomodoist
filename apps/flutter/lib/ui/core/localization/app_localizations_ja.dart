@@ -4992,7 +4992,7 @@ class AppLocalizationsJa extends AppLocalizations {
   String get blockingTitle => 'ブロック';
 
   @override
-  String get blockingDescription => '作業リズムと制限を一か所で管理。';
+  String get blockingDescription => '集中中にサイトやアプリをブロックするにはプロファイルを選択してください。';
 
   @override
   String blockingRhythm(int work, int short, int long, int count) {
@@ -5001,7 +5001,7 @@ class AppLocalizationsJa extends AppLocalizations {
 
   @override
   String blockingSharedPresets(String presets) {
-    return '使用中のプリセット：$presets。プロファイルの変更はすべてに適用されます。';
+    return '適用対象のプリセットは $presets です';
   }
 
   @override
@@ -5009,13 +5009,37 @@ class AppLocalizationsJa extends AppLocalizations {
       '設定されたプロファイルを利用できません。再読み込みするか別のものを選んでください。';
 
   @override
-  String get blockingWhatToClose => '閉じるもの';
+  String get blockingWhatToClose => 'ブロックする';
 
   @override
-  String get blockingWhatToKeep => '利用を許可するもの';
+  String get blockingWhatToKeep => 'Always allow';
 
   @override
-  String get blockingBehavior => 'プロファイルの動作';
+  String get blockingBehavior => 'ブロックするタイミング';
+
+  @override
+  String blockingProfileName(String name) {
+    return 'プロファイル「$name」';
+  }
+
+  @override
+  String get blockingChooseProfile => 'プロファイルを選択';
+
+  @override
+  String get blockingCategories => 'カテゴリー';
+
+  @override
+  String get blockingSites => 'サイトとアプリ';
+
+  @override
+  String get blockingRuleRemoved => 'ルールを削除しました';
+
+  @override
+  String get blockingOnDevice => 'この端末でのブロック';
+
+  @override
+  String get blockingMobile =>
+      'ここではパソコン用のプロファイルを編集できます。この端末ではサイトやアプリはブロックされません。';
 
   @override
   String get blockingApps => 'アプリ';

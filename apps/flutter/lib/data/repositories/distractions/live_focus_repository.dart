@@ -22,6 +22,7 @@ class LiveFocusRepository implements FocusRepository {
     required this.owner,
     required this.deviceId,
     required this.preferences,
+    this.profilesOnly = false,
     this.onAdopted,
     this.onServerOwned,
     this.adoptionHistory,
@@ -32,6 +33,9 @@ class LiveFocusRepository implements FocusRepository {
   }) : now = clock ?? DateTime.now;
   final Future<void> Function(String? taskId)? requireTaskFocus;
   final FocusRepository local;
+
+  /// Mobile edits shared settings while the local repository owns the timer.
+  final bool profilesOnly;
   final FocusRemote? remote;
   final String owner, deviceId;
   final SharedPreferences? preferences;
@@ -188,38 +192,40 @@ class LiveFocusRepository implements FocusRepository {
             )
             .toList();
         selectedProfileId = data['selectedProfileId'];
-        localProfileId = data.containsKey('localProfileId')
-            ? data['localProfileId']
-            : selectedProfileId;
-        strictExitSeconds = data['strictExitSeconds'] == 0 ? 0 : 60;
-        discovery = data['discovery'] == true;
-        collectAttempts = data['collectAttempts'] == true;
-        localMode = data['localMode'] == true;
-        pendingAdoptionRunId = data['pendingAdoptionRunId'];
-        detached = data['detached'] == true;
-        localExitAt = DateTime.tryParse('${data['localExitAt']}');
-        pendingExitAction = data['pendingExitAction'];
-        _localStrict = data['localStrict'] == true;
-        localRevision = data['localRevision'] as int? ?? 0;
         _settingsRevision = data['settingsRevision'] as int? ?? 0;
-        localPreset = data['localPreset'] is Map
-            ? Map<String, dynamic>.from(data['localPreset'])
-            : null;
-        _serverOffsetMilliseconds =
-            data['serverOffsetMilliseconds'] as int? ?? 0;
         pendingSettings.addAll(
           (data['pendingSettings'] as List? ?? []).map(
             (e) => Map<String, dynamic>.from(e),
           ),
         );
-        serverOwnedRunIds.addAll(
-          List<String>.from(data['serverOwnedRunIds'] as List? ?? []),
-        );
-        adoptedRunIds.addAll(
-          List<String>.from(data['adoptedRunIds'] as List? ?? []),
-        );
-        if (data['session'] is Map) {
-          session = Map<String, dynamic>.from(data['session']);
+        if (!profilesOnly) {
+          localProfileId = data.containsKey('localProfileId')
+              ? data['localProfileId']
+              : selectedProfileId;
+          strictExitSeconds = data['strictExitSeconds'] == 0 ? 0 : 60;
+          discovery = data['discovery'] == true;
+          collectAttempts = data['collectAttempts'] == true;
+          localMode = data['localMode'] == true;
+          pendingAdoptionRunId = data['pendingAdoptionRunId'];
+          detached = data['detached'] == true;
+          localExitAt = DateTime.tryParse('${data['localExitAt']}');
+          pendingExitAction = data['pendingExitAction'];
+          _localStrict = data['localStrict'] == true;
+          localRevision = data['localRevision'] as int? ?? 0;
+          localPreset = data['localPreset'] is Map
+              ? Map<String, dynamic>.from(data['localPreset'])
+              : null;
+          _serverOffsetMilliseconds =
+              data['serverOffsetMilliseconds'] as int? ?? 0;
+          serverOwnedRunIds.addAll(
+            List<String>.from(data['serverOwnedRunIds'] as List? ?? []),
+          );
+          adoptedRunIds.addAll(
+            List<String>.from(data['adoptedRunIds'] as List? ?? []),
+          );
+          if (data['session'] is Map) {
+            session = Map<String, dynamic>.from(data['session']);
+          }
         }
       }
     } on Object {
@@ -239,6 +245,11 @@ class LiveFocusRepository implements FocusRepository {
             'updatedAt': now().toUtc().toIso8601String(),
           }),
       ];
+    }
+    if (profilesOnly) {
+      await refresh();
+      notify();
+      return;
     }
     await _acknowledgePendingAdoption();
     for (final id in serverOwnedRunIds) {
@@ -348,7 +359,7 @@ class LiveFocusRepository implements FocusRepository {
     }
     _lastConfirmedAt = now();
     _settingsRevision = value['settingsRevision'] as int? ?? _settingsRevision;
-    session = value['session'] == null
+    session = profilesOnly || value['session'] == null
         ? null
         : Map<String, dynamic>.from(value['session']);
     if (session?['id'] is String) _rememberServerRun(session!['id']);
@@ -364,7 +375,7 @@ class LiveFocusRepository implements FocusRepository {
           .where((p) => !p.isDeleted)
           .toList();
     }
-    if (value['devices'] is List) {
+    if (!profilesOnly && value['devices'] is List) {
       devices = (value['devices'] as List)
           .map((p) => Map<String, dynamic>.from(p))
           .toList();
@@ -431,7 +442,7 @@ class LiveFocusRepository implements FocusRepository {
         pendingExitAction = null;
       }
       await persist();
-      if (!localMode || payload.containsKey('adopt')) {
+      if (!profilesOnly && (!localMode || payload.containsKey('adopt'))) {
         try {
           await onTransition?.call(
             previousSession,
@@ -497,6 +508,7 @@ class LiveFocusRepository implements FocusRepository {
       }
       final previousSession = session, previousConfirmation = _lastConfirmedAt;
       await command('read');
+      if (profilesOnly) return;
       await _acknowledgePendingAdoption();
       await _autoStartReady(previousSession, previousConfirmation);
       if (localMode && _localRun != null && _localInterval != null) {
@@ -609,6 +621,7 @@ class LiveFocusRepository implements FocusRepository {
     try {
       change();
       await persist();
+      if (profilesOnly && remote != null) unawaited(refresh());
     } on Object {
       profiles = oldProfiles;
       assignments = oldAssignments;

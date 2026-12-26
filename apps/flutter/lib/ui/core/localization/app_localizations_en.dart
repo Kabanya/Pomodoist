@@ -5170,7 +5170,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get blockingDescription =>
-      'Your work rhythm and its boundaries, together.';
+      'Choose a profile to block sites and apps during Focus.';
 
   @override
   String blockingRhythm(int work, int short, int long, int count) {
@@ -5179,7 +5179,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String blockingSharedPresets(String presets) {
-    return 'Used by: $presets. Profile changes apply to all of them.';
+    return 'Rules apply to $presets';
   }
 
   @override
@@ -5187,13 +5187,37 @@ class AppLocalizationsEn extends AppLocalizations {
       'The assigned profile is unavailable. Reload or choose another profile.';
 
   @override
-  String get blockingWhatToClose => 'What to close';
+  String get blockingWhatToClose => 'Block';
 
   @override
-  String get blockingWhatToKeep => 'What to keep available';
+  String get blockingWhatToKeep => 'Always allow';
 
   @override
-  String get blockingBehavior => 'Profile behavior';
+  String get blockingBehavior => 'When to block';
+
+  @override
+  String blockingProfileName(String name) {
+    return 'Profile “$name”';
+  }
+
+  @override
+  String get blockingChooseProfile => 'Choose profile';
+
+  @override
+  String get blockingCategories => 'Categories';
+
+  @override
+  String get blockingSites => 'Sites and apps';
+
+  @override
+  String get blockingRuleRemoved => 'Rule removed';
+
+  @override
+  String get blockingOnDevice => 'Blocking on this device';
+
+  @override
+  String get blockingMobile =>
+      'Edit profiles here for use on a computer. Sites and apps are not blocked on this device.';
 
   @override
   String get blockingApps => 'Apps';

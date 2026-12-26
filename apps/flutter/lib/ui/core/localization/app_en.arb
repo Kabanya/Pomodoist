@@ -2583,13 +2583,27 @@
     }
   },
   "blockingTitle": "Blocking",
-  "blockingDescription": "Your work rhythm and its boundaries, together.",
+  "blockingDescription": "Choose a profile to block sites and apps during Focus.",
   "blockingRhythm": "{work} min focus · {short} min break · {long} min long break after {count} intervals",
-  "blockingSharedPresets": "Used by: {presets}. Profile changes apply to all of them.",
+  "blockingSharedPresets": "Rules apply to {presets}",
   "blockingProfileMissing": "The assigned profile is unavailable. Reload or choose another profile.",
-  "blockingWhatToClose": "What to close",
-  "blockingWhatToKeep": "What to keep available",
-  "blockingBehavior": "Profile behavior",
+  "blockingWhatToClose": "Block",
+  "blockingWhatToKeep": "Always allow",
+  "blockingBehavior": "When to block",
+  "blockingProfileName": "Profile “{name}”",
+  "@blockingProfileName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "blockingChooseProfile": "Choose profile",
+  "blockingCategories": "Categories",
+  "blockingSites": "Sites and apps",
+  "blockingRuleRemoved": "Rule removed",
+  "blockingOnDevice": "Blocking on this device",
+  "blockingMobile": "Edit profiles here for use on a computer. Sites and apps are not blocked on this device.",
   "blockingApps": "Apps",
   "blockingEnabled": "Enabled",
   "blockingDisabled": "Disabled",

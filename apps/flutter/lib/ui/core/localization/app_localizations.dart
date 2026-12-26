@@ -8886,7 +8886,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockingDescription.
   ///
   /// In en, this message translates to:
-  /// **'Your work rhythm and its boundaries, together.'**
+  /// **'Choose a profile to block sites and apps during Focus.'**
   String get blockingDescription;
 
   /// No description provided for @blockingRhythm.
@@ -8898,7 +8898,7 @@ abstract class AppLocalizations {
   /// No description provided for @blockingSharedPresets.
   ///
   /// In en, this message translates to:
-  /// **'Used by: {presets}. Profile changes apply to all of them.'**
+  /// **'Rules apply to {presets}'**
   String blockingSharedPresets(String presets);
 
   /// No description provided for @blockingProfileMissing.
@@ -8910,20 +8910,62 @@ abstract class AppLocalizations {
   /// No description provided for @blockingWhatToClose.
   ///
   /// In en, this message translates to:
-  /// **'What to close'**
+  /// **'Block'**
   String get blockingWhatToClose;
 
   /// No description provided for @blockingWhatToKeep.
   ///
   /// In en, this message translates to:
-  /// **'What to keep available'**
+  /// **'Always allow'**
   String get blockingWhatToKeep;
 
   /// No description provided for @blockingBehavior.
   ///
   /// In en, this message translates to:
-  /// **'Profile behavior'**
+  /// **'When to block'**
   String get blockingBehavior;
+
+  /// No description provided for @blockingProfileName.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile “{name}”'**
+  String blockingProfileName(String name);
+
+  /// No description provided for @blockingChooseProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose profile'**
+  String get blockingChooseProfile;
+
+  /// No description provided for @blockingCategories.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get blockingCategories;
+
+  /// No description provided for @blockingSites.
+  ///
+  /// In en, this message translates to:
+  /// **'Sites and apps'**
+  String get blockingSites;
+
+  /// No description provided for @blockingRuleRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Rule removed'**
+  String get blockingRuleRemoved;
+
+  /// No description provided for @blockingOnDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking on this device'**
+  String get blockingOnDevice;
+
+  /// No description provided for @blockingMobile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profiles here for use on a computer. Sites and apps are not blocked on this device.'**
+  String get blockingMobile;
 
   /// No description provided for @blockingApps.
   ///

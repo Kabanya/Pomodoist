@@ -235,6 +235,7 @@ void main() {
     }
 
     await tap(find.text('Blocking').first);
+    await tap(find.byKey(const Key('blocking-devices')));
     final discovery = find.descendant(
       of: find.byWidgetPredicate(
         (widget) =>
@@ -251,6 +252,8 @@ void main() {
     await _host('discover', {'pid': pid});
     await tester.pump(const Duration(milliseconds: 300));
 
+    await tap(button('Done'));
+    await tap(find.byKey(const Key('blocking-profile')));
     await tap(button('Add profile'));
     await tester.enterText(dialogInput(), 'E2E blocking');
     await tap(find.widgetWithText(FilterChip, 'Social media').last);
@@ -259,7 +262,8 @@ void main() {
       () => find.byType(AlertDialog).evaluate().isEmpty,
       'profile saved',
     );
-    await choose(find.byKey(const Key('blocking-profile')), 'E2E blocking');
+    await tap(find.text('E2E blocking'));
+    await tap(find.byKey(const Key('blocking-add-allow')));
     await tap(button('Resources and exceptions'));
 
     Future<void> addSite(String host) async {
@@ -276,7 +280,12 @@ void main() {
     await addSite('allowed.blocked.blocking.test');
 
     Finder resource(String name) => find
-        .ancestor(of: find.text(name).first, matching: find.byType(Column))
+        .ancestor(
+          of: find
+              .descendant(of: find.byType(Dialog), matching: find.text(name))
+              .first,
+          matching: find.byType(Column),
+        )
         .first;
     Finder resourceDropdown(String name, int index) => find
         .descendant(
@@ -306,6 +315,7 @@ void main() {
     );
     await tap(button('Close'));
 
+    await tap(find.byKey(const Key('blocking-devices')));
     await tap(button('Show pairing code'));
     final codeFinder = find.byWidgetPredicate(
       (widget) =>

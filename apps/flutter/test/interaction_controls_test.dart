@@ -4112,6 +4112,7 @@ void main() {
         isSemantics(label: l10n.blockingTitle, isHeader: true),
       );
       expect(find.byKey(const Key('compact-add-task')), findsNothing);
+      expect(find.byKey(const Key('blocking-profile')), findsOneWidget);
       expect(find.text(l10n.distractionPair), findsNothing);
       if (defaultTargetPlatform == TargetPlatform.android) {
         expect(
@@ -4123,7 +4124,7 @@ void main() {
           findsOneWidget,
         );
       } else {
-        expect(find.text(l10n.distractionNativeUnavailable), findsOneWidget);
+        expect(find.text(l10n.blockingMobile), findsOneWidget);
       }
       await tester.tap(find.text(l10n.openFocus));
       await _pumpFrames(tester);

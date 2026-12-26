@@ -10,6 +10,7 @@ class FocusExitHost extends ConsumerWidget {
   final Widget child;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(mobileBlockingEditorProvider)) return child;
     final state = ref.watch(distractionViewModelProvider);
     final commands = ref.watch(distractionCommandsProvider);
     final l = context.l10n;

@@ -4,6 +4,10 @@ import 'package:pomodoist/data/repositories/distractions/distraction_repository.
 export 'package:pomodoist/data/repositories/distractions/distraction_repository.dart'
     show DistractionSettingsState;
 
+final mobileBlockingEditorProvider = Provider<bool>(
+  (ref) => mobileBlockingProfiles,
+);
+
 final distractionViewModelProvider = Provider<DistractionSettingsState>((ref) {
   final repo = ref.watch(distractionRepositoryProvider);
   final sub = repo?.changes.listen((_) => ref.invalidateSelf());

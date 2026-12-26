@@ -139,6 +139,7 @@ flutter:
   assets:
     - assets/branding/google-sign-in.webp
     - assets/branding/chrome-logo.svg
+    - assets/branding/blocking/
     # Settings previews are shared with the web app, which selects its flavor at runtime.
     # macOS also matches the title-cased Xcode scheme name.
     - assets/branding/app_icons/generated/production/icon-light-pomo.png

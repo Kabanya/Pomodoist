@@ -4895,7 +4895,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get blockingTitle => '屏蔽';
 
   @override
-  String get blockingDescription => '在一处管理工作节奏及其限制。';
+  String get blockingDescription => '选择一个配置，在专注时屏蔽网站和应用。';
 
   @override
   String blockingRhythm(int work, int short, int long, int count) {
@@ -4904,20 +4904,43 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String blockingSharedPresets(String presets) {
-    return '使用此配置的预设：$presets。配置更改将应用于全部预设。';
+    return '规则适用于 $presets';
   }
 
   @override
   String get blockingProfileMissing => '指定的配置不可用。请重新加载或选择其他配置。';
 
   @override
-  String get blockingWhatToClose => '屏蔽哪些内容';
+  String get blockingWhatToClose => '屏蔽';
 
   @override
-  String get blockingWhatToKeep => '保持哪些内容可用';
+  String get blockingWhatToKeep => 'Always allow';
 
   @override
-  String get blockingBehavior => '配置行为';
+  String get blockingBehavior => '何时屏蔽';
+
+  @override
+  String blockingProfileName(String name) {
+    return '配置“$name”';
+  }
+
+  @override
+  String get blockingChooseProfile => '选择配置';
+
+  @override
+  String get blockingCategories => '类别';
+
+  @override
+  String get blockingSites => '网站和应用';
+
+  @override
+  String get blockingRuleRemoved => '已删除规则';
+
+  @override
+  String get blockingOnDevice => '此设备上的屏蔽';
+
+  @override
+  String get blockingMobile => '在这里编辑电脑上使用的配置。此设备不会屏蔽网站或应用。';
 
   @override
   String get blockingApps => '应用';

@@ -1,14 +1,16 @@
 import 'package:pomodoist/ui/core/widgets/app_choice_field.dart';
+import 'package:pomodoist/ui/focus/view_models/android_protection_view_model.dart';
+import 'package:pomodoist/ui/focus/widgets/focus_android_controls.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_ui/shadcn_ui.dart'
-    show ShadButton, ShadSwitch, LucideIcons, SvgPicture;
+    show ShadButton, ShadSwitch, LucideIcons;
 import 'package:pomodoist/domain/models/distractions/distraction_models.dart';
 import 'package:pomodoist/domain/models/focus/focus_models.dart';
 import 'package:pomodoist/ui/billing/view_models/billing_view_model.dart';
-import 'package:pomodoist/ui/billing/widgets/launch_offer_paywall.dart';
 import 'package:pomodoist/ui/core/localization/app_l10n.dart';
 import 'package:pomodoist/ui/core/widgets/compact_shell_layout.dart';
 import 'package:pomodoist/ui/core/themes/app_motion.dart';
@@ -16,40 +18,50 @@ import 'package:pomodoist/ui/core/themes/app_theme.dart';
 import 'package:pomodoist/ui/distractions/view_models/blocking_view_model.dart';
 import 'package:pomodoist/ui/distractions/view_models/distraction_view_model.dart';
 import 'package:pomodoist/ui/distractions/widgets/distraction_settings.dart';
-import 'package:pomodoist/ui/focus/view_models/android_protection_view_model.dart';
 import 'package:pomodoist/ui/focus/view_models/focus_view_model.dart';
-import 'package:pomodoist/ui/focus/widgets/focus_android_controls.dart';
 import 'package:pomodoist/ui/focus/widgets/focus_preset_localizations.dart';
 import 'package:pomodoist/ui/settings/widgets/settings_components.dart';
+import 'package:pomodoist/ui/distractions/widgets/blocking_preset_picker.dart';
+import 'package:pomodoist/ui/distractions/widgets/blocking_devices.dart';
+import 'package:pomodoist/ui/distractions/widgets/blocking_rules.dart';
 
-class BlockingScreen extends ConsumerWidget {
+enum _Panel { overview, presets, profiles, block, allow, behavior, devices }
+
+class BlockingScreen extends ConsumerStatefulWidget {
   const BlockingScreen({super.key});
 
-  Future<void> _paywall(BuildContext context) => showDialog<void>(
-    context: context,
-    animationStyle: AnimationStyle(
-      duration: AppMotion.duration(context, AppMotion.popup),
-    ),
-    builder: (ctx) => Dialog(
-      insetPadding: const EdgeInsets.all(16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: LaunchOfferPaywall(
-            compact: true,
-            showPlansWhenActive: true,
-            onClose: () => Navigator.pop(ctx),
-          ),
-        ),
-      ),
-    ),
-  );
+  @override
+  ConsumerState<BlockingScreen> createState() => _BlockingScreenState();
+}
+
+class _BlockingScreenState extends ConsumerState<BlockingScreen> {
+  _Panel panel = _Panel.overview;
+  final scroll = ScrollController();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  void dispose() {
+    scroll.dispose();
+    super.dispose();
+  }
+
+  void _open(_Panel next) {
+    setState(() => panel = next);
+    if (scroll.hasClients && scroll.offset > 0) {
+      final duration = AppMotion.duration(context, AppMotion.popup);
+      if (duration == Duration.zero) {
+        scroll.jumpTo(0);
+      } else {
+        scroll.animateTo(0, duration: duration, curve: AppMotion.curve);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mobile = ref.watch(mobileBlockingEditorProvider);
     final state = ref.watch(distractionViewModelProvider);
     final l = context.l10n;
+    final android = ref.watch(androidProtectionAvailableProvider);
     final title = CompactShellHeading.isShown(context)
         ? null
         : Semantics(
@@ -62,7 +74,6 @@ class BlockingScreen extends ConsumerWidget {
             ),
           );
     if (!state.available) {
-      final android = ref.watch(androidProtectionAvailableProvider);
       return SingleChildScrollView(
         padding: EdgeInsets.all(usesCompactMobileLayout(context) ? 16 : 32),
         child: Column(
@@ -94,15 +105,9 @@ class BlockingScreen extends ConsumerWidget {
       );
     }
     final focus = ref.watch(focusViewModelProvider);
-    final presetsExpanded = ref.watch(blockingPresetsExpandedProvider);
-    final visiblePresets = presetsExpanded
-        ? focus.presets
-        : focus.presets.take(3);
     final editor = ref.watch(blockingViewModelProvider);
     final vm = ref.read(blockingViewModelProvider.notifier);
     final commands = ref.watch(distractionCommandsProvider)!;
-    final billing = ref.watch(billingViewModelProvider);
-    final automaticAction = automaticCategoryAction(billing, true);
     final preset = selectedFocusPresetOrDefault(
       focus.presets,
       editor.selectedPresetId,
@@ -110,22 +115,20 @@ class BlockingScreen extends ConsumerWidget {
     final profileId = preset?.effectiveDistractionProfileId(state.profileId);
     final profile = state.profiles.where((p) => p.id == profileId).firstOrNull;
     final missing = profileId != null && profile == null;
-    final active = state.active || focus.run != null;
+    final active = focus.run != null || (!mobile && state.active);
     final busy = editor.saving;
-    final now = DateTime.now();
-    final chromeStatuses = state.devices
-        .where((device) => device['platform'] == 'chrome')
-        .map(
-          (device) => distractionDeviceStatus(
-            device,
-            revision: state.sessionRevision,
-            now: now,
-          ),
-        )
-        .toList();
     final usedBy = focus.presets.where(
       (p) => p.effectiveDistractionProfileId(state.profileId) == profileId,
     );
+
+    final colors = context.appColors;
+    final text = Theme.of(context).textTheme;
+    final secondary = text.bodyMedium?.copyWith(color: colors.secondaryText);
+    final scope = l.blockingSharedPresets(
+      usedBy.map((p) => p.displayName(l)).join(', '),
+    );
+    void close() => _open(_Panel.overview);
+
     Future<void> classify(ResourceAssignment resource) async {
       final action = automaticCategoryAction(
         ref.read(billingViewModelProvider),
@@ -135,7 +138,7 @@ class BlockingScreen extends ConsumerWidget {
         throw StateError(l.settingsSubscriptionError);
       }
       if (action == AutomaticCategoryAction.paywall) {
-        await _paywall(context);
+        await showBlockingPaywall(context);
         return;
       }
       await commands.classify(resource);
@@ -174,769 +177,370 @@ class BlockingScreen extends ConsumerWidget {
       ),
     );
 
-    Widget heading(String text) => Padding(
-      padding: const EdgeInsets.only(top: 24, bottom: 12),
-      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+    Widget picker({bool compact = false}) => BlockingPresetPicker(
+      presets: focus.presets,
+      current: preset!,
+      onExpand: compact ? () => _open(_Panel.presets) : null,
+      onSelected: busy
+          ? null
+          : (item) {
+              vm.selectPreset(item.id);
+              close();
+            },
     );
-    Widget toggle(String title, bool value, ValueChanged<bool>? changed) =>
-        SettingsRow(
-          title: title,
-          controlWidth: 48,
-          control: Semantics(
-            label: title,
-            child: ShadSwitch(value: value, onChanged: changed),
-          ),
-        );
-    Widget protectionRow({
-      required Widget icon,
-      required String title,
-      required String subtitle,
-      required bool enabled,
-    }) {
-      final colors = context.appColors;
-      final tint = enabled
-          ? Color.alphaBlend(
-              colors.success.withValues(alpha: .12),
-              colors.canvas,
-            )
-          : colors.surfaceTint;
-      final statusColor = enabled ? colors.success : colors.secondaryText;
-      return MergeSemantics(
-        child: SettingsRow(
-          leading: icon,
-          title: title,
-          subtitle: subtitle,
-          controlWidth: MediaQuery.textScalerOf(
-            context,
-          ).scale(156).clamp(156.0, 280.0),
-          control: Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: DecoratedBox(
-              decoration: ShapeDecoration(
-                color: tint,
-                shape: const StadiumBorder(),
-              ),
+
+    Widget profiles() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final option in [...state.profiles, null])
+          Semantics(
+            selected: option?.id == profileId,
+            button: true,
+            child: InkWell(
+              onTap: busy
+                  ? null
+                  : () async {
+                      if (await vm.setProfile(preset!.id, option?.id) &&
+                          mounted) {
+                        close();
+                      }
+                    },
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
+                padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Row(
-                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    ExcludeSemantics(
-                      child: Icon(
-                        enabled
-                            ? LucideIcons.circleCheck
-                            : LucideIcons.circlePause,
-                        size: 20,
-                        color: statusColor,
-                      ),
+                    Icon(
+                      option == null
+                          ? LucideIcons.shieldOff
+                          : LucideIcons.shield,
+                      size: 18,
+                      color: colors.secondaryText,
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        enabled ? l.blockingEnabled : l.blockingDisabled,
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
-                          color: themeContrastRatio(statusColor, tint) >= 4.5
-                              ? statusColor
-                              : colors.primaryText,
-                        ),
-                      ),
-                    ),
+                    const SizedBox(width: 12),
+                    Expanded(child: Text(option?.name ?? l.distractionNone)),
+                    if (option?.id == profileId)
+                      Icon(LucideIcons.check, size: 20, color: colors.accent),
                   ],
                 ),
               ),
             ),
           ),
-        ),
-      );
-    }
-
-    final detail = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (preset != null) ...[
-          Text(
-            preset.displayName(l),
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            l.blockingRhythm(
-              preset.workSeconds ~/ 60,
-              preset.shortBreakSeconds ~/ 60,
-              preset.longBreakSeconds ~/ 60,
-              preset.intervalsBeforeLongBreak,
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            ShadButton.outline(
+              height: 48,
+              leading: const Icon(LucideIcons.plus, size: 16),
+              onPressed: busy
+                  ? null
+                  : () => showDistractionProfileEditor(context, ref),
+              child: Text(l.distractionAddProfile),
             ),
-            style: TextStyle(color: context.appColors.secondaryText),
-          ),
-          heading(l.distractionProfile),
-          AppChoiceField<String>(
-            key: const Key('blocking-profile'),
-            value: profileId ?? '',
-            icon: LucideIcons.shield,
-            choices: {
-              '': l.distractionNone,
-              if (missing) profileId: l.blockingProfileMissing,
-              for (final p in state.profiles) p.id: p.name,
-            },
-            onChanged: busy
-                ? null
-                : (id) =>
-                      unawaited(vm.setProfile(preset.id, id == '' ? null : id)),
-          ),
-          const SizedBox(height: 8),
-          if (profile != null)
-            Text(
-              l.blockingSharedPresets(
-                usedBy.map((p) => p.displayName(l)).join(', '),
-              ),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          if (active)
-            Text(
-              l.distractionBeforeStart,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          if (missing) ...[
-            Text(
-              l.blockingProfileMissing,
-              style: TextStyle(color: context.appColors.error),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: ShadButton.ghost(
-                onPressed: busy
-                    ? null
-                    : () => unawaited(vm.save(commands.reload)),
-                child: Text(l.commonRetry),
-              ),
-            ),
-          ],
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
+            if (profile != null)
               ShadButton.ghost(
                 height: 48,
-                leading: const Icon(LucideIcons.plus, size: 16),
                 onPressed: busy
                     ? null
-                    : () => showDistractionProfileEditor(context, ref),
-                child: Text(l.distractionAddProfile),
+                    : () => showDistractionProfileEditor(context, ref, profile),
+                child: Text(l.distractionEditProfile),
               ),
-              if (profile != null)
-                ShadButton.ghost(
-                  height: 48,
-                  onPressed: busy
-                      ? null
-                      : () =>
-                            showDistractionProfileEditor(context, ref, profile),
-                  child: Text(l.distractionEditProfile),
-                ),
+            if (profile == null)
               ShadButton.ghost(
                 height: 48,
                 onPressed: busy ? null : resources,
                 child: Text(l.distractionResources),
               ),
-            ],
-          ),
-          if (profile != null) ...[
-            heading(l.blockingWhatToClose),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final c in distractionCategories.where(
-                  (c) => c != 'unclassified',
-                ))
-                  FilterChip(
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    label: Text(distractionCategoryLabel(context, c)),
-                    selected: profile.blockedCategories.contains(c),
-                    onSelected: busy
-                        ? null
-                        : (selected) => unawaited(
-                            vm.updateProfile(profile.id, {
-                              'blockedCategories': [
-                                ...profile.blockedCategories.where(
-                                  (v) => v != c,
-                                ),
-                                if (selected) c,
-                              ],
-                            }),
-                          ),
-                  ),
-              ],
-            ),
-            heading(l.blockingWhatToKeep),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final rule in profile.overrides.where(
-                  (r) => r['action'] == 'allow',
-                ))
-                  InputChip(
-                    materialTapTargetSize: MaterialTapTargetSize.padded,
-                    label: Text('${rule['id']}'),
-                    deleteButtonTooltipMessage: l.commonDelete,
-                    onDeleted: busy
-                        ? null
-                        : () => unawaited(
-                            vm.updateProfile(profile.id, {
-                              'overrides': profile.overrides
-                                  .where(
-                                    (r) =>
-                                        r['id'] != rule['id'] ||
-                                        r['kind'] != rule['kind'],
-                                  )
-                                  .toList(),
-                            }),
-                          ),
-                  ),
-                ShadButton.outline(
-                  height: 48,
-                  onPressed: busy ? null : resources,
-                  leading: const Icon(LucideIcons.plus, size: 16),
-                  child: Text(l.distractionException),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            ExpansionTile(
-              tilePadding: EdgeInsets.zero,
-              title: Text(l.blockingBehavior),
-              children: [
-                toggle(
-                  l.distractionOnPause,
-                  profile.blockOnPause,
-                  busy || (active && state.strict)
-                      ? null
-                      : (v) => unawaited(
-                          vm.updateProfile(profile.id, {'blockOnPause': v}),
-                        ),
-                ),
-                toggle(
-                  l.distractionOnShortBreak,
-                  profile.blockOnShortBreak,
-                  busy
-                      ? null
-                      : (v) => unawaited(
-                          vm.updateProfile(profile.id, {
-                            'blockOnShortBreak': v,
-                          }),
-                        ),
-                ),
-                toggle(
-                  l.distractionOnLongBreak,
-                  profile.blockOnLongBreak,
-                  busy
-                      ? null
-                      : (v) => unawaited(
-                          vm.updateProfile(profile.id, {'blockOnLongBreak': v}),
-                        ),
-                ),
-                SettingsRow(
-                  title: l.distractionStrictExit,
-                  subtitle: l.distractionStrictDescription,
-                  control: AppChoiceField<int>(
-                    key: const Key('blocking-exit'),
-                    value: state.strictExitSeconds,
-                    choices: {
-                      60: l.distractionWait60,
-                      0: l.distractionConfirmImmediately,
-                    },
-                    onChanged: active || busy
-                        ? null
-                        : (v) => unawaited(
-                            vm.save(
-                              () => commands.configure(strictExitSeconds: v),
-                            ),
-                          ),
-                  ),
-                ),
-              ],
-            ),
           ],
-        ],
-        const SizedBox(height: 24),
-        Divider(color: context.appColors.border),
-        heading(l.blockingDevices),
-        protectionRow(
-          icon: Icon(
-            LucideIcons.copy,
-            size: 32,
-            color: context.appColors.secondaryText,
-          ),
-          title: l.blockingApps,
-          subtitle:
-              state.nativeReason ??
-              (state.nativeApplied
-                  ? l.distractionNativeApplied
-                  : state.nativeSupported
-                  ? l.distractionNativeReady
-                  : l.distractionNativeUnavailable),
-          enabled: state.nativeApplied,
-        ),
-        Divider(height: 1, color: context.appColors.border),
-        protectionRow(
-          icon: SvgPicture.asset(
-            'assets/branding/chrome-logo.svg',
-            width: 32,
-            height: 32,
-          ),
-          title: 'Google Chrome',
-          subtitle:
-              '${l.distractionChrome} · ${chromeStatuses.any((s) => s.connected) ? l.distractionConnected : l.distractionDisconnected}',
-          enabled: state.active && chromeStatuses.any((s) => s.applied),
-        ),
-        SettingsRow(
-          title: l.distractionChrome,
-          subtitle: state.pairingCode == null
-              ? l.distractionPairDescription
-              : l.distractionPairCode(state.pairingCode!, state.bridgePort),
-          control: ShadButton.outline(
-            height: 48,
-            onPressed: busy ? null : () => unawaited(vm.save(commands.pair)),
-            child: Text(l.distractionPair),
-          ),
-        ),
-        SettingsRow(
-          title: l.distractionDiscovery,
-          subtitle: l.distractionDiscoveryPrivacy,
-          controlWidth: 48,
-          control: Semantics(
-            label: l.distractionDiscovery,
-            child: ShadSwitch(
-              value: state.discovery,
-              onChanged: busy
-                  ? null
-                  : (v) => unawaited(
-                      vm.save(() => commands.configure(discovery: v)),
-                    ),
-            ),
-          ),
-        ),
-        ExpansionTile(
-          tilePadding: EdgeInsets.zero,
-          title: Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              Text(
-                state.local
-                    ? l.distractionLocal
-                    : state.online
-                    ? l.distractionShared
-                    : l.distractionOffline,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-              Text(
-                l.blockingDeviceDetails,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-          children: [
-            SettingsRow(
-              title: l.distractionAttempts,
-              subtitle: l.distractionAttemptsPrivacy,
-              controlWidth: 48,
-              control: Semantics(
-                label: l.distractionAttempts,
-                child: ShadSwitch(
-                  value: state.collectAttempts,
-                  onChanged: busy
-                      ? null
-                      : (v) => unawaited(
-                          vm.save(() => commands.configure(collectAttempts: v)),
-                        ),
-                ),
-              ),
-            ),
-            for (final device in state.devices)
-              DistractionDeviceCoverage(
-                device: device,
-                revision: state.sessionRevision,
-              ),
-            if (state.conflict) ...[
-              Text(l.distractionConflict),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  ShadButton.outline(
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(vm.save(commands.joinShared)),
-                    child: Text(l.distractionJoinShared),
-                  ),
-                  ShadButton.outline(
-                    onPressed: busy
-                        ? null
-                        : () => unawaited(vm.save(commands.finishLocal)),
-                    child: Text(l.distractionFinishLocal),
-                  ),
-                ],
-              ),
-            ],
-          ],
-        ),
-        const SizedBox(height: 24),
-        Divider(color: context.appColors.border),
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l.distractionAutomatic,
-                style: Theme.of(context).textTheme.titleSmall,
-              ),
-            ),
-            Chip(
-              label: Text(l.settingsPlanPro),
-              visualDensity: VisualDensity.compact,
-            ),
-            const SizedBox(width: 12),
-            Semantics(
-              label: l.distractionAutomatic,
-              child: ShadSwitch(
-                value: state.automatic,
-                onChanged:
-                    busy || automaticAction == AutomaticCategoryAction.wait
-                    ? null
-                    : (v) {
-                        if (v &&
-                            automaticAction ==
-                                AutomaticCategoryAction.paywall) {
-                          unawaited(_paywall(context));
-                          return;
-                        }
-                        unawaited(
-                          vm.save(() => commands.configure(automatic: v)),
-                        );
-                      },
-              ),
-            ),
-          ],
-        ),
-        Text(l.distractionAutomaticDescription),
-        if (automaticAction == AutomaticCategoryAction.wait) ...[
-          if (billing.loading) const LinearProgressIndicator(minHeight: 2),
-          if (billing.error != null)
-            ShadButton.ghost(
-              onPressed: () =>
-                  ref.read(billingViewModelProvider.notifier).reload(),
-              child: Text(l.commonRetry),
-            ),
-        ],
-        const SizedBox(height: 24),
-        if (busy) ...[
-          const LinearProgressIndicator(minHeight: 2),
-          Text(l.blockingSaving),
-        ],
-        if (editor.error != null)
-          Text(editor.error!, style: TextStyle(color: context.appColors.error)),
-        if (state.error != null)
-          Text(state.error!, style: TextStyle(color: context.appColors.error)),
-        if (focus.loadError != null)
-          Text(
-            '${focus.loadError}',
-            style: TextStyle(color: context.appColors.error),
-          ),
-        const SizedBox(height: 16),
-        Align(
-          alignment: AlignmentDirectional.centerEnd,
-          child: ShadButton(
-            height: 48,
-            enabled:
-                !busy &&
-                (active ||
-                    (preset != null &&
-                        !missing &&
-                        !focus.loading &&
-                        focus.loadError == null)),
-            onPressed: () async {
-              if (active) {
-                context.go('/focus');
-                return;
-              }
-              final started = await vm.save(
-                () => ref
-                    .read(focusViewModelProvider.notifier)
-                    .startFocus(preset!),
-              );
-              if (started && context.mounted) context.go('/focus');
-            },
-            child: Text(active ? l.blockingCurrentFocus : l.startFocus),
-          ),
         ),
       ],
     );
 
-    Widget presetTile(FocusPresetItem p, {required bool compact}) {
-      final id = p.effectiveDistractionProfileId(state.profileId);
-      final name = state.profiles.where((v) => v.id == id).firstOrNull?.name;
-      final selected = p.id == preset?.id;
-      final colors = context.appColors;
-      final textTheme = Theme.of(context).textTheme;
-      Widget breakDuration(int seconds, String label) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Wrap(
-          spacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              '${seconds ~/ 60} ${l.minutesSuffix}',
-              style: AppTheme.monoTextStyle.copyWith(
-                fontSize: 14,
-                color: colors.primaryText,
-              ),
-            ),
-            Text(label, style: textTheme.bodySmall),
-          ],
-        ),
-      );
-      final work = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Wrap(
-            spacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                '${p.workSeconds ~/ 60}',
-                style: AppTheme.monoTextStyle.copyWith(
-                  fontSize: 40,
-                  fontWeight: FontWeight.w600,
-                  height: 1.1,
-                  color: colors.accent,
+    Widget overview() => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        InkWell(
+          key: const Key('blocking-profile'),
+          onTap: busy ? null : () => _open(_Panel.profiles),
+          borderRadius: BorderRadius.circular(8),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  profile == null ? LucideIcons.shieldOff : LucideIcons.shield,
+                  size: 22,
                 ),
-              ),
-              Text(l.minutesSuffix, style: textTheme.bodySmall),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Text(l.navFocus, style: textTheme.bodySmall),
-        ],
-      );
-      final breaks = Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          breakDuration(p.shortBreakSeconds, l.shortBreak),
-          breakDuration(p.longBreakSeconds, l.longBreak),
-        ],
-      );
-      return SizedBox(
-        width: compact ? 320 : double.infinity,
-        child: Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: Material(
-            color: colors.surface,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-              side: BorderSide(color: selected ? colors.accent : colors.border),
-            ),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => vm.selectPreset(p.id),
-              child: Semantics(
-                selected: selected,
-                button: true,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                p.displayName(l),
-                                style: textTheme.titleSmall,
-                              ),
-                            ),
-                            if (selected) ...[
-                              const SizedBox(width: 8),
-                              ExcludeSemantics(
-                                child: DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: colors.accentFill,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(4),
-                                    child: Icon(
-                                      LucideIcons.check,
-                                      size: 14,
-                                      color: colors.onAccent,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            if (constraints.maxWidth <
-                                MediaQuery.textScalerOf(context).scale(260)) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  work,
-                                  const SizedBox(height: 12),
-                                  breaks,
-                                ],
-                              );
-                            }
-                            return Row(
-                              children: [
-                                Expanded(flex: 2, child: work),
-                                SizedBox(
-                                  height: 64,
-                                  child: VerticalDivider(
-                                    width: 25,
-                                    color: colors.border,
-                                  ),
-                                ),
-                                Expanded(flex: 3, child: breaks),
-                              ],
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Divider(height: 1, color: colors.border),
-                      Ink(
-                        color: colors.surfaceTint,
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 72),
-                          child: Padding(
-                            padding: const EdgeInsets.all(16),
-                            child: Row(
-                              children: [
-                                ExcludeSemantics(
-                                  child: Icon(
-                                    id == null
-                                        ? LucideIcons.shieldOff
-                                        : LucideIcons.shield,
-                                    size: 24,
-                                    color: colors.secondaryText,
-                                  ),
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    id == null
-                                        ? l.distractionNone
-                                        : name ?? l.blockingProfileMissing,
-                                    style: name == null
-                                        ? textTheme.bodyMedium
-                                        : textTheme.titleMedium?.copyWith(
-                                            fontWeight: FontWeight.w600,
-                                          ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    profile == null
+                        ? (missing ? l.distractionProfile : l.distractionNone)
+                        : l.blockingProfileName(profile.name),
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Icon(
+                  LucideIcons.chevronDown,
+                  size: 16,
+                  color: colors.secondaryText,
+                ),
+              ],
             ),
           ),
         ),
+        if (active) Text(l.distractionBeforeStart, style: secondary),
+        if (missing) ...[
+          Text(l.blockingProfileMissing, style: TextStyle(color: colors.error)),
+          ShadButton.ghost(
+            height: 44,
+            onPressed: busy ? null : () => vm.save(commands.reload),
+            child: Text(l.commonRetry),
+          ),
+        ] else if (profile == null) ...[
+          const SizedBox(height: 8),
+          Text(l.blockingDescription, style: secondary),
+          const SizedBox(height: 16),
+          ShadButton.outline(
+            height: 48,
+            onPressed: busy ? null : () => _open(_Panel.profiles),
+            child: Text(l.blockingChooseProfile),
+          ),
+        ] else ...[
+          Text(scope, style: secondary),
+          BlockingRules(
+            profile: profile,
+            onAdd: (action) =>
+                _open(action == 'block' ? _Panel.block : _Panel.allow),
+          ),
+          const SizedBox(height: 24),
+          Divider(height: 1, color: colors.border),
+          _BehaviorSummary(
+            profile: profile,
+            preset: preset!,
+            onPressed: busy ? null : () => _open(_Panel.behavior),
+          ),
+        ],
+      ],
+    );
+
+    Widget content() {
+      if (panel == _Panel.overview && preset != null) return overview();
+      if (panel != _Panel.devices && preset == null) return Text(l.noPreset);
+      final (title, body) = switch (panel) {
+        _Panel.presets => (l.preset, picker()),
+        _Panel.profiles => (l.distractionProfile, profiles()),
+        _Panel.devices => (l.blockingDevices, const BlockingDevices()),
+        _Panel.block || _Panel.allow when profile != null => (
+          panel == _Panel.allow ? l.blockingWhatToKeep : l.blockingWhatToClose,
+          BlockingAddRules(
+            profile: profile,
+            allow: panel == _Panel.allow,
+            onResources: resources,
+          ),
+        ),
+        _Panel.behavior when profile != null => (
+          l.blockingBehavior,
+          _Behavior(profile: profile, active: active, preset: preset!),
+        ),
+        _ => (l.distractionProfile, profiles()),
+      };
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(title, style: text.titleLarge)),
+              IconButton(
+                tooltip: l.commonClose,
+                onPressed: close,
+                icon: const Icon(LucideIcons.x, size: 18),
+              ),
+            ],
+          ),
+          if (profile != null &&
+              const {
+                _Panel.block,
+                _Panel.allow,
+                _Panel.behavior,
+              }.contains(panel))
+            Text(scope, style: secondary),
+          const SizedBox(height: 12),
+          body,
+          const SizedBox(height: 16),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: ShadButton.outline(
+              height: 44,
+              onPressed: close,
+              child: Text(l.commonDone),
+            ),
+          ),
+        ],
       );
     }
 
-    final presetsToggle = Semantics(
-      expanded: presetsExpanded,
-      child: ShadButton.ghost(
-        height: 44,
-        onPressed: ref.read(blockingPresetsExpandedProvider.notifier).toggle,
-        child: Text(
-          presetsExpanded
-              ? l.blockingCollapsePresets
-              : l.blockingShowAllPresets,
+    final detail = CallbackShortcuts(
+      bindings: {
+        if (panel != _Panel.overview)
+          const SingleActivator(LogicalKeyboardKey.escape): close,
+      },
+      child: Focus(
+        autofocus: true,
+        skipTraversal: true,
+        child: TweenAnimationBuilder<double>(
+          key: ValueKey((commands, panel, preset?.id, profileId)),
+          tween: Tween(begin: 0, end: 1),
+          duration: AppMotion.duration(context, AppMotion.state),
+          curve: AppMotion.curve,
+          builder: (context, value, child) => Opacity(
+            opacity: value,
+            child: Transform.translate(
+              offset: Offset(0, 4 * (1 - value)),
+              child: child,
+            ),
+          ),
+          child: content(),
         ),
       ),
     );
+
+    final start = ShadButton(
+      height: 48,
+      leading: Icon(active ? LucideIcons.timer : LucideIcons.play, size: 16),
+      enabled:
+          !busy &&
+          (active ||
+              (preset != null &&
+                  !missing &&
+                  !focus.loading &&
+                  focus.loadError == null)),
+      onPressed: () async {
+        if (active) {
+          context.go('/focus');
+          return;
+        }
+        final started = await vm.save(
+          () => ref.read(focusViewModelProvider.notifier).startFocus(preset!),
+        );
+        if (started && context.mounted) context.go('/focus');
+      },
+      child: Flexible(
+        child: Text(active ? l.blockingCurrentFocus : l.startFocus),
+      ),
+    );
+
     return LayoutBuilder(
       builder: (context, constraints) {
-        final wide = constraints.maxWidth >= 820;
+        final wide = constraints.maxWidth >= 720 && panel != _Panel.presets;
         return SingleChildScrollView(
+          controller: scroll,
           padding: EdgeInsets.all(wide ? 32 : 16),
           child: Align(
-            alignment: AlignmentDirectional.topStart,
+            alignment: Alignment.topCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 1140),
+              constraints: const BoxConstraints(maxWidth: 940),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (title != null) ...[title, const SizedBox(height: 8)],
-                  Text(
-                    l.blockingDescription,
-                    style: TextStyle(color: context.appColors.secondaryText),
+                  Wrap(
+                    alignment: title == null
+                        ? WrapAlignment.end
+                        : WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [?title, start],
                   ),
-                  const SizedBox(height: 32),
-                  if (focus.loading)
-                    const LinearProgressIndicator(minHeight: 2),
-                  if (wide)
+                  SizedBox(
+                    height: 24,
+                    child: busy || focus.loading
+                        ? Center(
+                            child: LinearProgressIndicator(
+                              minHeight: 2,
+                              semanticsLabel: busy ? l.blockingSaving : null,
+                            ),
+                          )
+                        : null,
+                  ),
+                  if (editor.error != null)
+                    Text(
+                      editor.error!,
+                      style: TextStyle(color: context.appColors.error),
+                    ),
+                  if (state.error != null)
+                    Text(
+                      state.error!,
+                      style: TextStyle(color: context.appColors.error),
+                    ),
+                  if (focus.loadError != null)
+                    Text(
+                      '${focus.loadError}',
+                      style: TextStyle(color: context.appColors.error),
+                    ),
+
+                  if (state.error != null && mobile && !missing)
+                    ShadButton.ghost(
+                      onPressed: busy ? null : () => vm.save(commands.reload),
+                      child: Text(l.commonRetry),
+                    ),
+                  if (wide && preset != null)
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         SizedBox(
-                          width: 320,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              for (final p in visiblePresets)
-                                presetTile(p, compact: false),
-                              if (focus.presets.length > 3) presetsToggle,
-                            ],
-                          ),
+                          width: (constraints.maxWidth * .25).clamp(204, 248),
+                          child: picker(),
                         ),
                         const SizedBox(width: 32),
                         Expanded(child: detail),
                       ],
                     )
                   else ...[
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
+                    if (preset != null && panel != _Panel.presets) ...[
+                      picker(compact: true),
+                      const SizedBox(height: 16),
+                    ],
+                    if (!focus.loading || preset != null) detail,
+                  ],
+                  if (panel != _Panel.devices) ...[
+                    const SizedBox(height: 20),
+                    Divider(height: 1, color: colors.border),
+                    const SizedBox(height: 12),
+                    if (android) ...[
+                      Text(l.blockingOnDevice, style: text.titleSmall),
+                      const FocusAndroidControls.inSheet(),
+                    ] else if (mobile)
+                      Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          for (final p in visiblePresets)
-                            Padding(
-                              padding: const EdgeInsetsDirectional.only(end: 8),
-                              child: presetTile(p, compact: true),
-                            ),
+                          Icon(
+                            LucideIcons.info,
+                            size: 16,
+                            color: colors.secondaryText,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(l.blockingMobile, style: secondary),
+                          ),
                         ],
-                      ),
-                    ),
-                    if (focus.presets.length > 3)
+                      )
+                    else
+                      BlockingDevices(onOpen: () => _open(_Panel.devices)),
+                    if (mobile && !active)
                       Align(
-                        alignment: AlignmentDirectional.centerStart,
-                        child: presetsToggle,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: ShadButton.ghost(
+                          height: 44,
+                          onPressed: busy ? null : () => context.go('/focus'),
+                          child: Text(l.openFocus),
+                        ),
                       ),
-                    detail,
                   ],
                 ],
               ),
@@ -944,6 +548,154 @@ class BlockingScreen extends ConsumerWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _BehaviorSummary extends StatelessWidget {
+  const _BehaviorSummary({
+    required this.profile,
+    required this.preset,
+    required this.onPressed,
+  });
+  final DistractionProfile profile;
+  final FocusPresetItem preset;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final phases = [
+      l.navFocus,
+      if (preset.allowPause && (profile.blockOnPause || preset.strictMode))
+        l.pause,
+      if (profile.blockOnShortBreak) l.shortBreak,
+      if (profile.blockOnLongBreak) l.longBreak,
+    ];
+    final colors = context.appColors;
+    return InkWell(
+      key: const Key('blocking-behavior'),
+      onTap: onPressed,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        child: Row(
+          children: [
+            Icon(LucideIcons.clock, size: 18, color: colors.secondaryText),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 12,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    l.blockingBehavior,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  Text(
+                    phases.join(' · '),
+                    style: TextStyle(color: colors.secondaryText),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Icon(
+              LucideIcons.chevronRight,
+              size: 16,
+              color: colors.secondaryText,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Behavior extends ConsumerWidget {
+  const _Behavior({
+    required this.profile,
+    required this.active,
+    required this.preset,
+  });
+  final DistractionProfile profile;
+  final FocusPresetItem preset;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(distractionViewModelProvider);
+    final l = context.l10n;
+    final editor = ref.watch(blockingViewModelProvider);
+    final vm = ref.read(blockingViewModelProvider.notifier);
+    final commands = ref.watch(distractionCommandsProvider)!;
+    final busy = editor.saving;
+    Widget toggle(
+      String title,
+      bool value,
+      String field, {
+      bool locked = false,
+    }) => SettingsRow(
+      title: title,
+      controlWidth: 48,
+      control: Semantics(
+        label: title,
+        child: ShadSwitch(
+          value: value,
+          onChanged: busy || locked
+              ? null
+              : (v) => vm.updateProfile(profile.id, {field: v}),
+        ),
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          l.blockingRhythm(
+            preset.workSeconds ~/ 60,
+            preset.shortBreakSeconds ~/ 60,
+            preset.longBreakSeconds ~/ 60,
+            preset.intervalsBeforeLongBreak,
+          ),
+        ),
+        toggle(
+          l.distractionOnPause,
+          profile.blockOnPause,
+          'blockOnPause',
+          locked: active && state.strict,
+        ),
+        toggle(
+          l.distractionOnShortBreak,
+          profile.blockOnShortBreak,
+          'blockOnShortBreak',
+        ),
+        toggle(
+          l.distractionOnLongBreak,
+          profile.blockOnLongBreak,
+          'blockOnLongBreak',
+        ),
+        if (!ref.watch(mobileBlockingEditorProvider))
+          SettingsRow(
+            title: l.distractionStrictExit,
+            subtitle: l.distractionStrictDescription,
+            control: AppChoiceField<int>(
+              key: const Key('blocking-exit'),
+              value: state.strictExitSeconds,
+              choices: {
+                60: l.distractionWait60,
+                0: l.distractionConfirmImmediately,
+              },
+              onChanged: active || busy
+                  ? null
+                  : (v) => unawaited(
+                      vm.save(() => commands.configure(strictExitSeconds: v)),
+                    ),
+            ),
+          ),
+      ],
     );
   }
 }

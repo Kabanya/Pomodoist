@@ -5079,7 +5079,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get blockingTitle => 'الحظر';
 
   @override
-  String get blockingDescription => 'إيقاع عملك وحدوده في مكان واحد.';
+  String get blockingDescription =>
+      'اختر ملفًا لحظر المواقع والتطبيقات أثناء التركيز.';
 
   @override
   String blockingRhythm(int work, int short, int long, int count) {
@@ -5088,7 +5089,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String blockingSharedPresets(String presets) {
-    return 'تستخدمه الإعدادات: $presets. تنطبق تغييرات الملف عليها جميعًا.';
+    return 'تسري القواعد على $presets';
   }
 
   @override
@@ -5096,13 +5097,37 @@ class AppLocalizationsAr extends AppLocalizations {
       'الملف المحدد غير متاح. أعد تحميله أو اختر ملفًا آخر.';
 
   @override
-  String get blockingWhatToClose => 'ما الذي يُغلق';
+  String get blockingWhatToClose => 'حظر';
 
   @override
-  String get blockingWhatToKeep => 'ما الذي يبقى متاحًا';
+  String get blockingWhatToKeep => 'Always allow';
 
   @override
-  String get blockingBehavior => 'سلوك الملف';
+  String get blockingBehavior => 'متى يتم الحظر';
+
+  @override
+  String blockingProfileName(String name) {
+    return 'ملف «$name»';
+  }
+
+  @override
+  String get blockingChooseProfile => 'اختيار ملف';
+
+  @override
+  String get blockingCategories => 'الفئات';
+
+  @override
+  String get blockingSites => 'المواقع والتطبيقات';
+
+  @override
+  String get blockingRuleRemoved => 'تم حذف القاعدة';
+
+  @override
+  String get blockingOnDevice => 'الحظر على هذا الجهاز';
+
+  @override
+  String get blockingMobile =>
+      'يمكنك هنا تعديل الملفات للكمبيوتر. لا تُحظر المواقع والتطبيقات على هذا الجهاز.';
 
   @override
   String get blockingApps => 'التطبيقات';

@@ -5006,7 +5006,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get blockingTitle => '차단';
 
   @override
-  String get blockingDescription => '작업 리듬과 제한을 한곳에서 관리하세요.';
+  String get blockingDescription => '집중하는 동안 사이트와 앱을 차단할 프로필을 선택하세요.';
 
   @override
   String blockingRhythm(int work, int short, int long, int count) {
@@ -5015,7 +5015,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String blockingSharedPresets(String presets) {
-    return '사용 중인 프리셋: $presets. 프로필 변경은 모두에 적용됩니다.';
+    return '규칙이 적용되는 프리셋은 $presets입니다';
   }
 
   @override
@@ -5023,13 +5023,37 @@ class AppLocalizationsKo extends AppLocalizations {
       '지정한 프로필을 사용할 수 없습니다. 다시 불러오거나 다른 프로필을 선택하세요.';
 
   @override
-  String get blockingWhatToClose => '닫을 항목';
+  String get blockingWhatToClose => '차단';
 
   @override
-  String get blockingWhatToKeep => '계속 사용할 항목';
+  String get blockingWhatToKeep => 'Always allow';
 
   @override
-  String get blockingBehavior => '프로필 동작';
+  String get blockingBehavior => '차단 시간';
+
+  @override
+  String blockingProfileName(String name) {
+    return '프로필 ‘$name’';
+  }
+
+  @override
+  String get blockingChooseProfile => '프로필 선택';
+
+  @override
+  String get blockingCategories => '카테고리';
+
+  @override
+  String get blockingSites => '사이트 및 앱';
+
+  @override
+  String get blockingRuleRemoved => '규칙 삭제됨';
+
+  @override
+  String get blockingOnDevice => '이 기기에서 차단';
+
+  @override
+  String get blockingMobile =>
+      '여기에서 컴퓨터용 프로필을 편집할 수 있습니다. 이 기기에서는 사이트와 앱이 차단되지 않습니다.';
 
   @override
   String get blockingApps => '앱';

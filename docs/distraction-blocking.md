@@ -31,6 +31,12 @@ Desktop composition overrides the existing `FocusRepository` with
 boundary. Presets, local Drift storage and history sync remain in use. Other
 clients remain compatible with completed history and do not claim live coverage.
 
+The mobile Blocking editor shares profiles, categories, exceptions and preset
+associations through the signed-in account. On iOS and iPadOS it skips live
+session adoption, native protection and the Chrome bridge. Android keeps its
+native protection coordinator and device-local selections. Starting Focus on
+mobile uses the local timer.
+
 The authenticated `pomodoist_focus(p_command)` RPC owns one shared session per
 account. A request contains `action`, `requestId`, `deviceId`, `expectedRevision`
 and `payload`. Conflicts return the latest state. Server transactions finalize

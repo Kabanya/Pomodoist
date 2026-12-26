@@ -5186,7 +5186,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get blockingDescription =>
-      'Рабочий ритм и его ограничения — в одном месте.';
+      'Выберите профиль, чтобы ограничить сайты и приложения во время фокуса.';
 
   @override
   String blockingRhythm(int work, int short, int long, int count) {
@@ -5195,7 +5195,7 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String blockingSharedPresets(String presets) {
-    return 'Используют пресеты: $presets. Изменения профиля общие для них.';
+    return 'Правила действуют для $presets';
   }
 
   @override
@@ -5203,13 +5203,37 @@ class AppLocalizationsRu extends AppLocalizations {
       'Назначенный профиль недоступен. Загрузите его снова или выберите другой.';
 
   @override
-  String get blockingWhatToClose => 'Что закрыть';
+  String get blockingWhatToClose => 'Блокировать';
 
   @override
-  String get blockingWhatToKeep => 'Что оставить доступным';
+  String get blockingWhatToKeep => 'Всегда разрешать';
 
   @override
-  String get blockingBehavior => 'Поведение профиля';
+  String get blockingBehavior => 'Когда блокировать';
+
+  @override
+  String blockingProfileName(String name) {
+    return 'Профиль «$name»';
+  }
+
+  @override
+  String get blockingChooseProfile => 'Выбрать профиль';
+
+  @override
+  String get blockingCategories => 'Категории';
+
+  @override
+  String get blockingSites => 'Сайты и приложения';
+
+  @override
+  String get blockingRuleRemoved => 'Правило удалено';
+
+  @override
+  String get blockingOnDevice => 'Блокировка на этом устройстве';
+
+  @override
+  String get blockingMobile =>
+      'Здесь можно настроить профили для компьютера. На этом устройстве сайты и приложения не блокируются.';
 
   @override
   String get blockingApps => 'Приложения';
@@ -5230,7 +5254,7 @@ class AppLocalizationsRu extends AppLocalizations {
   String get blockingSaving => 'Сохранение…';
 
   @override
-  String get blockingCurrentFocus => 'К текущему Focus';
+  String get blockingCurrentFocus => 'К текущему фокусу';
 
   @override
   String get blockingReady => 'Готов к запуску';

@@ -2704,50 +2704,49 @@ screen against the selected reference at the same main-area size, and inspect
 compact and dark presentations. Schema changes also require SQL tests and Drift
 generation; the rhythm/overview redesign does not change storage or sync.
 
-## Blocking preset desk
+## Blocking quick edit
 
 On every platform, show Blocking after Focus in the sidebar and compact
 drawer. Tasks and Focus settings link to the same `/blocking` destination.
 Users can pin Blocking to the bottom navigation. Keep the default and saved
 tab selections unchanged.
 
-On Android, reuse the Focus app and website controls with their device-local
-settings. On iOS and web, show the localized protection availability message.
-Both layouts provide a link to Focus. Only the native desktop apps show
-the preset editor, app discovery and browser pairing.
+Center the workspace within 940 px. Put the primary Start focus action at the
+top and respect the compact shell heading. At 720 px or more, show a 204–248 px
+preset rail beside the editor. At smaller widths a single outlined control
+opens the preset list in place. Selecting a preset only changes the editor.
+The current Focus and remembered timer selection stay unchanged.
 
-In the desktop editor, at a content width of 820 px or
-more, show the preset rail beside the selected preset's settings. Below that
-width, put a horizontal preset list above the settings. Selecting a preset edits
-its association without changing Focus selection or the active session.
+Initially show the first three presets in order. Keep Show all / Collapse
+below the list when more exist. Remember expansion across navigation and saves
+for the app lifetime. If a later preset is selected when the list collapses,
+include its name in Show all. Preserve the selection and original list order.
 
-Initially show the first three presets in their existing order. When there are
-more than three, place a 44 px ghost Show all / Collapse button below the list
-in both layouts. Keep expansion state in memory
-for the app lifetime, including navigation away and back; a fresh app starts
-collapsed. Collapsing never changes selection or brings a later preset into
-the first three. Profile saves and preset refreshes preserve expansion state.
+Use neutral preset tiles with 10 px corners, an accent outline and filled
+checkmark for the selection. Show prominent work minutes, short and long
+breaks beside a coffee icon, and a shield with the profile below. Let text
+wrap, and provide the full localized rhythm to assistive technology.
 
-Preset tiles use a neutral surface with 10 px corners and an accent outline and
-filled checkmark for selection. Emphasize work minutes on the leading side,
-with labeled short and long breaks beside them and the profile status below.
-Use a 320 px preset rail and horizontal tiles; stack durations when scaled text
-needs more space. Keep all duration and profile labels localized and wrapping.
-The profile occupies a separate full-width secondary surface below a divider,
-with a 72 px minimum height, 16 px padding and a neutral shield icon. An assigned
-profile shows only its name in semibold text, without a "Blocking profile"
-caption. Let long names wrap and grow the footer. Preserve the localized empty
-and unavailable-profile messages; assignment alone does not indicate active
-protection.
+The profile heading opens selection, creation and editing. Name the presets
+that share its rules. Show selected categories and explicit block rules under
+Block and exceptions under Always allow. Use subtle palette tints and icons
+for categories, local resource marks where available, and generic app or globe
+icons otherwise. Keep removal on the separate cross with an inline Undo.
+Plus opens the relevant picker. Retain manual category correction and resource
+exceptions in the full resource dialog. Summarize active phases in one row
+that opens behavior settings. Use the shared state transition with up to 4 px
+of movement and skip motion when Reduce Motion is enabled.
 
-Use flat sections for the preset rhythm, shared profile, blocked categories,
-allowed exceptions and expandable behavior. Resource management reuses the
-manual category and per-resource allow/block controls. Show all presets that
-share a profile so edits have a clear scope. Profile selection saves the preset's
-association for the next Focus and remains available during a session; preserve
-the running session's profile snapshot. Keep exit policy locked during a session,
-while categories and exceptions remain editable.
+Profile selection applies to the next Focus. Preserve the current session's
+profile association. Keep strict exit locked during a session while allowing
+category and exception edits. On mobile keep the local timer and the link to Focus.
+On iOS and iPadOS explain that profile edits apply to computers and that
+the mobile device does not enforce these rules. On Android keep the shared
+Focus controls for device-local app and website blocking in a separate
+section. Web retains the localized availability message and link to Focus.
 
+On native desktop use a compact footer for apps, Chrome and Settings. Open device details in
+place, leaving the preset rail visible on wide screens.
 Show computer and Chrome protection as two flat Settings rows with 32 px leading
 icons, a divider, and trailing read-only Enabled / Disabled pills. Use the shared
 Settings row geometry to stack labels and status on narrow layouts. Apps uses
@@ -2759,15 +2758,15 @@ secondary descriptions, separate from protection state. Pair status text with
 check/pause icons and theme success/neutral colors. Keep app discovery and Chrome
 pairing visible below the protection rows, so first-time setup does not require
 expanding a section. Keep Shared/Local Focus and expandable device and privacy
-details in the footer.
+details in the device panel.
 Keep Automatic categories with a Pro badge and the explanation
 that search assigns categories while manual choices take priority visible after
-devices and before the final action. Unverified subscription access is a pending
+the device list. Unverified subscription access is a pending
 or error state; it must never be presented as Free. Existing assignments survive
 subscription expiry. Pending writes and failed writes remain explicit.
 
 Keep the preset list free of a timer or current-task summary.
-The final action starts that preset when idle and returns to the current Focus when
+The primary action starts that preset when idle and returns to the current Focus when
 a session exists. Missing assigned profiles block starts until reloaded or
 explicitly replaced, including an explicit choice of no blocking.
 Hide the compact quick-add floating button on Blocking and Focus so it cannot

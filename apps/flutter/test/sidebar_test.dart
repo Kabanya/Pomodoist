@@ -779,6 +779,11 @@ void main() {
         find.byKey(const ValueKey('sidebar-destination-/blocking')),
       );
       await _pumpFrames(tester);
+      expect(find.text('Show pairing code'), findsNothing);
+      final devices = find.byKey(const Key('blocking-devices'));
+      await tester.ensureVisible(devices);
+      await tester.tap(devices);
+      await _pumpFrames(tester);
       expect(find.text('Show pairing code'), findsOneWidget);
       expect(find.text('Discover used apps'), findsOneWidget);
       semantics.dispose();

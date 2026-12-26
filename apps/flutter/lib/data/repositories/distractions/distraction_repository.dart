@@ -45,6 +45,11 @@ class DistractionSettingsState {
   final List<DistractionProfile> profiles;
   final List<ResourceAssignment> assignments, inventory;
   final List<Map<String, dynamic>> devices;
+
+  Map<String, ResourceAssignment> get resources => {
+    for (final resource in [...inventory, ...assignments])
+      '${resource.kind}:${resource.id}': resource,
+  };
 }
 
 abstract interface class DistractionRepository {

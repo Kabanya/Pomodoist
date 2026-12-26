@@ -47,6 +47,10 @@ final distractionNativeGatewayProvider = Provider<DistractionNativeGateway>(
   (ref) => DistractionNativeGateway(),
 );
 
+bool get mobileBlockingProfiles =>
+    androidDistractionsAvailable ||
+    (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS);
+
 final _focusWebsiteSettingsProvider = Provider<FocusWebsiteSettings?>((ref) {
   if (!desktopDistractionsAvailable) return null;
   final preferences = ref.watch(sharedPreferencesProvider).value;
@@ -88,8 +92,10 @@ final liveFocusRepositoryProvider = Provider<LiveFocusRepository>((ref) {
   if (prefs != null) {
     unawaited(prefs.setString('distractions.deviceId', device));
   }
+  final profilesOnly = !nativeDistractionsAvailable;
   final repository = LiveFocusRepository(
     local: ref.watch(localFocusRepositoryProvider),
+    profilesOnly: profilesOnly,
     owner: owner,
     deviceId: device,
     preferences: prefs,
@@ -98,13 +104,17 @@ final liveFocusRepositoryProvider = Provider<LiveFocusRepository>((ref) {
         (await ref.read(taskBlockingRepositoryProvider).policy())
             .availability(taskId)
             .requireFocus(),
-    onServerOwned: ref.watch(serverOwnedFocusRunIdsProvider).add,
+    onServerOwned: profilesOnly
+        ? null
+        : ref.watch(serverOwnedFocusRunIdsProvider).add,
     adoptionHistory: (runId, currentId) => exportFocusAdoptionHistory(
       ref.read(appDatabaseProvider),
       runId,
       currentId,
     ),
-    onTransition: ref.watch(sharedFocusEffectsProvider(owner)).transition,
+    onTransition: profilesOnly
+        ? null
+        : ref.watch(sharedFocusEffectsProvider(owner)).transition,
     onAdopted: (runId) =>
         acknowledgeAdoptedFocusRun(ref.read(appDatabaseProvider), runId),
     remote: account?.currentUserId == null
@@ -133,6 +143,9 @@ final liveFocusRepositoryProvider = Provider<LiveFocusRepository>((ref) {
           },
   );
   if (prefs != null) unawaited(repository.start());
+  if (repository.profilesOnly) {
+    ref.onResume(() => unawaited(repository.refresh()));
+  }
   final hints = account?.currentUserId == null
       ? null
       : account
@@ -204,12 +217,19 @@ final protectionCoordinatorProvider = FutureProvider<ProtectionCoordinator?>((
 });
 
 final distractionRepositoryProvider = Provider<DistractionRepository?>((ref) {
-  if (!desktopDistractionsAvailable) return null;
+  if (mobileBlockingProfiles) {
+    if (ref.watch(sharedPreferencesProvider).value == null) return null;
+  } else if (desktopDistractionsAvailable) {
+    ref.watch(protectionCoordinatorProvider);
+  } else {
+    return null;
+  }
   final focus = ref.watch(liveFocusRepositoryProvider);
-  ref.watch(protectionCoordinatorProvider);
   final repository = CoordinatedDistractionRepository(
     focus,
-    protection: () => ref.read(protectionCoordinatorProvider).value,
+    protection: () => mobileBlockingProfiles
+        ? null
+        : ref.read(protectionCoordinatorProvider).value,
     classifyResource: (resource) async {
       final account = ref.read(accountClientProvider);
       if (account?.currentUserId != focus.owner) {
@@ -244,6 +264,7 @@ final distractionRepositoryProvider = Provider<DistractionRepository?>((ref) {
       );
     },
   );
+  if (mobileBlockingProfiles) return repository;
   repository.automatic =
       focus.preferences?.getBool('distractions.automatic.${focus.owner}') ==
       true;

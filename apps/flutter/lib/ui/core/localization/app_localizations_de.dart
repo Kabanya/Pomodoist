@@ -5193,7 +5193,8 @@ class AppLocalizationsDe extends AppLocalizations {
   String get blockingTitle => 'Blockierungen';
 
   @override
-  String get blockingDescription => 'Arbeitsrhythmus und Grenzen an einem Ort.';
+  String get blockingDescription =>
+      'Wähle ein Profil, um Websites und Apps im Fokus zu blockieren.';
 
   @override
   String blockingRhythm(int work, int short, int long, int count) {
@@ -5202,7 +5203,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String blockingSharedPresets(String presets) {
-    return 'Verwendet von: $presets. Profiländerungen gelten für alle.';
+    return 'Regeln gelten für $presets';
   }
 
   @override
@@ -5210,13 +5211,37 @@ class AppLocalizationsDe extends AppLocalizations {
       'Das zugewiesene Profil ist nicht verfügbar. Erneut laden oder ein anderes wählen.';
 
   @override
-  String get blockingWhatToClose => 'Was schließen';
+  String get blockingWhatToClose => 'Blockieren';
 
   @override
-  String get blockingWhatToKeep => 'Was verfügbar bleibt';
+  String get blockingWhatToKeep => 'Always allow';
 
   @override
-  String get blockingBehavior => 'Profilverhalten';
+  String get blockingBehavior => 'Wann blockieren';
+
+  @override
+  String blockingProfileName(String name) {
+    return 'Profil „$name“';
+  }
+
+  @override
+  String get blockingChooseProfile => 'Profil auswählen';
+
+  @override
+  String get blockingCategories => 'Kategorien';
+
+  @override
+  String get blockingSites => 'Websites und Apps';
+
+  @override
+  String get blockingRuleRemoved => 'Regel entfernt';
+
+  @override
+  String get blockingOnDevice => 'Blockierung auf diesem Gerät';
+
+  @override
+  String get blockingMobile =>
+      'Hier bearbeitest du Profile für den Computer. Auf diesem Gerät werden keine Websites oder Apps blockiert.';
 
   @override
   String get blockingApps => 'Apps';
