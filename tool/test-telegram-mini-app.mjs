@@ -223,6 +223,22 @@ try {
   assert.equal(await page.locator('.topbar .eyebrow').textContent(), 'Pomodoist-Stg');
   assert.deepEqual(await page.locator('.navigation [data-view]').evaluateAll(items => items.map(item => item.dataset.view)), ['inbox', 'today', 'upcoming', 'all', 'focus']);
   assert.equal(await page.locator('#sign-out').getAttribute('hidden'), '');
+  await waitView('Сегодня');
+  assert.equal(await page.locator('#week button').count(), 7);
+  const today = await page.locator('#week [aria-current=date]').getAttribute('data-day');
+  assert.equal(await page.locator('#week [aria-pressed=true]').getAttribute('data-day'), today);
+  assert.equal(await page.locator('.appointment').count(), 1);
+  await page.locator('#layout-toggle').click();
+  assert.equal(await page.locator('.appointment').count(), 0);
+  assert.ok(await task(1).isVisible());
+  await page.locator('#layout-toggle').click();
+  await page.locator('#week-next').click();
+  await page.locator('#empty').filter({ hasText: 'Здесь пока нет задач' }).waitFor();
+  const selected = await page.locator('#week [aria-pressed=true]').getAttribute('data-day');
+  assert.equal(Date.parse(selected) - Date.parse(today), 7 * 86400000);
+  await page.locator('#week-prev').click();
+  await waitView('Сегодня');
+  await nav('inbox'); await waitView('Входящие');
   assert.equal(await page.locator('.task').count(), 6);
   const initialSnapshots = snapshotRequests;
   await page.waitForTimeout(5500);
@@ -312,6 +328,7 @@ try {
   assert.equal(focus().interval.status, 'running');
   await page.locator('#focus-stop').click(); await synced();
   assert.equal(focus(), null);
+  await nav('inbox'); await waitView('Входящие');
   await task(3).click(); await page.locator('#edit-title:enabled').waitFor();
   await page.locator('#delete-task').click();
   assert.equal(model.tasks.get(id(3)).isDeleted, undefined);
@@ -329,6 +346,7 @@ try {
   await page.locator('#retry-button').click(); await page.locator('#app:not([hidden])').waitFor(); await synced();
   assert.equal([...model.tasks.values()].filter(t => t.content === 'Без сети').length, 1);
   assert.ok(receipts.has(pending[0].id));
+  await nav('inbox'); await waitView('Входящие');
   dropReply = 'task.create';
   await page.locator('#task-input').fill('Ответ потерян после сохранения'); await page.locator('#add-button').click();
   await page.locator('#toast:not([hidden])').waitFor();
@@ -391,6 +409,7 @@ try {
     await page.locator('#task-dialog').waitFor({ state: 'hidden' });
   }
   await nav('today'); await waitView('Сегодня');
+  await page.locator('#day-add').click();
   await page.locator('#task-input').fill('Отчёт P1 2п');
   assert.match(await page.locator('#quick-preview').innerText(), /P1 · Фокус × 2/);
   await page.locator('#task-input').press('Enter'); await synced();
@@ -407,6 +426,40 @@ try {
   await page.locator('#save-task').click();
   await page.locator('#task-dialog').waitFor({ state: 'hidden' }); await synced();
   assert.match(await row.innerText(), /Фокус 0\/3/);
+  await page.locator('#week-next').click();
+  await page.locator('#empty').filter({ hasText: 'Здесь пока нет задач' }).waitFor();
+  await page.locator('#day-add').click();
+  await page.locator('#task-input').fill('Тренировка 2п');
+  await page.locator('#add-time').fill('01:15');
+  await page.waitForFunction(() => localStorage.getItem('pomodoist.telegram.draft-schedule.v1')?.endsWith('T01:15'));
+  await page.reload();
+  await page.locator('#add-time:visible').waitFor();
+  assert.equal(await page.locator('#week [aria-pressed=true]').getAttribute('data-day'), selected);
+  assert.equal(await page.locator('#add-time').inputValue(), '01:15');
+  assert.equal(await page.locator('#task-input').inputValue(), 'Тренировка 2п');
+  await page.locator('#add-button').click(); await synced();
+  const timed = [...model.tasks.values()].find(t => t.content === 'Тренировка');
+  assert.equal(timed.durationSeconds, 3000);
+  assert.equal(JSON.parse(timed.dueJson).start, new Date(Date.parse(selected + 'T01:15:00+03:00')).toISOString());
+  assert.equal(await page.locator('.task .slot').textContent(), '01:15');
+  assert.equal(await page.locator('.now').count(), 0);
+  assert.equal(await page.locator('#week .occupied[aria-pressed=true]').count(), 1);
+  await page.locator(`[data-task="${timed.id}"]`).click();
+  await page.locator('#edit-time:enabled').waitFor();
+  assert.equal(await page.locator('#edit-time').inputValue(), '01:15');
+  await page.locator('#edit-time').fill('17:00');
+  await page.locator('#save-task').click();
+  await page.locator('#task-dialog').waitFor({ state: 'hidden' }); await synced();
+  assert.equal(await page.locator('.task .slot').textContent(), '17:00');
+  assert.equal(model.tasks.get(timed.id).durationSeconds, 3000);
+  await page.locator('#week button[aria-pressed=false]').first().click();
+  await page.locator('#empty').filter({ hasText: 'Здесь пока нет задач' }).waitFor();
+  await page.locator('#week .occupied').click();
+  await page.locator('.appointment').waitFor();
+  await page.locator(`[data-complete="${timed.id}"]`).click(); await synced();
+  assert.equal(await page.locator('#week .occupied').count(), 0);
+  await page.locator('#undo-button').click(); await synced();
+  assert.equal(await page.locator('#week .occupied').count(), 1);
   await nav('all'); await waitView('Поиск');
   const search = page.locator('#search-input');
   await search.fill('ЧЕРНОВИК'); await waitView('Поиск');
@@ -435,8 +488,9 @@ try {
   await check.click(); await synced();
   assert.equal(await check.isChecked(), true);
   await page.evaluate(() => window.Telegram.WebApp.BackButton.click());
-  await waitView('Входящие');
+  await waitView('Сегодня');
   assert.equal(await search.inputValue(), '');
+  await nav('inbox'); await waitView('Входящие');
   await page.evaluate(() => {
     localStorage.setItem('pomodoist.telegram.draft.v1', 'Сохранить черновик');
     localStorage.setItem('pomodoist.telegram.task-draft.v1.fixture', 'detail');
@@ -466,7 +520,7 @@ try {
   await page.locator('#settings-dialog').waitFor({ state: 'hidden' });
   assert.equal(isLinked(), false);
   assert.equal(await page.locator('.task').count(), 0);
-  assert.equal(await page.locator('#inbox-title').textContent(), 'Входящие');
+  assert.equal(await page.locator('#inbox-title').textContent(), 'Сегодня');
   assert.equal(await page.evaluate(() => localStorage.getItem('pomodoist.telegram.draft.v1')), null);
   assert.equal(await page.evaluate(() => localStorage.getItem('pomodoist.telegram.pending.v1')), null);
   assert.equal(await page.evaluate(() => localStorage.getItem('pomodoist.telegram.task-draft.v1.fixture')), null);
@@ -478,6 +532,9 @@ try {
     await page.locator('#app:not([hidden])').waitFor();
     assert.equal(await page.locator('html').getAttribute('lang'), language);
     assert.equal(await page.locator('html').getAttribute('dir'), language === 'ar' ? 'rtl' : 'ltr');
+    assert.ok(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll(
+      '#week, #week button, #week-header',
+    )].every(el => el.scrollWidth <= el.clientWidth + 1)), language);
     await nav('all');
     await page.locator('#search-panel:not([hidden])').waitFor();
     assert.ok(await page.evaluate(() => [document.documentElement, ...document.querySelectorAll(

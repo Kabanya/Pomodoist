@@ -29,6 +29,8 @@ export function telegramCommandOps(
   const user = { id: "telegram" };
   const type = requiredString(command, "type");
   if (type === "task.create") {
+    const { start, end } = command;
+    const timed = typeof start === "string" && typeof end === "string";
     return createParsedTaskOps(
       state,
       {
@@ -36,7 +38,10 @@ export function telegramCommandOps(
         labels: [],
         priority: numberValue(command.priority),
         estimatedFocusIntervals: numberValue(command.estimatedFocusIntervals),
-        dueJson: command.date == null ? null : JSON.stringify({ type: "allDay", date: command.date }),
+        dueJson: timed
+          ? JSON.stringify({ type: "timed", start, end })
+          : command.date == null ? null : JSON.stringify({ type: "allDay", date: command.date }),
+        durationSeconds: timed ? (Date.parse(end) - Date.parse(start)) / 1000 : undefined,
       },
       now,
       nextUuid,

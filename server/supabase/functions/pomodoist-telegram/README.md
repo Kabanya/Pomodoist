@@ -39,24 +39,31 @@ Pomodoros. End a title with a localized today/tomorrow word or `YYYY-MM-DD`,
 a priority (`P1`–`P4`) and/or a Focus estimate (`1p`–`999p`). Mentions, hashtags
 and titles made entirely of tokens stay literal. Chat uses the message timestamp
 in `POMODOIST_TELEGRAM_TIME_ZONE` (default UTC). The Mini App resolves the
-device day when submitted, before queuing. Today and Upcoming default to today
-and tomorrow respectively. An explicit date takes precedence.
+device day when submitted, before queuing. Calendar Quick Add defaults to the
+selected day and Upcoming defaults to tomorrow. An explicit date takes precedence.
+Relative words such as “tomorrow” always refer to the actual local date.
 
-The Mini App at `/telegram/` contains Inbox, Today (including overdue), Upcoming,
-Search, Focus and Account. Lists include the linked account's tasks and use
-the device's IANA time zone. Open a task to edit its title or comment, set an
-all-day date, choose P1–P4, set or clear a Pomodoro estimate, complete or restore
-the task, start Focus, or confirm deletion.
-The existing six-task pagination remains in use. Project, deadline, recurrence
-and timed schedules are shown as metadata; changing the date explicitly replaces
-a timed schedule with an all-day date while preserving recurrence.
+The Mini App at `/telegram/` opens on Today. Select a day in the Monday–Sunday
+strip or move between weeks. The timeline orders appointments by local start time,
+then shows all-day tasks and, on Today, overdue tasks with their original dates.
+The list button switches layouts. Inbox, Upcoming, Search, Focus and Account
+remain available. Linked tasks use the device's IANA time zone.
+
+The plus button accepts an optional local time. New timed tasks reserve 25 minutes
+per estimated Pomodoro, or 25 minutes without an estimate. Moving a timed task
+preserves its duration. Clear the time to keep just the date. Edits preserve
+recurrence. Open a task to edit the title, comment, P1–P4 priority or estimate,
+complete or restore the task, start Focus, or confirm deletion.
 
 The signed API accepts `view`, `page`, `timeZone`, optional `taskId` and optional
-`search` (up to 200 characters) on snapshot and command requests. Search matches
+`search` (up to 200 characters) on snapshot and command requests. For `view: "today"`,
+an optional `day` (`YYYY-MM-DD`) selects the calendar day and returns open task
+counts for that week before six-task pagination. Search matches
 titles, comments and project names before pagination. Use `all` for open tasks
 across projects, `completed` for completed tasks and `any` for both. The
 `task.create` command accepts optional `date`, `priority` and
-`estimatedFocusIntervals` fields. The server derives the manual estimate flag.
+`estimatedFocusIntervals` fields. Timed creates send a pair of ISO timestamps
+(`start`, `end`) in place of `date`. The server derives the manual estimate flag.
 A `task_blocked` conflict (HTTP 409) removes that command from the queue and
 allows later edits to sync. Command responses retain list context and
 include the affected task. Request bodies are bounded at 48 KiB so supported

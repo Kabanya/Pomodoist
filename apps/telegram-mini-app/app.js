@@ -1,13 +1,15 @@
-import { quickAdd } from "./quick-add.js";
+import { calendarDay, quickAdd, shiftDay, weekDates } from "./quick-add.js";
 import {
   applyOptimisticCommand,
   dayInZone,
   formatClock,
+  localTime,
   localeFor,
   remainingSeconds,
   scheduleFor,
   taskPatch,
   textFor,
+  timedRange,
 } from "./core.js";
 
 const config = window.pomodoistRuntimeConfig ?? {};
@@ -37,6 +39,7 @@ const botName = config.environment === "staging"
   ? "pomodoist_test_bot"
   : "pomodoist_bot";
 const draftKey = "pomodoist.telegram.draft.v1";
+const draftScheduleKey = "pomodoist.telegram.draft-schedule.v1";
 const pendingKey = "pomodoist.telegram.pending.v1";
 const elements = Object.fromEntries(
   [...document.querySelectorAll("[id]")].map(
@@ -47,7 +50,8 @@ const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
 let state = { account: { linked: false }, inbox: [], tasks: [], focus: null };
 let serverState = state;
 let pendingCommands = [];
-let view = "inbox", page = 0, selectedId = null, editingTask = null;
+let view = "today", page = 0, selectedId = null, editingTask = null;
+let selectedDay = null, timeline = true, adding = false;
 let routeGeneration = 0, serverGeneration = 0, snapshotRequest = 0;
 let snapshotsInFlight = 0, lastUpdatedAt = null, refreshFailed = false;
 let busy = false,
@@ -152,6 +156,7 @@ function searching() {
 function query() {
   return {
     view: view === "focus" ? "inbox" : view,
+    ...(view === "today" ? { day: selectedDay ?? dayInZone(Date.now(), timeZone) } : {}),
     page,
     timeZone,
     ...(searching() ? { search: elements["search-input"].value.trim() } : {}),
@@ -168,12 +173,25 @@ function acceptSnapshot(snapshot) {
 }
 
 async function start() {
-  const [draft, pending, snapshot] = await Promise.all([
+  const [draft, pending, initial, schedule] = await Promise.all([
     storageGet(draftKey),
     storageGet(pendingKey),
     api("snapshot", query()),
+    storageGet(draftScheduleKey),
   ]);
-  if (draft) elements["task-input"].value = draft;
+  let snapshot = initial;
+  if (draft) {
+    elements["task-input"].value = draft;
+    adding = true;
+    const [day, time] = (schedule ?? "").split("T");
+    if (calendarDay(day) && !day.startsWith("0000")) {
+      if (day !== initial.calendar?.day) {
+        selectedDay = day;
+        snapshot = await api("snapshot", query());
+      }
+      elements["add-time"].value = time ?? "";
+    }
+  }
   if (pending) {
     try {
       const parsed = JSON.parse(pending);
@@ -190,13 +208,15 @@ async function start() {
   elements.loading.hidden = true;
   elements.app.hidden = false;
   render();
+  syncBackButton();
   if (!clockTimer) clockTimer = window.setInterval(tick, 1000);
   if (!refreshTimer) refreshTimer = window.setInterval(refreshInBackground, 60_000);
   void drainCommands();
 }
 
 function captureFields() {
-  return quickAdd(elements["task-input"].value, dayInZone(Date.now(), timeZone), view);
+  const today = dayInZone(Date.now(), timeZone);
+  return quickAdd(elements["task-input"].value, today, view, selectedDay ?? today);
 }
 
 function showPreview() {
@@ -208,7 +228,35 @@ function showPreview() {
   ].filter(Boolean).join(" · ") || text.quickExample;
 }
 
+function saveDraft() {
+  draftTimer = null;
+  const time = elements["add-time"].value;
+  const day = selectedDay ?? dayInZone(Date.now(), timeZone);
+  if (view === "today" && (selectedDay || time)) void storageSet(draftScheduleKey, day + "T" + time);
+  else void storageRemove(draftScheduleKey);
+  void storageSet(draftKey, elements["task-input"].value);
+}
+
 function bindUi() {
+  elements.week.addEventListener("click", (event) => {
+    const day = event.target.closest("[data-day]")?.dataset.day;
+    if (day) selectDay(day);
+  });
+  elements["week-prev"].onclick = () => selectDay(elements["week-prev"].dataset.day);
+  elements["week-next"].onclick = () => selectDay(elements["week-next"].dataset.day);
+  elements["layout-toggle"].onclick = () => {
+    timeline = !timeline;
+    render();
+  };
+  elements["day-add"].onclick = () => {
+    adding = !adding;
+    render();
+    syncBackButton();
+    if (adding) elements["task-input"].focus();
+  };
+  elements["add-form"].addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && adding) elements["day-add"].click();
+  });
   elements["search-input"].addEventListener("keydown", (event) => {
     if (event.key === "Enter" && !event.isComposing) elements["search-input"].blur();
   });
@@ -225,11 +273,11 @@ function bindUi() {
   });
   elements["previous-page"].addEventListener(
     "click",
-    () => navigate(view, page - 1),
+    () => navigate(view, page - 1, selectedDay),
   );
   elements["next-page"].addEventListener(
     "click",
-    () => navigate(view, page + 1),
+    () => navigate(view, page + 1, selectedDay),
   );
   elements["refresh-button"].addEventListener("click", refreshUi);
   elements["add-form"].addEventListener("submit", async (event) => {
@@ -237,29 +285,48 @@ function bindUi() {
     const content = elements["task-input"].value.trim();
     if (!content) return;
     const fields = captureFields();
+    const time = view === "today" ? elements["add-time"].value : "";
+    if (time) {
+      try {
+        Object.assign(fields, timedRange(fields.date, time, fields.estimatedFocusIntervals));
+        delete fields.date;
+      } catch {
+        showTransient(text.invalidTime);
+        elements["add-time"].focus();
+        return;
+      }
+    }
     window.clearTimeout(draftTimer);
+    draftTimer = null;
     elements["task-input"].value = "";
+    elements["add-time"].value = "";
     elements["task-input"].blur();
+    adding = false;
+    syncBackButton();
     void storageRemove(draftKey);
+    void storageRemove(draftScheduleKey);
     haptic("impactOccurred", "light");
     try {
       await sendCommand({ type: "task.create", ...fields });
     } catch (error) {
       if (!elements["task-input"].value) {
         elements["task-input"].value = content;
+        if (view === "today") {
+          adding = true;
+          elements["add-time"].value = time;
+          render();
+          syncBackButton();
+        }
         showPreview();
-        void storageSet(draftKey, content);
+        saveDraft();
       }
       showTransient(errorMessage(error));
     }
   });
-  elements["task-input"].addEventListener("input", () => {
+  elements["add-form"].addEventListener("input", () => {
     showPreview();
     window.clearTimeout(draftTimer);
-    draftTimer = window.setTimeout(
-      () => storageSet(draftKey, elements["task-input"].value),
-      250,
-    );
+    draftTimer = window.setTimeout(saveDraft, 250);
   });
   elements["task-list"].addEventListener("click", (event) => {
     const button = event.target.closest("button[data-task]");
@@ -310,7 +377,10 @@ function bindUi() {
     routeGeneration++;
     syncBackButton();
   });
-  elements["edit-form"].addEventListener("input", saveDetailDraft);
+  elements["edit-form"].addEventListener("input", () => {
+    if (editingTask) updateScheduleHint();
+    saveDetailDraft();
+  });
   elements["edit-form"].addEventListener("submit", saveTask);
   elements["complete-task"].addEventListener(
     "click",
@@ -382,8 +452,18 @@ function bindUi() {
   window.addEventListener("offline", render);
 }
 
-async function navigate(nextView, nextPage = 0) {
+function selectDay(day) {
+  void navigate("today", 0, day === dayInZone(Date.now(), timeZone) ? null : day);
+}
+
+async function navigate(nextView, nextPage = 0, day = null) {
   window.clearTimeout(searchTimer);
+  if (draftTimer) {
+    window.clearTimeout(draftTimer);
+    saveDraft();
+  }
+  selectedDay = day;
+  adding = false;
   view = nextView;
   if (!searching()) elements["search-input"].value = "";
   page = Math.max(0, nextPage);
@@ -579,15 +659,72 @@ async function api(action, extra = {}) {
   return payload.data;
 }
 
+const calendarFormat = (options) =>
+  new Intl.DateTimeFormat(locale, { timeZone: "UTC", ...options });
+const monthFormat = calendarFormat({ month: "long", year: "numeric" });
+const weekdayFormat = calendarFormat({ weekday: locale === "ar" ? "narrow" : "short" });
+const dateFormat = calendarFormat({ month: "long", day: "numeric" });
+const dayFormat = calendarFormat({ day: "numeric" });
+const timeFormat = new Intl.DateTimeFormat(locale, {
+  timeZone, hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+const minutesFormat = new Intl.NumberFormat(locale, { style: "unit", unit: "minute" });
+
+function renderCalendar(day, today) {
+  elements.month.textContent = monthFormat.format(new Date(day)).replace(/\sг\.$/, "");
+  for (const [id, delta, label] of [["week-prev", -7, text.previous], ["week-next", 7, text.next]]) {
+    const target = shiftDay(day, delta);
+    const button = elements[id];
+    button.dataset.day = target;
+    button.disabled = !calendarDay(target) || target.startsWith("0000");
+    button.setAttribute("aria-label", label + " · " + dateFormat.format(new Date(target)));
+  }
+  const counts = state.calendar?.counts ?? {};
+  weekDates(day).forEach((date, index) => {
+    let button = elements.week.children[index];
+    if (!button) {
+      button = document.createElement("button");
+      button.type = "button";
+      button.append(document.createElement("span"), document.createElement("strong"));
+      elements.week.append(button);
+    }
+    const value = new Date(date);
+    button.dataset.day = date;
+    button.disabled = !calendarDay(date) || date.startsWith("0000");
+    button.firstChild.textContent = weekdayFormat.format(value);
+    button.lastChild.textContent = dayFormat.format(value);
+    button.classList.toggle("occupied", counts[date] > 0);
+    button.setAttribute("aria-pressed", String(date === day));
+    button.setAttribute("aria-label", value.toLocaleDateString(locale, { dateStyle: "full", timeZone: "UTC" }) +
+      (counts[date] ? " · " + text.taskCount + ": " + counts[date] : ""));
+    if (date === today) button.setAttribute("aria-current", "date");
+    else button.removeAttribute("aria-current");
+  });
+  elements["layout-toggle"].setAttribute("aria-label", timeline ? text.showList : text.showTimeline);
+  elements["day-add"].setAttribute("aria-expanded", String(adding));
+  elements["day-add"].setAttribute("aria-label", adding ? text.close : text.addPlaceholder);
+}
+
 function render() {
   if (elements.app.hidden) return;
   const focusView = view === "focus";
-  elements["inbox-title"].textContent = searching() ? text.search : text[view];
+  const planner = view === "today";
+  const today = dayInZone(Date.now(), timeZone);
+  const day = selectedDay ?? today;
+  const scheduleView = planner && timeline;
+  elements.app.classList.toggle("planner", planner);
+  elements.app.classList.toggle("timeline", scheduleView);
+  elements.calendar.hidden = elements["day-controls"].hidden = !planner;
+  const accountParent = planner ? elements["week-header"] : elements.topbar;
+  if (elements["account-button"].parentNode !== accountParent) accountParent.append(elements["account-button"]);
+  if (planner) renderCalendar(day, today);
+  elements["inbox-title"].textContent = planner && day !== today
+    ? dateFormat.format(new Date(day)) : searching() ? text.search : text[view];
   elements["search-panel"].hidden = !searching();
   elements["search-panel"].querySelectorAll("[data-view]").forEach((button) => {
     button.setAttribute("aria-pressed", String(button.dataset.view === view));
   });
-  elements["view-meta"].textContent = focusView
+  elements["view-meta"].textContent = planner ? (loadingRoute ? "…" : state.total ?? 0) : focusView
     ? text.focusHint
     : `${text.taskCount}: ${
       loadingRoute ? "…" : state.total ?? 0
@@ -598,7 +735,9 @@ function render() {
       button.dataset.view === (searching() ? "all" : view) ? "page" : "false",
     );
   });
-  elements["add-form"].hidden = focusView || searching();
+  elements["add-form"].hidden = focusView || searching() || (planner && !adding);
+  elements["quick-time"].hidden = !planner;
+  elements["add-time"].disabled = !planner;
   elements["task-list"].hidden = focusView || loadingRoute;
   elements.empty.hidden = focusView || !loadingRoute && state.tasks.length > 0;
   elements.empty.textContent = loadingRoute
@@ -607,7 +746,6 @@ function render() {
     ? text.empty
     : text.emptyView;
   if (!loadingRoute && !focusView) {
-    const today = dayInZone(Date.now(), timeZone);
     elements["task-list"].replaceChildren(...state.tasks.map((task) => {
       const item = document.createElement("li");
       item.className = `task${
@@ -637,23 +775,56 @@ function render() {
       const schedule = scheduleFor(task.dueJson);
       const timing = document.createElement("span");
       if (task.day && task.day < today && !checkbox.checked) timing.className = "overdue";
-      timing.textContent = scheduleLabel(task);
+      const timed = scheduleView && task.day === day && schedule.type === "timed" &&
+        Number.isFinite(Date.parse(schedule.start));
+      if (timed) {
+        const minutes = Math.round((Date.parse(schedule.end) - Date.parse(schedule.start)) / 60000);
+        timing.textContent = minutes > 0 ? minutesFormat.format(minutes) : "";
+        timing.title = scheduleLabel(task);
+      } else {
+        timing.textContent = scheduleView && task.day === day ? text.allDay : scheduleLabel(task);
+      }
+      const project = task.projectId === "inbox" ? text.inbox : task.projectName;
+      if (scheduleView && project) {
+        const name = document.createElement("span");
+        name.className = "project";
+        if (/^#[0-9a-f]{6}$/i.test(task.projectColor)) name.style.setProperty("--project", task.projectColor);
+        name.textContent = project;
+        meta.append(name);
+      }
       const extra = [
-        task.projectId === "inbox" ? "" : task.projectName,
+        scheduleView || task.projectId === "inbox" ? "" : task.projectName,
         schedule.recurrence || schedule.recurrenceSeriesId ? text.repeat : "",
         focusProgress(task),
-        task.priority < 4 ? `P${task.priority}` : "",
+        !scheduleView && task.priority < 4 ? `P${task.priority}` : "",
         task.id === state.focus?.run.taskId ? text.focus : "",
       ].filter(Boolean).join(" · ");
-      if (timing.textContent) meta.append(timing);
-      if (extra) meta.append((timing.textContent ? " · " : "") + extra);
+      if (timing.textContent) {
+        if (meta.hasChildNodes()) meta.append(" · ");
+        meta.append(timing);
+      }
+      if (extra) meta.append((meta.hasChildNodes() ? " · " : "") + extra);
       button.append(title, meta);
       const completion = document.createElement("label");
       completion.className = "task-check";
       completion.append(checkbox);
-      item.append(completion, button);
+      if (scheduleView) {
+        const slot = document.createElement("span");
+        slot.className = "slot";
+        if (timed) {
+          item.dataset.start = Date.parse(schedule.start);
+          slot.textContent = timeFormat.format(Number(item.dataset.start));
+        } else {
+          slot.textContent = "—";
+        }
+        const card = document.createElement("div");
+        card.className = "appointment";
+        card.append(button, completion);
+        item.append(slot, card);
+      } else item.append(completion, button);
       return item;
     }));
+    if (scheduleView && day === today) markCurrentTime();
   }
   elements["pagination"].hidden = focusView || loadingRoute ||
     (state.pages ?? 1) < 2;
@@ -752,7 +923,30 @@ function focusPending() {
   return pendingCommands.some(({ command }) => command.type.startsWith("focus."));
 }
 
+let markedMinute;
+function markCurrentTime() {
+  const list = elements["task-list"];
+  const now = Date.now();
+  markedMinute = Math.floor(now / 60000);
+  list.querySelector(".now")?.remove();
+  const timed = [...list.querySelectorAll("[data-start]")];
+  if (!timed.length || state.calendar?.previousStart >= now) return;
+  const next = timed.find((item) => Number(item.dataset.start) >= now);
+  if (!next && state.calendar?.hasMoreTimed) return;
+  const marker = document.createElement("li");
+  marker.className = "now";
+  const time = document.createElement("time");
+  time.className = "slot";
+  time.textContent = timeFormat.format(now);
+  marker.append(time);
+  list.insertBefore(marker, next ?? timed.at(-1).nextSibling);
+}
+
 function tick() {
+  if (view === "today" && timeline && !loadingRoute && markedMinute !== Math.floor(Date.now() / 60000)) {
+    markedMinute = Math.floor(Date.now() / 60000);
+    if ((selectedDay ?? state.calendar?.day) === dayInZone(Date.now(), timeZone)) markCurrentTime();
+  }
   const pending = focusPending();
   elements["focus-start"].disabled = pending;
   if (!state.focus) return;
@@ -1002,6 +1196,7 @@ function detailFields() {
     content: elements["edit-title"].value,
     description: elements["edit-note"].value,
     date: elements["edit-date"].value,
+    time: elements["edit-time"].value,
     estimate: elements["edit-estimate"].value,
     priority: Number(elements["edit-priority"].value),
   };
@@ -1024,6 +1219,7 @@ function fillDetail(task, refresh = false) {
     content: item.content,
     description: item.description ?? "",
     date: item.day ?? "",
+    time: localTime(scheduleFor(item.dueJson).start),
     estimate: String(item.estimatedFocusIntervals ?? ""),
     priority: item.priority,
   });
@@ -1039,15 +1235,12 @@ function fillDetail(task, refresh = false) {
   elements["edit-title"].value = fields.content;
   elements["edit-note"].value = fields.description;
   elements["edit-date"].value = fields.date;
+  elements["edit-time"].value = fields.time;
   elements["edit-priority"].value = fields.priority;
   elements["edit-estimate"].value = fields.estimate;
   elements["detail-error"].hidden = true;
   const schedule = scheduleFor(task.dueJson);
-  elements["edit-date"].required = Boolean(schedule.recurrence);
-  elements["schedule-hint"].textContent = [
-    schedule.type === "timed" ? text.timedHint : "",
-    schedule.recurrence ? text.recurringHint : "",
-  ].filter(Boolean).join(" ");
+  updateScheduleHint();
   const deadline = scheduleFor(task.deadlineJson);
   elements["detail-extra"].textContent = [
     focusProgress(task),
@@ -1059,6 +1252,15 @@ function fillDetail(task, refresh = false) {
   if (refresh && draft) saveDetailDraft();
   void loadImages(task.id);
   updateDetailActions();
+}
+function updateScheduleHint() {
+  const { recurrence } = scheduleFor(editingTask.dueJson);
+  const time = elements["edit-time"].value;
+  elements["edit-date"].required = Boolean(recurrence || time);
+  elements["schedule-hint"].textContent = [
+    time ? text.timedHint : "",
+    recurrence ? text.recurringHint : "",
+  ].filter(Boolean).join(" ");
 }
 function updateDetailActions() {
   if (!selectedId) return;
@@ -1107,7 +1309,16 @@ async function saveTask(event) {
   event.preventDefault();
   if (!editingTask) return;
   const task = editingTask;
-  const patch = taskPatch(task, detailFields());
+  let patch;
+  try {
+    patch = taskPatch(task, detailFields());
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    elements["detail-error"].textContent = text.invalidTime;
+    elements["detail-error"].hidden = false;
+    elements["edit-time"].focus();
+    return;
+  }
   if (!elements["edit-title"].value.trim()) {
     elements["edit-title"].focus();
     return;
@@ -1152,12 +1363,13 @@ function goBack() {
   if (elements["image-preview"].open) elements["image-preview"].close();
   else if (elements["settings-dialog"].open) elements["settings-dialog"].close();
   else if (elements["task-dialog"].open) elements["task-dialog"].close();
-  else void navigate("inbox");
+  else if (adding) elements["day-add"].click();
+  else void navigate("today");
 }
 function syncBackButton() {
   if (
     elements["settings-dialog"].open || elements["task-dialog"].open ||
-    view !== "inbox"
+    view !== "today" || selectedDay || adding
   ) WebApp?.BackButton?.show();
   else WebApp?.BackButton?.hide();
 }
@@ -1188,11 +1400,13 @@ async function signOut() {
   render();
   try {
     const snapshot = await api("unlink_account", {
-      view: "inbox",
+      view: "today",
+      day: dayInZone(Date.now(), timeZone),
       page: 0,
       timeZone,
     });
     await storageRemove(draftKey);
+    await storageRemove(draftScheduleKey);
     await storageRemove(pendingKey);
     for (let index = localStorage.length - 1; index >= 0; index--) {
       const key = localStorage.key(index);
@@ -1201,7 +1415,9 @@ async function signOut() {
       }
     }
     window.clearTimeout(draftTimer);
+    draftTimer = null;
     elements["task-input"].value = "";
+    elements["add-time"].value = "";
     pendingCommands = [];
     lastCompleted = null;
     hideToast();
@@ -1209,7 +1425,9 @@ async function signOut() {
     if (elements["settings-dialog"].open) elements["settings-dialog"].close();
     window.clearTimeout(searchTimer);
     elements["search-input"].value = "";
-    view = "inbox";
+    view = "today";
+    selectedDay = null;
+    adding = false;
     page = 0;
     selectedId = null;
     editingTask = null;

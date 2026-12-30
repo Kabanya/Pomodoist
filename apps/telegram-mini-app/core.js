@@ -15,6 +15,9 @@ const messages = {
     imageError: "이미지를 불러오지 못했습니다. 다시 시도하세요.",
     imageQuota: "업로드 한도에 도달했습니다.",
     quickExample: "보고서 내일 P1 2뽀",
+    showTimeline: "시간순 보기",
+    showList: "목록 보기",
+    allDay: "하루 종일",
     "today": "오늘",
     "upcoming": "예정",
     "completedView": "완료됨",
@@ -22,7 +25,9 @@ const messages = {
     "taskDetails": "작업 상세",
     "title": "제목",
     "note": "댓글",
-    "schedule": "날짜 · 하루 종일",
+    schedule: "날짜",
+    time: "시간",
+    invalidTime: "선택한 날짜에 유효한 시간을 입력하세요.",
     "priority": "우선순위",
     "save": "변경 사항 저장",
     "complete": "완료",
@@ -69,8 +74,7 @@ const messages = {
     "notElapsed": "집중 시간이 아직 끝나지 않았습니다.",
     "deadline": "마감일",
     "repeat": "반복",
-    "timedHint":
-      "날짜를 변경하면 현재 시간 설정이 하루 종일 일정으로 바뀝니다.",
+    timedHint: "하루 종일로 변경하려면 시간을 지우세요.",
     "recurringHint": "반복 설정은 유지됩니다. 삭제하려면 Pomodoist를 여세요.",
     "inbox": "받은 편지함",
     "addPlaceholder": "작업 추가",
@@ -118,6 +122,9 @@ const messages = {
     imageError: "画像を読み込めませんでした。もう一度お試しください。",
     imageQuota: "アップロード上限に達しました。",
     quickExample: "報告書 明日 P1 2ポ",
+    showTimeline: "タイムライン表示",
+    showList: "リスト表示",
+    allDay: "終日",
     "today": "今日",
     "upcoming": "今後の予定",
     "completedView": "完了済み",
@@ -125,7 +132,9 @@ const messages = {
     "taskDetails": "タスクの詳細",
     "title": "タイトル",
     "note": "コメント",
-    "schedule": "日付 · 終日",
+    schedule: "日付",
+    time: "時刻",
+    invalidTime: "選択した日付に有効な時刻を入力してください。",
     "priority": "優先度",
     "save": "変更を保存",
     "complete": "完了にする",
@@ -172,8 +181,7 @@ const messages = {
     "notElapsed": "集中時間がまだ終了していません。",
     "deadline": "締め切り",
     "repeat": "繰り返し",
-    "timedHint":
-      "日付を変更すると、現在の時刻指定が終日の予定に置き換わります。",
+    timedHint: "終日にするには時刻を消してください。",
     "recurringHint":
       "繰り返しは維持されます。解除するにはPomodoistを開いてください。",
     "inbox": "受信トレイ",
@@ -223,6 +231,9 @@ const messages = {
     imageError: "Não foi possível carregar a imagem. Tente novamente.",
     imageQuota: "Limite de envio atingido.",
     quickExample: "Relatório amanhã P1 2p",
+    showTimeline: "Ver linha do tempo",
+    showList: "Ver lista",
+    allDay: "Dia inteiro",
     "today": "Hoje",
     "upcoming": "Próximas",
     "completedView": "Concluídas",
@@ -230,7 +241,9 @@ const messages = {
     "taskDetails": "Detalhes da tarefa",
     "title": "Título",
     "note": "Comentário",
-    "schedule": "Data · dia inteiro",
+    schedule: "Data",
+    time: "Horário",
+    invalidTime: "Escolha um horário válido para esta data.",
     "priority": "Prioridade",
     "save": "Salvar alterações",
     "complete": "Concluir",
@@ -277,8 +290,7 @@ const messages = {
     "notElapsed": "O intervalo de foco ainda não terminou.",
     "deadline": "Prazo",
     "repeat": "Repetição",
-    "timedHint":
-      "Alterar a data substitui o horário atual por uma programação de dia inteiro.",
+    timedHint: "Limpe o horário para deixar a tarefa para o dia inteiro.",
     "recurringHint":
       "A repetição será mantida. Para removê-la, abra o Pomodoist.",
     "inbox": "Caixa de entrada",
@@ -327,6 +339,9 @@ const messages = {
     imageError: "Could not load the image. Try again.",
     imageQuota: "Upload quota reached.",
     quickExample: "Report tomorrow P1 2p",
+    showTimeline: "Show timeline",
+    showList: "Show list",
+    allDay: "All day",
     today: "Today",
     upcoming: "Upcoming",
     completedView: "Completed",
@@ -334,7 +349,9 @@ const messages = {
     taskDetails: "Task details",
     title: "Title",
     note: "Comment",
-    schedule: "Date · all day",
+    schedule: "Date",
+    time: "Time",
+    invalidTime: "Choose a valid local time for this date.",
     priority: "Priority",
     save: "Save changes",
     complete: "Complete",
@@ -378,8 +395,7 @@ const messages = {
     notElapsed: "The focus interval has not elapsed yet.",
     deadline: "Deadline",
     repeat: "Repeats",
-    timedHint:
-      "Changing the date replaces the current time with an all-day schedule.",
+    timedHint: "Clear the time to make this an all-day task.",
     recurringHint:
       "The recurrence will be preserved. To remove it, open Pomodoist.",
     inbox: "Inbox",
@@ -427,6 +443,9 @@ const messages = {
     imageError: "Не удалось загрузить картинку. Попробуйте ещё раз.",
     imageQuota: "Лимит загрузки исчерпан.",
     quickExample: "Отчёт завтра P1 2п",
+    showTimeline: "Показать расписание",
+    showList: "Показать список",
+    allDay: "Весь день",
     today: "Сегодня",
     upcoming: "Предстоящее",
     completedView: "Завершено",
@@ -434,7 +453,9 @@ const messages = {
     taskDetails: "Детали задачи",
     title: "Название",
     note: "Комментарий",
-    schedule: "Дата · весь день",
+    schedule: "Дата",
+    time: "Время",
+    invalidTime: "Выберите существующее местное время для этой даты.",
     priority: "Приоритет",
     save: "Сохранить изменения",
     complete: "Завершить",
@@ -480,7 +501,7 @@ const messages = {
     notElapsed: "Интервал фокуса ещё не закончился.",
     deadline: "Дедлайн",
     repeat: "Повторение",
-    timedHint: "Изменение даты заменит текущее время расписанием на весь день.",
+    timedHint: "Очистите время, чтобы оставить задачу на весь день.",
     recurringHint:
       "Повторение сохранится. Для его удаления откройте Pomodoist.",
     inbox: "Входящие",
@@ -527,6 +548,9 @@ const messages = {
     imageError: "Bild konnte nicht geladen werden. Versuche es erneut.",
     imageQuota: "Upload-Limit erreicht.",
     quickExample: "Bericht morgen P1 2p",
+    showTimeline: "Zeitleiste anzeigen",
+    showList: "Liste anzeigen",
+    allDay: "Ganztägig",
     today: "Heute",
     upcoming: "Demnächst",
     completedView: "Erledigt",
@@ -534,7 +558,9 @@ const messages = {
     taskDetails: "Aufgabendetails",
     title: "Titel",
     note: "Kommentar",
-    schedule: "Datum · ganztägig",
+    schedule: "Datum",
+    time: "Uhrzeit",
+    invalidTime: "Wähle eine gültige Ortszeit für dieses Datum.",
     priority: "Priorität",
     save: "Änderungen speichern",
     complete: "Erledigen",
@@ -576,8 +602,7 @@ const messages = {
       "Der Fokus wurde auf einem anderen Gerät geändert. Aktualisiere die Ansicht.",
     expired:
       "Öffne die Mini App in Telegram erneut. Ausstehende Änderungen sind gespeichert.",
-    timedHint:
-      "Ein neues Datum ersetzt die Uhrzeit durch einen ganztägigen Termin.",
+    timedHint: "Für eine ganztägige Aufgabe die Uhrzeit löschen.",
     recurringHint:
       "Die Wiederholung bleibt erhalten. Entferne sie in Pomodoist.",
     offline:
@@ -631,6 +656,9 @@ const messages = {
     imageError: "No se pudo cargar la imagen. Inténtalo de nuevo.",
     imageQuota: "Se alcanzó el límite de carga.",
     quickExample: "Informe mañana P1 2p",
+    showTimeline: "Ver cronograma",
+    showList: "Ver lista",
+    allDay: "Todo el día",
     today: "Hoy",
     upcoming: "Próximamente",
     completedView: "Completadas",
@@ -638,7 +666,9 @@ const messages = {
     taskDetails: "Detalles de la tarea",
     title: "Título",
     note: "Comentario",
-    schedule: "Fecha · todo el día",
+    schedule: "Fecha",
+    time: "Hora",
+    invalidTime: "Elige una hora local válida para esta fecha.",
     priority: "Prioridad",
     save: "Guardar cambios",
     complete: "Completar",
@@ -681,8 +711,7 @@ const messages = {
       "El enfoque cambió en otro dispositivo. Actualiza e inténtalo de nuevo.",
     expired:
       "Vuelve a abrir la Mini App en Telegram. Los cambios pendientes están guardados.",
-    timedHint:
-      "Cambiar la fecha sustituirá la hora por una fecha de día completo.",
+    timedHint: "Borra la hora para que la tarea dure todo el día.",
     recurringHint:
       "La recurrencia se conservará. Para eliminarla, abre Pomodoist.",
     offline:
@@ -736,6 +765,9 @@ const messages = {
     imageError: "Impossible de charger l’image. Réessayez.",
     imageQuota: "Limite d’envoi atteinte.",
     quickExample: "Rapport demain P1 2p",
+    showTimeline: "Afficher la chronologie",
+    showList: "Afficher la liste",
+    allDay: "Toute la journée",
     today: "Aujourd’hui",
     upcoming: "À venir",
     completedView: "Terminées",
@@ -743,7 +775,9 @@ const messages = {
     taskDetails: "Détails de la tâche",
     title: "Titre",
     note: "Commentaire",
-    schedule: "Date · journée entière",
+    schedule: "Date",
+    time: "Heure",
+    invalidTime: "Choisissez une heure locale valide pour cette date.",
     priority: "Priorité",
     save: "Enregistrer",
     complete: "Terminer",
@@ -786,7 +820,7 @@ const messages = {
       "Le focus a changé sur un autre appareil. Actualisez puis réessayez.",
     expired:
       "Rouvrez la Mini App dans Telegram. Les modifications en attente sont enregistrées.",
-    timedHint: "Changer la date remplacera l’horaire par une journée entière.",
+    timedHint: "Effacez l’heure pour planifier la tâche sur la journée entière.",
     recurringHint:
       "La récurrence sera conservée. Ouvrez Pomodoist pour la supprimer.",
     offline:
@@ -840,6 +874,9 @@ const messages = {
     imageError: "图片加载失败，请重试。",
     imageQuota: "已达到上传上限。",
     quickExample: "报告 明天 P1 2番",
+    showTimeline: "显示时间线",
+    showList: "显示列表",
+    allDay: "全天",
     today: "今天",
     upcoming: "即将到来",
     completedView: "已完成",
@@ -847,7 +884,9 @@ const messages = {
     taskDetails: "任务详情",
     title: "标题",
     note: "备注",
-    schedule: "日期 · 全天",
+    schedule: "日期",
+    time: "时间",
+    invalidTime: "请选择该日期有效的当地时间。",
     priority: "优先级",
     save: "保存更改",
     complete: "完成",
@@ -884,7 +923,7 @@ const messages = {
     activeFocus: "删除前请先停止此任务的专注。",
     focusChanged: "专注已在其他设备上更改，请刷新后重试。",
     expired: "请在 Telegram 中重新打开迷你应用。待同步的更改已保存。",
-    timedHint: "更改日期会将现有时间替换为全天日程。",
+    timedHint: "清空时间可将任务设为全天。",
     recurringHint: "重复设置将保留。请打开 Pomodoist 来移除重复。",
     offline: "暂无网络，更改将在恢复连接后同步。",
     notElapsed: "专注时段尚未结束。",
@@ -936,6 +975,9 @@ const messages = {
     imageError: "تعذّر تحميل الصورة. أعد المحاولة.",
     imageQuota: "تم بلوغ حد الرفع.",
     quickExample: "التقرير غدا P1 2ب",
+    showTimeline: "عرض الجدول الزمني",
+    showList: "عرض القائمة",
+    allDay: "طوال اليوم",
     today: "اليوم",
     upcoming: "القادمة",
     completedView: "المكتملة",
@@ -943,7 +985,9 @@ const messages = {
     taskDetails: "تفاصيل المهمة",
     title: "العنوان",
     note: "تعليق",
-    schedule: "التاريخ · طوال اليوم",
+    schedule: "التاريخ",
+    time: "الوقت",
+    invalidTime: "اختر وقتًا محليًا صالحًا لهذا التاريخ.",
     priority: "الأولوية",
     save: "حفظ التغييرات",
     complete: "إكمال",
@@ -982,7 +1026,7 @@ const messages = {
     activeFocus: "أوقف تركيز هذه المهمة قبل حذفها.",
     focusChanged: "تغير التركيز على جهاز آخر. حدّث وحاول مجددًا.",
     expired: "أعد فتح التطبيق المصغر في Telegram. التغييرات المعلقة محفوظة.",
-    timedHint: "تغيير التاريخ سيستبدل الوقت الحالي بجدول طوال اليوم.",
+    timedHint: "امسح الوقت لجعل المهمة طوال اليوم.",
     recurringHint: "سيُحفظ التكرار. افتح Pomodoist لإزالته.",
     offline: "لا يوجد اتصال. ستتم المزامنة عند عودة الاتصال.",
     notElapsed: "لم تنتهِ فترة التركيز بعد.",
@@ -1087,8 +1131,10 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
         status: "open",
         priority: command.priority ?? 4,
         estimatedFocusIntervals: command.estimatedFocusIntervals ?? null,
-        day: command.date ?? "",
-        dueJson: command.date ? JSON.stringify({ type: "allDay", date: command.date }) : null,
+        day: command.start ? dayInZone(command.start, state.timeZone) : command.date ?? "",
+        dueJson: command.start
+          ? JSON.stringify({ type: "timed", start: command.start, end: command.end })
+          : command.date ? JSON.stringify({ type: "allDay", date: command.date }) : null,
         createdAt: timestamp,
         optimistic: true,
       };
@@ -1114,12 +1160,31 @@ export function applyOptimisticCommand(state, command, now = Date.now()) {
       // Let the server decide membership for rows outside the current page.
       if (task && !state.search && !result.some((row) => row.id === id)) result.push(task);
       return result.filter((row) =>
-        matchesView(row, view, state.timeZone, now)
+        matchesView(row, view, state.timeZone, now, state.calendar?.day)
       );
     };
     const tasks = state.tasks && update(state.tasks, state.view);
+    let calendar = state.calendar;
+    if (calendar && original !== task) {
+      // Match the server order while a create or reschedule is still queued.
+      const position = (row) => {
+        if (row.day !== calendar.day) return Number.MAX_SAFE_INTEGER;
+        const start = Date.parse(scheduleFor(row.dueJson).start);
+        return Number.isFinite(start) ? start : Number.MAX_SAFE_INTEGER - 1;
+      };
+      tasks.sort((a, b) => position(a) - position(b));
+      const counts = { ...calendar.counts };
+      const before = command.type === "task.uncomplete" ? null : original;
+      for (const [row, delta] of [[before, -1], [task, 1]]) {
+        if (row && row.status !== "completed" && Object.hasOwn(counts, row.day)) {
+          counts[row.day] = Math.max(0, counts[row.day] + delta);
+        }
+      }
+      calendar = { ...calendar, counts };
+    }
     return {
       ...state,
+      ...(calendar ? { calendar } : {}),
       inbox: update(state.inbox, "inbox"),
       ...(tasks
         ? {
@@ -1218,6 +1283,27 @@ export function scheduleFor(raw) {
   }
 }
 
+export function localTime(instant) {
+  const date = new Date(instant);
+  if (!Number.isFinite(+date)) return "";
+  return [date.getHours(), date.getMinutes()].map(n => String(n).padStart(2, "0")).join(":");
+}
+
+export function timedRange(day, time, estimate, previous = {}) {
+  const start = new Date(`${day}T${time}`);
+  // Local times in a spring-forward gap are silently normalized by Date.
+  if (!Number.isFinite(+start) || localTime(start) !== time ||
+    dayInZone(start, Intl.DateTimeFormat().resolvedOptions().timeZone) !== day) {
+    throw new RangeError("invalid_time");
+  }
+  const duration = Date.parse(previous.end) - Date.parse(previous.start);
+  const end = new Date(+start + (duration > 0 ? duration : (Number(estimate) || 1) * 25 * 60000));
+  if (!Number.isFinite(+end) || end.getUTCFullYear() > 9999 || start.getUTCFullYear() < 1) {
+    throw new RangeError("invalid_time");
+  }
+  return { start: start.toISOString(), end: end.toISOString() };
+}
+
 export function taskPatch(task, fields) {
   /** @type {{content?: string, description?: string | null, priority?: number, estimatedFocusIntervals?: number | null, dueJson?: string | null}} */
   const patch = {};
@@ -1231,8 +1317,12 @@ export function taskPatch(task, fields) {
   if (fields.estimate !== undefined && fields.estimate !== String(task.estimatedFocusIntervals ?? "")) {
     patch.estimatedFocusIntervals = fields.estimate ? Number(fields.estimate) : null;
   }
-  if (fields.date !== (task.day ?? "")) {
-    patch.dueJson = fields.date
+  const schedule = scheduleFor(task.dueJson);
+  const time = schedule.type === "timed" ? localTime(schedule.start) : "";
+  if (fields.date !== (task.day ?? "") || (fields.time !== undefined && fields.time !== time)) {
+    patch.dueJson = fields.time
+      ? JSON.stringify({ type: "timed", ...timedRange(fields.date, fields.time, fields.estimate, schedule) })
+      : fields.date
       ? JSON.stringify({ type: "allDay", date: fields.date })
       : null;
   }
@@ -1260,13 +1350,16 @@ function scheduleDay(raw, timeZone) {
     : "";
 }
 
-function matchesView(task, view = "inbox", timeZone, now) {
+function matchesView(task, view = "inbox", timeZone, now, selectedDay) {
   if (view === "any") return true;
   if (view === "completed") return task.status === "completed";
   if (task.status === "completed") return false;
   if (view === "all") return true;
   if (view === "inbox") return !task.projectId || task.projectId === "inbox";
   const day = task.day ?? scheduleDay(task.dueJson, timeZone);
+  if (view === "today" && selectedDay && selectedDay !== dayInZone(now, timeZone)) {
+    return day === selectedDay;
+  }
   return Boolean(day) &&
     (view === "today"
       ? day <= dayInZone(now, timeZone)

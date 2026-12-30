@@ -7,6 +7,7 @@ import {
   taskPatch,
   telegramEntityId,
   textFor,
+  timedRange,
 } from "./core.js";
 
 Deno.test("all requested Telegram locales resolve with English fallback", () => {
@@ -326,6 +327,48 @@ Deno.test("editing notes keeps timed recurrence intact unless the user changes t
   assertEquals(taskPatch(task, { ...fields, date: "", description: "" }), {
     dueJson: null,
   });
+});
+
+Deno.test("local clock edits preserve duration, notes keep instants, clearing time restores all-day", () => {
+  const date = "2026-09-10";
+  const range = timedRange(date, "23:45", 2);
+  assertEquals(Date.parse(range.end) - Date.parse(range.start), 50 * 60000);
+  const fields = { content: "Plan", description: "", date, time: "23:45", priority: 2 };
+  const task = { ...fields, day: date, dueJson: JSON.stringify({ type: "timed", ...range }) };
+  assertEquals(taskPatch(task, { ...fields, description: "Note" }), { description: "Note" });
+  const changed = taskPatch(task, { ...fields, time: "11:05" });
+  assertEquals(JSON.parse(changed.dueJson!), { type: "timed", ...timedRange(date, "11:05", 2) });
+  assertEquals(taskPatch(task, { ...fields, time: "" }), {
+    dueJson: JSON.stringify({ type: "allDay", date }),
+  });
+});
+
+Deno.test("pending changes follow the selected date, time zone and week markers", () => {
+  const now = Date.parse("2026-12-30T12:00:00Z");
+  const day = "2027-01-01";
+  const state = {
+    inbox: [], tasks: [], view: "today", timeZone: "Europe/Moscow", total: 0,
+    calendar: { day, counts: { [day]: 0, "2027-01-02": 0 } },
+  };
+  const create = {
+    type: "task.create", id: "11111111-1111-4111-8111-111111111111", content: "Read",
+    start: "2026-12-31T21:15:00Z", end: "2026-12-31T21:40:00Z",
+  };
+  const added = applyOptimisticCommand(state, create, now);
+  assertEquals(added.tasks[0].day, day);
+  assertEquals(added.calendar.counts[day], 1);
+  assertEquals(state.calendar.counts[day], 0);
+  const earlier = applyOptimisticCommand(added, {
+    ...create, id: "22222222-2222-4222-8222-222222222222", content: "First",
+    start: "2026-12-31T21:05:00Z", end: "2026-12-31T21:10:00Z",
+  }, now);
+  assertEquals(earlier.tasks[0].content, "First");
+  const moved = applyOptimisticCommand(added, {
+    type: "task.update", taskId: added.tasks[0].id,
+    patch: { dueJson: '{"type":"allDay","date":"2027-01-02"}' },
+  }, now);
+  assertEquals(moved.tasks, []);
+  assertEquals(moved.calendar.counts, { [day]: 0, "2027-01-02": 1 });
 });
 
 Deno.test("pending creates keep Quick Add fields and respect the current list", () => {

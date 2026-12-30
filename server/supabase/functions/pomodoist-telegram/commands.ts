@@ -1,5 +1,5 @@
 /** Telegram adapters for the existing schema-v1 synchronization contract. */
-import { calendarDay } from './quick-add.js';
+import { calendarDay, weekDates } from './quick-add.js';
 export type JsonMap = Record<string, unknown>;
 export type State = {
   tasks: Map<string, JsonMap>;
@@ -12,7 +12,7 @@ export type Operation = {
   opId: string; entityType: string; entityId: string;
   operation: 'upsert' | 'delete'; payload: JsonMap; clientUpdatedAt: string;
 };
-export type SnapshotOptions = { view?: string; search?: string; page?: number; timeZone?: string; taskId?: string };
+export type SnapshotOptions = { view?: string; day?: string; search?: string; page?: number; timeZone?: string; taskId?: string };
 export class TelegramError extends Error {
   readonly code: string;
   readonly status: number;
@@ -55,6 +55,10 @@ export function validateCommand(command: JsonMap | null): asserts command is Jso
   if (command.type === 'task.create') {
     text(command.content, 2000, 'invalid_task_content');
     if (command.date !== undefined && !validDate(command.date)) throw new TelegramError('invalid_task_schedule');
+    if (command.start !== undefined || command.end !== undefined) {
+      if (command.date !== undefined) throw new TelegramError('invalid_task_schedule');
+      validateDue(JSON.stringify({ type: 'timed', start: command.start, end: command.end }));
+    }
     if (command.priority !== undefined) validatePriority(command.priority);
     if (command.estimatedFocusIntervals !== undefined) validateEstimate(command.estimatedFocusIntervals);
   }
@@ -92,6 +96,10 @@ export function snapshotOptions(value: JsonMap = {}): SnapshotOptions {
   if (value.view !== undefined) {
     if (!['inbox', 'all', 'today', 'upcoming', 'completed', 'any'].includes(String(value.view))) throw new TelegramError('invalid_view');
     options.view = String(value.view);
+  }
+  if (value.day !== undefined) {
+    if (options.view !== 'today' || !validDate(value.day) || value.day.startsWith('0000')) throw new TelegramError('invalid_day');
+    options.day = value.day;
   }
   if (value.search !== undefined) {
     if (typeof value.search !== 'string' || value.search.length > 200) throw new TelegramError('invalid_search');
@@ -228,7 +236,17 @@ export function dayInZone(value: unknown, timeZone: string) {
 export function taskPage(state: State, now: Date, input: SnapshotOptions) {
   const options = snapshotOptions(input as JsonMap), view = options.view ?? 'inbox', timeZone = options.timeZone ?? 'UTC';
   const today = dayInZone(now.toISOString(), timeZone);
-  const day = (task: JsonMap) => { const s = due(task.dueJson); return s?.type === 'allDay' ? String(s.date ?? '') : s?.type === 'timed' ? dayInZone(s.start, timeZone) : ''; };
+  const days = new Map<JsonMap, string>();
+  const starts = new Map<JsonMap, number>();
+  const day = (task: JsonMap) => {
+    if (days.has(task)) return days.get(task)!;
+    const s = due(task.dueJson);
+    const d = s?.type === 'allDay' ? String(s.date ?? '') : s?.type === 'timed' ? dayInZone(s.start, timeZone) : '';
+    days.set(task, d);
+    if (d && d === options.day && s?.type === 'timed') starts.set(task, Date.parse(String(s.start)));
+    return d;
+  };
+  const counts = options.day ? Object.fromEntries(weekDates(options.day).map(d => [d, 0])) : null;
   const visible = [...state.tasks.values()].filter(task => {
     const project = state.projects.get(String(task.projectId));
     return !task.isDeleted && !project?.isDeleted && !project?.isArchived;
@@ -242,21 +260,38 @@ export function taskPage(state: State, now: Date, input: SnapshotOptions) {
     if (task.status === 'completed') return false;
     if (view === 'all') return true;
     const d = day(task);
+    if (counts) {
+      if (Object.hasOwn(counts, d)) counts[d]++;
+      return d === options.day || (options.day === today && d !== '' && d < today);
+    }
     return view === 'inbox' ? task.projectId === 'inbox' : view === 'today' ? d !== '' && d <= today : d > today;
-  }).sort((a, b) => view === 'completed' ? new Date(b.completedAt as string).getTime() - new Date(a.completedAt as string).getTime() :
-    day(a).localeCompare(day(b)) || String(a.orderKey ?? '').localeCompare(String(b.orderKey ?? '')) || String(a.id).localeCompare(String(b.id)));
+  }).sort((a, b) => {
+    if (view === 'completed') return new Date(b.completedAt as string).getTime() - new Date(a.completedAt as string).getTime();
+    if (counts) {
+      // Timed appointments, then all-day tasks, then the overdue backlog.
+      const byDay = Number(day(b) === options.day) - Number(day(a) === options.day);
+      const byTime = (starts.get(a) ?? Infinity) - (starts.get(b) ?? Infinity);
+      if (byDay || byTime) return byDay || byTime;
+    }
+    return day(a).localeCompare(day(b)) || String(a.orderKey ?? '').localeCompare(String(b.orderKey ?? '')) || String(a.id).localeCompare(String(b.id));
+  });
   const pages = Math.max(1, Math.ceil(rows.length / 6)), page = Math.min(options.page ?? 0, pages - 1);
+  const offset = page * 6;
+  const calendar = counts ? { day: options.day, counts,
+    previousStart: starts.get(rows[offset - 1]) ?? null, hasMoreTimed: starts.has(rows[offset + 6]) } : undefined;
   const revisions = new Map(state.entities.filter(e => e.entityType === 'task').map(e => [e.entityId, e.serverRevision]));
   const focusTaskId = [...state.focusRuns.values()].find(active)?.taskId;
   const summarize = (row: JsonMap, detail = false) => ({ id: String(row.id), content: String(row.content ?? ''), status: String(row.status ?? 'open'),
     timeZone, projectId: row.projectId ?? null, projectName: state.projects.get(String(row.projectId))?.name ?? null,
+    ...(calendar ? { projectColor: state.projects.get(String(row.projectId))?.color ?? null } : {}),
     estimatedFocusIntervals: row.estimatedFocusIntervals ?? null, completedFocusIntervals: row.completedFocusIntervals ?? 0,
     deadlineJson: row.deadlineJson ?? null, isFocused: row.id === focusTaskId,
     day: day(row), dueJson: row.dueJson ?? null, priority: row.priority ?? 4, revision: revisions.get(String(row.id)) ?? 0,
     ...(detail ? { description: row.description ?? null, parentId: row.parentId ?? null } : {}) });
   const selected = options.taskId ? visible.find(row => row.id === options.taskId) : undefined;
   const focusTask = visible.find(row => row.id === focusTaskId);
-  return { search: options.search ?? '', focusTask: focusTask ? summarize(focusTask) : null, view, timeZone, total: rows.length, page, pages, tasks: rows.slice(page * 6, page * 6 + 6).map(row => summarize(row)), task: selected ? summarize(selected, true) : null };
+  return { search: options.search ?? '', focusTask: focusTask ? summarize(focusTask) : null, view, timeZone,
+    ...(calendar ? { calendar } : {}), total: rows.length, page, pages, tasks: rows.slice(offset, offset + 6).map(row => summarize(row)), task: selected ? summarize(selected, true) : null };
 }
 export async function stableUuid(value: string) {
   const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));

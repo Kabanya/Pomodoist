@@ -193,6 +193,16 @@ h2 {
 .add-form:not(:focus-within) #quick-preview {
   display: none;
 }
+#quick-time {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  grid-column: 1 / -1;
+  color: var(--secondary);
+  font-size: 13px;
+}
+#quick-time #add-time { width: auto; color: var(--text); }
 .filters {
   display: flex;
   gap: 4px;
@@ -385,12 +395,178 @@ textarea {
   color: var(--accent);
   font-weight: 700;
 }
-.navigation button[aria-current="page"] svg {
-  background: var(--accent-tint);
-  box-shadow: 0 0 0 6px var(--accent-tint);
-  border-radius: 4px;
+.navigation button[aria-current="page"] svg { stroke-width: 2.1; }
+.shell:has(.planner) { padding-top: var(--safe-top); }
+#calendar {
+  margin-inline: -20px;
+  padding: 14px 14px 18px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
 }
-body:has(#task-input:focus, #search-input:focus) .navigation {
+#week-header, #day-controls, .planner .topbar > div {
+  display: flex;
+  align-items: center;
+}
+#month {
+  margin: 0;
+  margin-inline: 5px auto;
+  font-size: clamp(20px, 6.5vw, 25px);
+  letter-spacing: -0.75px;
+  overflow-wrap: anywhere;
+}
+#month::first-letter { text-transform: uppercase; }
+#week-header button, #day-controls button {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+}
+#week-header button svg, #day-controls svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+[dir="rtl"] :is(#week-prev, #week-next) svg { transform: scaleX(-1); }
+#week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  margin-top: 10px;
+  gap: 2px;
+}
+#week button {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  padding: 10px 0 8px;
+  background: transparent;
+  border: none;
+  border-radius: 9px;
+  font-size: 12px;
+  line-height: 1.1;
+  color: var(--secondary);
+}
+#week strong {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+#week button::after {
+  content: "";
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+}
+#week .occupied::after { background: var(--accent); }
+#week [aria-current="date"] strong { color: var(--accent); }
+#week button[aria-pressed="true"] { background: var(--fill); color: white; }
+#week button[aria-pressed="true"] strong { color: inherit; }
+#week .occupied[aria-pressed="true"]::after { background: white; }
+.planner .topbar { align-items: center; margin: 8px -8px 4px 0; }
+.planner .eyebrow, .timeline #layout-toggle svg + svg,
+#app:not(.timeline) #layout-toggle svg:first-child { display: none; }
+.planner h1 { font-size: 18px; margin: 0; letter-spacing: -0.45px; }
+.planner .view-meta { margin-inline-start: 8px; font-size: 14px; }
+#layout-toggle { color: var(--secondary); }
+#day-add svg {
+  width: 34px;
+  height: 34px;
+  padding: 6px;
+  color: white;
+  background: var(--fill);
+  border-radius: 50%;
+}
+#day-add[aria-expanded="true"] svg { transform: rotate(45deg); }
+.planner .add-form { margin-block: 4px 12px; }
+.timeline .task-list {
+  position: relative;
+  margin-inline: -10px -4px;
+  --track: 54px;
+}
+.timeline .task-list:not(:empty)::before {
+  content: "";
+  position: absolute;
+  inset-block: 8px 34px;
+  inset-inline-start: var(--track);
+  width: 1px;
+  background: var(--border);
+}
+.timeline .task, .now {
+  display: grid;
+  grid-template-columns: var(--track) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  border: none;
+  margin-bottom: 9px;
+}
+.slot {
+  position: relative;
+  padding-inline-end: 9px;
+  text-align: end;
+  color: var(--secondary);
+  font-weight: 550;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.slot::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 3px);
+  inset-inline-end: -3.5px;
+  height: 6px;
+  width: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--canvas);
+}
+.now .slot, .now + .task[data-start] .slot { color: var(--accent); }
+.now::after {
+  content: "";
+  height: 1px;
+  margin-inline-start: -12px;
+  background: var(--accent);
+}
+.appointment {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.now + .task[data-start] .appointment {
+  background: var(--accent-tint);
+  border-color: transparent;
+}
+.appointment .task-content {
+  padding: 10px 0;
+  padding-inline-start: 12px;
+  min-height: 66px;
+  border-radius: 9px;
+}
+.appointment .task-title { font-weight: 550; line-height: 1.3; letter-spacing: -0.3px; }
+.appointment .task-check { display: grid; place-items: center; align-self: stretch; }
+.appointment input { margin: 0; }
+.project::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-inline-end: 5px;
+  border-radius: 50%;
+  background: var(--project, var(--muted));
+  vertical-align: 1px;
+}
+body:has(.add-form:focus-within, #search-input:focus) .navigation {
   visibility: hidden;
 }
 .focus-card {
@@ -582,19 +758,11 @@ body:has(#task-input:focus, #search-input:focus) .navigation {
 }
 .field-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(90px, 0.6fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: end;
   gap: 12px;
 }
-.estimate-field {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 90px;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-}
-.estimate-field label {
-  margin-bottom: 0;
-}
+.field-row input { padding-inline: 8px; }
 .field-hint {
   font-size: 12px;
   margin-block: 10px 18px;
@@ -690,7 +858,7 @@ body:has(#task-input:focus, #search-input:focus) .navigation {
   }
 }
 @media (hover: hover) {
-  .task:hover {
+  #app:not(.timeline) .task:hover, .appointment:hover {
     background: var(--tint);
   }
   .secondary-button:hover, .icon-button:hover, .text-button:hover {

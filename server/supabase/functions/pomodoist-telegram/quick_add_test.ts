@@ -1,10 +1,21 @@
 import assert from 'node:assert/strict';
-import { quickAdd } from './quick-add.js';
+import { quickAdd, weekDates } from './quick-add.js';
 import { copy } from './bot_ui.ts';
 import { telegramCommandOps } from '../_shared/pomodoist_commands.ts';
 import { pomodoistState } from '../_shared/pomodoist_state.ts';
 
 const today = '2028-02-28';
+
+Deno.test('calendar defaults do not shift explicit dates or relative Quick Add words', () => {
+  const selected = '2028-03-03';
+  assert.equal(quickAdd('Test', today, 'today', selected).date, selected);
+  assert.equal(quickAdd('Test сегодня', today, 'today', selected).date, today);
+  assert.equal(quickAdd('Test завтра', today, 'today', selected).date, '2028-02-29');
+  assert.equal(quickAdd('Test 2028-04-04', today, 'today', selected).date, '2028-04-04');
+  assert.deepEqual(weekDates('2027-01-03'), [
+    '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03',
+  ]);
+});
 
 Deno.test('all ten localized chat examples create the same scheduled Inbox task', () => {
   for (const language of ['en', 'ru', 'pt', 'ja', 'ko', 'de', 'es', 'fr', 'zh', 'ar']) {

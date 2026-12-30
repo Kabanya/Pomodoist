@@ -56,6 +56,15 @@ test('validates real calendar dates and timed durations', () => {
   for (const due of [{ type: 'allDay', date: '2026-02-30' }, { type: 'timed', start: '2026-09-07T10:00:00Z', end: '2026-09-07T09:00:00Z' }])
     assert.throws(() => validateCommand(command('task.update', { patch: { dueJson: JSON.stringify(due) } })));
 });
+test('timed creation requires a complete interval without a competing all-day date', () => {
+  const start = '2026-09-07T10:00:00Z', end = '2026-09-07T10:25:00Z';
+  const create = (fields: Record<string, unknown>) => validateCommand(command('task.create', { content: 'Test', ...fields }));
+  create({ start, end });
+  for (const fields of [{ start }, { end }, { start, end: start }, { start: end, end: start },
+    { start, end, date: '2026-09-07' }, { start: 'invalid', end }]) {
+    assert.throws(() => create(fields), /invalid_task_schedule/);
+  }
+});
 test('schedule edits update duration and preserve recurrence metadata', () => {
   const recurrence = { unit: 'week', interval: 1, weekdays: [1, 3, 5], seriesId: id };
   const ops = taskOperations(state([{ ...task, dueJson: JSON.stringify({ type: 'allDay', date: '2026-09-07', recurrence }) }]), command('task.update', { patch: { dueJson: JSON.stringify({ type: 'allDay', date: '2026-09-08' }) } }), now)!;
@@ -74,6 +83,31 @@ test('Today includes overdue and respects the requested IANA timezone', () => {
   const s = state([{ ...task, dueJson: JSON.stringify({ type: 'timed', start: '2026-09-07T23:30:00Z', end: '2026-09-08T00:00:00Z' }) }]);
   assert.equal(taskPage(s, new Date('2026-09-07T20:00:00Z'), { view: 'today', timeZone: 'Europe/Helsinki' }).total, 0);
   assert.equal(taskPage(s, new Date('2026-09-08T04:00:00Z'), { view: 'today', timeZone: 'Europe/Helsinki' }).total, 1);
+});
+test('calendar orders local times before paging, includes only open week markers and keeps overdue on Today', () => {
+  const timed = (hour: number) => ({ ...task, id: String(hour), orderKey: String(20 - hour),
+    dueJson: JSON.stringify({ type: 'timed', start: `2026-09-07T${hour}:00:00Z` }) });
+  const dated = (id: string, date: string) => ({ ...task, id, dueJson: JSON.stringify({ type: 'allDay', date }) });
+  const model = state([
+    ...[15, 13, 16, 11, 12, 14, 10, 23].map(timed), dated('old', '2026-09-06'),
+    dated('all-day', '2026-09-07'), { ...dated('done', '2026-09-08'), status: 'completed' },
+    { ...dated('hidden', '2026-09-08'), projectId: 'archived' }, dated('later', '2026-09-14'),
+  ]);
+  model.projects.set('archived', { isArchived: true });
+  const options = { view: 'today', day: '2026-09-07', timeZone: 'Europe/Helsinki' };
+  const first = taskPage(model, now, options);
+  assert.deepEqual(first.tasks.map(t => t.id), ['10', '11', '12', '13', '14', '15']);
+  assert.equal(first.calendar?.hasMoreTimed, true);
+  assert.equal(first.calendar?.counts['2026-09-07'], 8);
+  assert.equal(first.calendar?.counts['2026-09-08'], 1);
+  assert.equal(first.calendar?.counts['2026-09-14'], undefined);
+  const last = taskPage(model, now, { ...options, page: 1 });
+  assert.equal(last.calendar?.previousStart, Date.parse('2026-09-07T15:00:00Z'));
+  assert.deepEqual(last.tasks.map(t => t.id), ['16', 'all-day', 'old']);
+  assert.deepEqual(taskPage(model, now, { ...options, day: '2026-09-08' }).tasks.map(t => t.id), ['23']);
+  assert.equal(taskPage(model, now, { ...options, day: '2026-09-05' }).total, 0);
+  for (const day of ['2026-02-29', '0000-01-01', 'bad', 42]) assert.throws(() => snapshotOptions({ ...options, day }), /invalid_day/);
+  assert.throws(() => snapshotOptions({ ...options, view: 'inbox' }), /invalid_day/);
 });
 test('task lists are paginated and hide archived projects', () => {
   const s = state(Array.from({ length: 15 }, (_, n) => ({ ...task, id: String(n) })));

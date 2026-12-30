@@ -58,11 +58,32 @@
       </section>
 
       <section id="app" hidden>
-        <header class="topbar">
+        <section id="calendar" aria-labelledby="month" hidden>
+          <div id="week-header">
+            <h2 id="month"></h2>
+            <button id="week-prev" type="button" data-label="previous">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg>
+            </button>
+            <button id="week-next" type="button" data-label="next">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div id="week"></div>
+        </section>
+        <header id="topbar" class="topbar">
           <div>
             <p class="eyebrow">Pomodoist</p>
             <h1 id="inbox-title"></h1>
             <p id="view-meta" class="muted view-meta"></p>
+          </div>
+          <div id="day-controls" hidden>
+            <button id="layout-toggle" type="button" aria-controls="task-list">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h.2M3 12h.2M3 19h.2"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </button>
+            <button id="day-add" type="button" aria-controls="add-form" data-label="addPlaceholder">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>
+            </button>
           </div>
           <button
             id="account-button"
@@ -148,6 +169,9 @@
           <label class="sr-only" for="task-input" id="task-label"></label>
           <input id="task-input" maxlength="2000" autocomplete="off">
           <button id="add-button" type="submit"></button>
+          <label id="quick-time" for="add-time" hidden>
+            <span data-text="time"></span><input id="add-time" type="time">
+          </label>
           <span id="quick-preview" class="muted" aria-live="polite"></span>
         </form>
 
@@ -288,28 +312,29 @@
         </div>
         <div class="field-row">
           <div>
-            <label for="edit-date" data-text="schedule"></label><input
-              id="edit-date"
-              type="date"
-              min="0001-01-01"
-              max="9999-12-31"
-            >
+            <label for="edit-date" data-text="schedule"></label>
+            <input id="edit-date" type="date" min="0001-01-01" max="9999-12-31">
           </div>
           <div>
-            <label for="edit-priority" data-text="priority"></label><select
-              id="edit-priority"
-            >
+            <label for="edit-time" data-text="time"></label>
+            <input id="edit-time" type="time">
+          </div>
+        </div>
+        <p id="schedule-hint" class="muted field-hint"></p>
+        <div class="field-row">
+          <div>
+            <label for="edit-priority" data-text="priority"></label>
+            <select id="edit-priority">
               <option value="1">P1</option>
               <option value="2">P2</option>
               <option value="3">P3</option>
               <option value="4">P4</option>
             </select>
           </div>
-        </div>
-        <p id="schedule-hint" class="muted field-hint"></p>
-        <div class="estimate-field">
-          <label for="edit-estimate" data-text="estimate"></label>
-          <input id="edit-estimate" type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="—">
+          <div>
+            <label for="edit-estimate" data-text="estimate"></label>
+            <input id="edit-estimate" type="number" inputmode="numeric" min="1" max="999" step="1" placeholder="—">
+          </div>
         </div>
         <p id="detail-error" class="form-error" role="alert" hidden></p>
         <button

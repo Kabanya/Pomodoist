@@ -11,18 +11,30 @@ export function calendarDay(value) {
   return Number.isFinite(+date) && date.toISOString().slice(0, 10) === value;
 }
 
+// Calendar arithmetic stays on UTC dates, including local weeks that cross DST.
+export function shiftDay(day, offset) {
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().split("T")[0];
+}
+
+export function weekDates(day) {
+  const index = (new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7;
+  return Array.from({ length: 7 }, (_, i) => shiftDay(day, i - index));
+}
+
 /**
  * Only consume an unambiguous suffix. Keep mentions, hashtags, line breaks
  * and metadata-only titles literal.
  * @param {string} input
  * @param {string} today ISO calendar day in the sender's time zone
  * @param {string} view
+ * @param {string} selectedDay default date in the Mini App calendar
  */
-export function quickAdd(input, today, view = "inbox") {
+export function quickAdd(input, today, view = "inbox", selectedDay = today) {
   const title = input.trim();
-  const tomorrow = new Date(Date.parse(today + "T00:00:00Z") + 86400000)
-    .toISOString().slice(0, 10);
-  const defaultDate = view === "today" ? today : view === "upcoming" ? tomorrow : undefined;
+  const tomorrow = shiftDay(today, 1);
+  const defaultDate = view === "today" ? selectedDay : view === "upcoming" ? tomorrow : undefined;
   let content = title, date, priority, estimatedFocusIntervals;
   const tokens = [...title.matchAll(/\S+/gu)];
   for (const match of tokens.reverse()) {
