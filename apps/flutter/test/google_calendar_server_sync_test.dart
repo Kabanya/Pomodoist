@@ -25,7 +25,11 @@ void main() {
       await controller.connect();
 
       expect(calls, [
-        {'action': 'start'},
+        {
+          'action': 'start',
+          if (const bool.fromEnvironment('POMODOIST_FDROID'))
+            'channel': 'fdroid',
+        },
       ]);
       expect(opened, Uri.parse('https://accounts.google.test/auth'));
     },

@@ -88,6 +88,14 @@ jobs:
           if-no-files-found: ignore
       - run: flutter test
         working-directory: apps/flutter
+      - name: Check Android callbacks with the F-Droid build flag
+        working-directory: apps/flutter
+        run: >-
+          flutter test --no-pub --dart-define=POMODOIST_FDROID=true
+          test/android_fdroid_identity_test.dart
+          test/android_focus_widget_test.dart
+          test/google_calendar_server_sync_test.dart
+          test/calendar_provider_routing_test.dart
       - name: Test browser voice recording storage
         shell: bash
         working-directory: apps/flutter
